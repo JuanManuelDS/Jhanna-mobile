@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#F5E6D3"
     },
     "ios": {
       "supportsTablet": true
@@ -29,6 +29,11 @@
     "plugins": [
       "expo-font",
       "./plugins/withForegroundService"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "e3e7cec7-b7a3-4e61-9712-9e78db76b903"
+      }
+    }
   }
 }
