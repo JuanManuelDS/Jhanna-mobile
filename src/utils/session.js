@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { computeStreakUpdate } from './streak';
+import { computeStreakFromSessions } from './streak';
 import { todayLocalISO } from './date';
 import { DEFAULT_START_BELL, DEFAULT_END_BELL, resolveBellName } from './bells';
 
@@ -64,7 +64,11 @@ export async function recordCompletedSession({ durationMinutes }) {
     };
 
     const updatedSessions = [...sessions, newSession];
-    const updatedStreak = computeStreakUpdate(updatedSessions, prevStreak, today);
+    const computed = computeStreakFromSessions(updatedSessions, today);
+    const updatedStreak = {
+      current: computed.current,
+      longest: Math.max(prevStreak.longest ?? 0, computed.longest),
+    };
 
     await Promise.all([
       AsyncStorage.setItem(KEYS.sessions, JSON.stringify(updatedSessions)),
@@ -94,9 +98,21 @@ export async function loadStorageData() {
       await AsyncStorage.setItem(KEYS.settings, JSON.stringify(settings));
     }
 
+    const sessions = rawSessions ? JSON.parse(rawSessions) : [];
+    const storedStreak = rawStreak ? JSON.parse(rawStreak) : DEFAULT_STREAK;
+    const computed = computeStreakFromSessions(sessions, todayLocalISO());
+    const streak = {
+      current: computed.current,
+      longest: Math.max(storedStreak.longest ?? 0, computed.longest),
+    };
+
+    if (streak.current !== storedStreak.current || streak.longest !== storedStreak.longest) {
+      await AsyncStorage.setItem(KEYS.streak, JSON.stringify(streak));
+    }
+
     return {
-      sessions: rawSessions ? JSON.parse(rawSessions) : [],
-      streak: rawStreak ? JSON.parse(rawStreak) : DEFAULT_STREAK,
+      sessions,
+      streak,
       settings,
       sessionDefaults: rawSessionDefaults
         ? { ...DEFAULT_SESSION_DEFAULTS, ...JSON.parse(rawSessionDefaults) }
