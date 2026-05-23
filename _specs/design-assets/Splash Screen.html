@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jhanna — Splash Screen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <script type="text/babel" src="android-frame.jsx"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #1a1410;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'DM Sans', sans-serif;
+    }
+    #root { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+
+function RadiantLogo({ size = 200 }) {
+  const cx = size / 2;
+  const cy = size / 2;
+  const color = '#A0654A';
+  const rayCount = 36;
+  const innerR = size * 0.26;
+  const outerR = size * 0.47;
+  const barW = size * 0.34;
+  const barH = size * 0.078;
+  const barGap = size * 0.055;
+  const barR = barH / 2;
+
+  const rays = [];
+  for (let i = 0; i < rayCount; i++) {
+    const angle = (i / rayCount) * Math.PI * 2 - Math.PI / 2;
+    const x1 = cx + Math.cos(angle) * innerR;
+    const y1 = cy + Math.sin(angle) * innerR;
+    const x2 = cx + Math.cos(angle) * outerR;
+    const y2 = cy + Math.sin(angle) * outerR;
+    const sw = i % 3 === 0 ? 2.8 : i % 2 === 0 ? 2 : 1.3;
+    rays.push(
+      <line key={i} x1={x1} y1={y1} x2={x2} y2={y2}
+        stroke={color} strokeWidth={sw} strokeLinecap="round" />
+    );
+  }
+
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size}
+      style={{ display: 'block' }}>
+      {rays}
+      <rect x={cx - barW/2} y={cy - barGap - barH}
+        width={barW} height={barH} rx={barR} fill={color} />
+      <rect x={cx - barW/2} y={cy + barGap}
+        width={barW} height={barH} rx={barR} fill={color} />
+    </svg>
+  );
+}
+
+function SplashScreen() {
+  const [fadeIn, setFadeIn] = React.useState(false);
+
+  React.useEffect(() => {
+    requestAnimationFrame(() => setFadeIn(true));
+  }, []);
+
+  return (
+    <AndroidDevice>
+      <div style={{
+        width: '100%', height: '100%',
+        background: '#F5E6D3',
+        display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+        gap: 16,
+        opacity: fadeIn ? 1 : 0,
+        transition: 'opacity 0.8s ease',
+      }}>
+        <RadiantLogo size={180} />
+
+        <div style={{
+          fontFamily: "'DM Serif Display', serif",
+          fontSize: 36,
+          color: '#A0654A',
+          letterSpacing: 3,
+          marginTop: 8,
+        }}>JHANNA</div>
+
+        <div style={{
+          fontSize: 12,
+          color: '#A0654A',
+          opacity: 0.5,
+          letterSpacing: 3,
+          textTransform: 'uppercase',
+          marginTop: -6,
+        }}>meditation timer</div>
+      </div>
+    </AndroidDevice>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<SplashScreen />);
+  </script>
+</body>
+</html>

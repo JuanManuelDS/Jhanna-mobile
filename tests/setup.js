@@ -16,11 +16,12 @@ jest.mock('react-native-reanimated', () => {
     useAnimatedStyle: () => ({}),
     useAnimatedProps: () => ({}),
     withRepeat: (_n, v) => v,
-    withTiming: (v) => v,
+    withTiming: (v, _opts, cb) => { if (cb) cb(true); return v; },
     withDelay: (_d, v) => v,
     withSequence: (...args) => args[args.length - 1],
     cancelAnimation: () => {},
-    Easing: { linear: 0, inOut: () => () => 0, ease: () => 0, out: () => 0, cubic: 0 },
+    runOnJS: (fn) => fn,
+    Easing: { linear: 0, inOut: () => () => 0, ease: () => 0, out: () => 0, in: () => 0, cubic: 0 },
   };
 });
 
