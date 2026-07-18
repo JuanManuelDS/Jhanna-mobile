@@ -40,16 +40,16 @@ function BellIcon({ ringing }) {
       <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
         <Path
           d="M12 2a7 7 0 0 0-7 7v3.17L3.29 14H20.7L19 12.17V9a7 7 0 0 0-7-7Z"
-          fill="#A0654A"
-          opacity="0.85"
+          fill="#E8936A"
+          opacity="0.9"
         />
         <Path
           d="M10 17a2 2 0 0 0 4 0"
-          stroke="#A0654A"
+          stroke="#E8936A"
           strokeWidth="1.5"
           strokeLinecap="round"
           fill="none"
-          opacity="0.85"
+          opacity="0.9"
         />
       </Svg>
     </Animated.View>
@@ -87,15 +87,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 36,
+    backgroundColor: 'rgba(255,248,240,0.8)',
+    borderWidth: 1,
+    borderColor: 'rgba(200,169,110,0.25)',
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingLeft: 14,
+    paddingRight: 18,
   },
   text: {
     color: '#A0654A',
-    fontSize: 13,
-    fontWeight: '300',
-    letterSpacing: 3,
+    fontSize: 12,
+    letterSpacing: 2.2,
     textTransform: 'uppercase',
-    opacity: 0.82,
-    fontFamily: 'DMSans_400Regular',
+    fontFamily: 'DMSans_500Medium',
   },
 });

@@ -57,6 +57,18 @@ jest.mock('../src/components/CircularTimer', () => 'CircularTimer');
 jest.mock('../src/components/PhaseLabel', () => 'PhaseLabel');
 jest.mock('../src/components/PhaseDots', () => 'PhaseDots');
 
+jest.mock('react-native-safe-area-context', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    SafeAreaView: ({ children, ...rest }) =>
+      React.createElement(View, rest, children),
+    SafeAreaProvider: ({ children }) =>
+      React.createElement(React.Fragment, null, children),
+    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  };
+});
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockElapsedSec = 0;

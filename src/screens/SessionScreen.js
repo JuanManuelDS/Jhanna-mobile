@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { View, StyleSheet, BackHandler } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { phaseAt } from '../utils/timer';
 import { useBells } from '../hooks/useBells';
@@ -11,6 +12,7 @@ import { getDisplayedBellNotificationIds } from '../services/notifeeService';
 import CircularTimer from '../components/CircularTimer';
 import PhaseLabel from '../components/PhaseLabel';
 import PhaseDots from '../components/PhaseDots';
+import PausedIndicator from '../components/PausedIndicator';
 import SessionControls from '../components/SessionControls';
 import StopConfirmModal from '../components/StopConfirmModal';
 import DiscardConfirmModal from '../components/DiscardConfirmModal';
@@ -32,6 +34,7 @@ export default function SessionScreen({ route, navigation }) {
   const medSec = meditationTime * 60;
 
   const commitCompletedSession = useAppStore((s) => s.commitCompletedSession);
+  const insets = useSafeAreaInsets();
 
   // Timestamp-anchored elapsed seconds — correct even after screen-off/background
   const elapsedSec = useSessionClock();
@@ -258,25 +261,32 @@ export default function SessionScreen({ route, navigation }) {
   }
 
   return (
-    <View style={styles.screen}>
-      <PhaseLabel phase={phase} ringing={ringing} phaseKey={phaseKey} />
-
-      <View style={styles.timerWrapper}>
-        <CircularTimer
-          phaseDurationSec={phaseDurationSec}
-          remainingSec={remainingSeconds}
-          overtimeSec={overtimeSeconds}
-          isPaused={isPaused}
-          phaseKey={phaseKey}
-        />
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <View style={styles.top}>
+        <PhaseLabel phase={phase} ringing={ringing} phaseKey={phaseKey} />
       </View>
 
-      <PhaseDots activePhase={phase} />
+      <View style={styles.middle}>
+        <View style={styles.timerWrapper}>
+          <CircularTimer
+            phaseDurationSec={phaseDurationSec}
+            remainingSec={remainingSeconds}
+            overtimeSec={overtimeSeconds}
+            isPaused={isPaused}
+            phaseKey={phaseKey}
+          />
+        </View>
+
+        <PhaseDots activePhase={phase} />
+
+        {isPaused && <PausedIndicator />}
+      </View>
 
       <SessionControls
         isRunning={!isPaused}
         onPauseResume={handlePauseResume}
         onStop={handleStop}
+        bottomOffset={insets.bottom + 24}
       />
 
       <StopConfirmModal
@@ -293,7 +303,7 @@ export default function SessionScreen({ route, navigation }) {
         onConfirm={handleDiscardConfirm}
         onCancel={handleDiscardCancel}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -302,7 +312,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F5E6D3',
     alignItems: 'center',
+  },
+  top: {
+    alignItems: 'center',
+    marginTop: 28,
+  },
+  middle: {
+    flex: 1,
+    alignItems: 'center',
     justifyContent: 'center',
+    paddingBottom: 100,
   },
   timerWrapper: {
     position: 'relative',
