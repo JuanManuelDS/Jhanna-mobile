@@ -102,22 +102,35 @@ const useAppStore = create((set, get) => ({
 
   checkMeditationFiles: async () => {
     set({ meditationsStatus: 'checking' });
-    const { allPresent, missingIds } = await checkAllPresent();
-    if (allPresent) {
-      set({
-        meditationsReady: true,
-        meditationsCheckDone: true,
-        meditationsStatus: 'ready',
-        meditationsMissingIds: [],
-      });
-    } else {
+    try {
+      const { allPresent, missingIds } = await checkAllPresent();
+      if (allPresent) {
+        set({
+          meditationsReady: true,
+          meditationsCheckDone: true,
+          meditationsStatus: 'ready',
+          meditationsMissingIds: [],
+        });
+      } else {
+        set({
+          meditationsReady: false,
+          meditationsCheckDone: true,
+          meditationsStatus: 'idle',
+          meditationsMissingIds: missingIds,
+          meditationsTotalCount: missingIds.length,
+          meditationsCompletedCount: 0,
+        });
+      }
+    } catch (e) {
+      // Surface the failure instead of reporting "nothing missing" — an empty
+      // missingIds list makes the Download screen skip straight to Home and the
+      // audio silently fails to load later.
+      console.warn('checkMeditationFiles failed:', e);
       set({
         meditationsReady: false,
         meditationsCheckDone: true,
-        meditationsStatus: 'idle',
-        meditationsMissingIds: missingIds,
-        meditationsTotalCount: missingIds.length,
-        meditationsCompletedCount: 0,
+        meditationsStatus: 'failed',
+        meditationsError: "Couldn't check your meditations",
       });
     }
   },
@@ -136,15 +149,27 @@ const useAppStore = create((set, get) => ({
       meditationsTotalCount: meditationsMissingIds.length,
       meditationsCompletedCount: 0,
     });
-    const { failedIds } = await downloadMissing(
-      meditationsMissingIds,
-      (p) => {
-        const cur = get();
-        const nextProgress = { ...cur.meditationsProgress, [p.id]: p.fraction };
-        const done = Object.values(nextProgress).filter((v) => v >= 1).length;
-        set({ meditationsProgress: nextProgress, meditationsCompletedCount: done });
-      }
-    );
+    let failedIds;
+    try {
+      ({ failedIds } = await downloadMissing(
+        meditationsMissingIds,
+        (p) => {
+          const cur = get();
+          const nextProgress = { ...cur.meditationsProgress, [p.id]: p.fraction };
+          const done = Object.values(nextProgress).filter((v) => v >= 1).length;
+          set({ meditationsProgress: nextProgress, meditationsCompletedCount: done });
+        }
+      ));
+    } catch (e) {
+      // downloadMissing only catches per-file errors; a failure setting up the
+      // audio directory would otherwise leave the screen spinning forever.
+      console.warn('downloadMissingMeditations failed:', e);
+      set({
+        meditationsStatus: 'failed',
+        meditationsError: "Couldn't download your meditations",
+      });
+      return;
+    }
     if (failedIds.length === 0) {
       set({
         meditationsReady: true,
@@ -163,6 +188,13 @@ const useAppStore = create((set, get) => ({
   },
 
   retryMeditationDownloads: async () => {
+    // A failed presence check leaves no known missing ids, so re-run it first —
+    // otherwise the download call sees an empty list and reports success.
+    if (get().meditationsMissingIds.length === 0) {
+      await get().checkMeditationFiles();
+      if (get().meditationsStatus === 'failed') return;
+      if (get().meditationsReady) return;
+    }
     await get().downloadMissingMeditations();
   },
 }));
