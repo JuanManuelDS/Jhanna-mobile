@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: 6,
-    marginTop: 28,
+    marginTop: 30,
   },
   dot: {
     height: 6,
@@ -32,8 +32,8 @@ const styles = StyleSheet.create({
   },
   dotActive: {
     width: 18,
-    backgroundColor: '#D4B856',
-    opacity: 0.9,
+    backgroundColor: '#E8936A',
+    opacity: 1,
   },
   dotInactive: {
     width: 6,

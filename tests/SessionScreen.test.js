@@ -66,6 +66,18 @@ jest.mock('../src/components/CircularTimer', () => 'CircularTimer');
 jest.mock('../src/components/PhaseLabel', () => 'PhaseLabel');
 jest.mock('../src/components/PhaseDots', () => 'PhaseDots');
 
+jest.mock('react-native-safe-area-context', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    SafeAreaView: ({ children, ...rest }) =>
+      React.createElement(View, rest, children),
+    SafeAreaProvider: ({ children }) =>
+      React.createElement(React.Fragment, null, children),
+    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  };
+});
+
 beforeEach(() => {
   jest.clearAllMocks();
   lastPredefinedAudioCall = null;
@@ -322,7 +334,7 @@ describe('SessionScreen — predefined sessions', () => {
 });
 
 describe('SessionControls styling', () => {
-  it('Pause button uses terracotta shadow and Stop uses coral shadow, both pill-shaped', () => {
+  it('Pause button is a terracotta circle with a shadow; Stop is a smaller bordered circle', () => {
     const { getByLabelText } = render(
       <SessionControls
         isRunning={true}
@@ -343,8 +355,8 @@ describe('SessionControls styling', () => {
     const stopStyle = resolveStyle(stopBtn.props.style);
 
     expect(pauseStyle.shadowColor).toBe('#E8936A');
-    expect(pauseStyle.borderRadius).toBe(28);
-    expect(stopStyle.shadowColor).toBe('#D4796A');
-    expect(stopStyle.borderRadius).toBe(28);
+    expect(pauseStyle.borderRadius).toBe(38);
+    expect(stopStyle.borderRadius).toBe(26);
+    expect(stopStyle.borderColor).toBe('rgba(200,169,110,0.35)');
   });
 });
