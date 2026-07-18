@@ -36,11 +36,13 @@ export default function SessionControls({ isRunning, onPauseResume, onStop, bott
         <View style={styles.col}>
           <Pressable
             onPress={onPauseResume}
-            style={({ pressed }) => [styles.mainButton, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.mainShadow, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel={isRunning ? 'Pause' : 'Resume'}
           >
-            {isRunning ? <PauseGlyph /> : <PlayGlyph />}
+            <View style={styles.mainButton} testID="pause-button-inner">
+              {isRunning ? <PauseGlyph /> : <PlayGlyph />}
+            </View>
           </Pressable>
           <Text style={styles.mainLabel}>{isRunning ? 'Pause' : 'Resume'}</Text>
         </View>
@@ -48,11 +50,13 @@ export default function SessionControls({ isRunning, onPauseResume, onStop, bott
         <View style={styles.col}>
           <Pressable
             onPress={onStop}
-            style={({ pressed }) => [styles.sideButton, pressed && styles.pressed]}
+            style={({ pressed }) => [pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel="Stop"
           >
-            <StopGlyph />
+            <View style={styles.sideButton} testID="stop-button-inner">
+              <StopGlyph />
+            </View>
           </Pressable>
           <Text style={styles.sideLabel}>End</Text>
         </View>
@@ -74,6 +78,14 @@ const styles = StyleSheet.create({
   col: {
     alignItems: 'center',
   },
+  mainShadow: {
+    borderRadius: 38,
+    shadowColor: '#E8936A',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.35,
+    shadowRadius: 28,
+    elevation: 6,
+  },
   mainButton: {
     width: 76,
     height: 76,
@@ -81,11 +93,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8936A',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#E8936A',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.35,
-    shadowRadius: 28,
-    elevation: 6,
   },
   sideButton: {
     width: 52,
