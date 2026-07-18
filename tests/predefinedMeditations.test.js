@@ -1,3 +1,4 @@
+import * as FileSystem from 'expo-file-system';
 import {
   PREDEFINED_MEDITATIONS,
   PREDEFINED_KIND,
@@ -6,6 +7,12 @@ import {
   getPredefinedAudioDurationMs,
   _resetPredefinedAudioDurationCache,
 } from '../src/utils/predefinedMeditations';
+
+const AUDIO_DIR = 'file:///doc/meditation-audio/';
+function seedMeditation(id) {
+  const m = PREDEFINED_MEDITATIONS.find((e) => e.id === id);
+  if (m) FileSystem.__testHelpers__.seedFile(`${AUDIO_DIR}${m.filename}`, 1024);
+}
 
 describe('PREDEFINED_MEDITATIONS catalog', () => {
   it('contains exactly 12 entries', () => {
@@ -43,7 +50,9 @@ describe('PREDEFINED_MEDITATIONS catalog', () => {
       expect(typeof m.id).toBe('string');
       expect(typeof m.name).toBe('string');
       expect(m.prepTime).toBe(15);
-      expect(m.audio).toBeTruthy();
+      expect(typeof m.filename).toBe('string');
+      expect(typeof m.remoteUrl).toBe('string');
+      expect(m.remoteUrl).toContain('github.com');
     }
   });
 
@@ -98,6 +107,7 @@ describe('computeAudioStartOffsetSec', () => {
 describe('getPredefinedAudioDurationMs', () => {
   beforeEach(() => {
     _resetPredefinedAudioDurationCache();
+    FileSystem.__testHelpers__.clearFiles();
   });
 
   it('returns null for unknown id', async () => {
@@ -105,7 +115,16 @@ describe('getPredefinedAudioDurationMs', () => {
     expect(ms).toBeNull();
   });
 
+  it('returns null when the local file is absent (not yet downloaded)', async () => {
+    // No file seeded — should return null without calling createAsync
+    const { Audio } = require('expo-av');
+    const ms = await getPredefinedAudioDurationMs('short-instructions');
+    expect(ms).toBeNull();
+    expect(Audio.Sound.createAsync).not.toHaveBeenCalled();
+  });
+
   it('reads durationMillis from the loaded sound and unloads it', async () => {
+    seedMeditation('short-instructions');
     const { Audio } = require('expo-av');
     const unloadAsync = jest.fn(() => Promise.resolve());
     Audio.Sound.createAsync.mockImplementationOnce(() =>
@@ -120,6 +139,7 @@ describe('getPredefinedAudioDurationMs', () => {
   });
 
   it('falls back to getStatusAsync when initial status has no durationMillis', async () => {
+    seedMeditation('short-instructions');
     const { Audio } = require('expo-av');
     const unloadAsync = jest.fn(() => Promise.resolve());
     const getStatusAsync = jest.fn(() =>
@@ -138,6 +158,7 @@ describe('getPredefinedAudioDurationMs', () => {
   });
 
   it('waits for a delayed status update when initial status and getStatusAsync return no duration', async () => {
+    seedMeditation('short-instructions');
     const { Audio } = require('expo-av');
     let statusCallback = null;
     const unloadAsync = jest.fn(() => Promise.resolve());
@@ -162,6 +183,7 @@ describe('getPredefinedAudioDurationMs', () => {
   });
 
   it('caches duration so a second call does not re-load', async () => {
+    seedMeditation('day-1');
     const { Audio } = require('expo-av');
     Audio.Sound.createAsync.mockClear();
     Audio.Sound.createAsync.mockImplementationOnce(() =>

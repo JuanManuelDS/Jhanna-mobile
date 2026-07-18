@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Audio } from 'expo-av';
+import { getPredefinedAudioSource } from '../utils/predefinedMeditations';
 
 export function usePredefinedAudio({
   predefined,
@@ -17,17 +18,20 @@ export function usePredefinedAudio({
     onAudioEndRef.current = onAudioEnd;
   }, [onAudioEnd]);
 
-  const audio = predefined?.audio ?? null;
+  const predefinedId = predefined?.id ?? null;
 
   useEffect(() => {
-    if (!audio) return undefined;
+    if (!predefinedId) return undefined;
+
+    const audioSource = getPredefinedAudioSource(predefinedId);
+    if (!audioSource) return undefined;
 
     let cancelled = false;
     let localSound = null;
 
     (async () => {
       try {
-        const { sound } = await Audio.Sound.createAsync(audio, { shouldPlay: false });
+        const { sound } = await Audio.Sound.createAsync(audioSource, { shouldPlay: false });
         if (cancelled) {
           sound.unloadAsync().catch(() => {});
           return;
@@ -61,7 +65,7 @@ export function usePredefinedAudio({
         })();
       }
     };
-  }, [audio]);
+  }, [predefinedId]);
 
   useEffect(() => {
     if (!predefined) return;

@@ -94,6 +94,42 @@ jest.mock('@notifee/react-native', () => {
   };
 });
 
+// expo-file-system in-memory mock
+const _fsFiles = {}; // uri -> { size }
+jest.mock('expo-file-system', () => ({
+  documentDirectory: 'file:///doc/',
+  getInfoAsync: jest.fn((uri) =>
+    Promise.resolve(
+      _fsFiles[uri]
+        ? { exists: true, size: _fsFiles[uri].size, uri }
+        : { exists: false, size: 0, uri }
+    )
+  ),
+  makeDirectoryAsync: jest.fn(() => Promise.resolve()),
+  deleteAsync: jest.fn((uri) => {
+    delete _fsFiles[uri];
+    return Promise.resolve();
+  }),
+  moveAsync: jest.fn(({ from, to }) => {
+    if (_fsFiles[from]) {
+      _fsFiles[to] = _fsFiles[from];
+      delete _fsFiles[from];
+    }
+    return Promise.resolve();
+  }),
+  createDownloadResumable: jest.fn((_url, tmpUri, _opts, progressCb) => ({
+    downloadAsync: jest.fn(() => {
+      _fsFiles[tmpUri] = { size: 1024 };
+      if (progressCb) progressCb({ totalBytesWritten: 1024, totalBytesExpectedToWrite: 1024 });
+      return Promise.resolve({ status: 200, uri: tmpUri });
+    }),
+  })),
+  __testHelpers__: {
+    seedFile: (uri, size = 1024) => { _fsFiles[uri] = { size }; },
+    clearFiles: () => { Object.keys(_fsFiles).forEach((k) => delete _fsFiles[k]); },
+  },
+}));
+
 // expo-av mock
 jest.mock('expo-av', () => ({
   Audio: {

@@ -1,3 +1,5 @@
+import { buildAudioUrl, getLocalAudioUri } from './audioManifest';
+
 export const PREDEFINED_KIND = {
   SHORT_INSTRUCTIONS: 'short',
   DAY_CHANTING: 'day',
@@ -13,7 +15,8 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.SHORT_INSTRUCTIONS,
     prepTime: PREP_SECONDS,
     meditationTime: null,
-    audio: require('../../assets/audios/Short-Instr_English_GroupSitting_GroupSitting_Janani_2001.mp3'),
+    filename: 'Short-Instr_English_GroupSitting_GroupSitting_Janani_2001.mp3',
+    remoteUrl: buildAudioUrl('Short-Instr_English_GroupSitting_GroupSitting_Janani_2001.mp3'),
   },
   {
     id: 'long-instructions',
@@ -21,7 +24,8 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.SHORT_INSTRUCTIONS,
     prepTime: PREP_SECONDS,
     meditationTime: null,
-    audio: require('../../assets/audios/Long-Instr_English_GroupSitting_GroupSitting_Setu_2000.mp3'),
+    filename: 'Long-Instr_English_GroupSitting_GroupSitting_Setu_2000.mp3',
+    remoteUrl: buildAudioUrl('Long-Instr_English_GroupSitting_GroupSitting_Setu_2000.mp3'),
   },
   {
     id: 'day-1',
@@ -29,7 +33,8 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
-    audio: require('../../assets/audios/Day01_Morning_Chantings_Chanting_10day.mp3'),
+    filename: 'Day01_Morning_Chantings_Chanting_10day.mp3',
+    remoteUrl: buildAudioUrl('Day01_Morning_Chantings_Chanting_10day.mp3'),
   },
   {
     id: 'day-2',
@@ -37,7 +42,8 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
-    audio: require('../../assets/audios/Day02_Morning_Chantings_Chanting_10day.mp3'),
+    filename: 'Day02_Morning_Chantings_Chanting_10day.mp3',
+    remoteUrl: buildAudioUrl('Day02_Morning_Chantings_Chanting_10day.mp3'),
   },
   {
     id: 'day-3',
@@ -45,7 +51,8 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
-    audio: require('../../assets/audios/Day03_Morning_Chantings_Chanting_10day.mp3'),
+    filename: 'Day03_Morning_Chantings_Chanting_10day.mp3',
+    remoteUrl: buildAudioUrl('Day03_Morning_Chantings_Chanting_10day.mp3'),
   },
   {
     id: 'day-4',
@@ -53,7 +60,8 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
-    audio: require('../../assets/audios/Day04_Morning_Chantings_Chanting_10day.mp3'),
+    filename: 'Day04_Morning_Chantings_Chanting_10day.mp3',
+    remoteUrl: buildAudioUrl('Day04_Morning_Chantings_Chanting_10day.mp3'),
   },
   {
     id: 'day-5',
@@ -61,7 +69,8 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
-    audio: require('../../assets/audios/Day05_Morning_Chantings_Chanting_10day.mp3'),
+    filename: 'Day05_Morning_Chantings_Chanting_10day.mp3',
+    remoteUrl: buildAudioUrl('Day05_Morning_Chantings_Chanting_10day.mp3'),
   },
   {
     id: 'day-6',
@@ -69,7 +78,8 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
-    audio: require('../../assets/audios/Day06_Morning_Chantings_Chanting_10day.mp3'),
+    filename: 'Day06_Morning_Chantings_Chanting_10day.mp3',
+    remoteUrl: buildAudioUrl('Day06_Morning_Chantings_Chanting_10day.mp3'),
   },
   {
     id: 'day-7',
@@ -77,7 +87,8 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
-    audio: require('../../assets/audios/Day07_Morning_Chantings_Chanting_10day.mp3'),
+    filename: 'Day07_Morning_Chantings_Chanting_10day.mp3',
+    remoteUrl: buildAudioUrl('Day07_Morning_Chantings_Chanting_10day.mp3'),
   },
   {
     id: 'day-8',
@@ -85,7 +96,8 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
-    audio: require('../../assets/audios/Day08_Morning_Chantings_Chanting_10day.mp3'),
+    filename: 'Day08_Morning_Chantings_Chanting_10day.mp3',
+    remoteUrl: buildAudioUrl('Day08_Morning_Chantings_Chanting_10day.mp3'),
   },
   {
     id: 'day-9',
@@ -93,7 +105,8 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
-    audio: require('../../assets/audios/Day09_Morning_Chantings_Chanting_10day.mp3'),
+    filename: 'Day09_Morning_Chantings_Chanting_10day.mp3',
+    remoteUrl: buildAudioUrl('Day09_Morning_Chantings_Chanting_10day.mp3'),
   },
   {
     id: 'day-10',
@@ -101,13 +114,20 @@ export const PREDEFINED_MEDITATIONS = [
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
-    audio: require('../../assets/audios/Day10_Morning_Chantings_Chanting_10day.mp3'),
+    filename: 'Day10_Morning_Chantings_Chanting_10day.mp3',
+    remoteUrl: buildAudioUrl('Day10_Morning_Chantings_Chanting_10day.mp3'),
   },
 ];
 
 export function getPredefinedById(id) {
   if (id == null) return null;
   return PREDEFINED_MEDITATIONS.find((m) => m.id === id) ?? null;
+}
+
+export function getPredefinedAudioSource(id) {
+  const m = getPredefinedById(id);
+  if (!m) return null;
+  return { uri: getLocalAudioUri(m.filename) };
 }
 
 export function computeAudioStartOffsetSec(kind, audioDurationSec) {
@@ -130,56 +150,70 @@ export async function getPredefinedAudioDurationMs(id) {
 
   const promise = (async () => {
     const { Audio } = require('expo-av');
-    let sound;
+    const FileSystem = require('expo-file-system');
+    const source = { uri: getLocalAudioUri(m.filename) };
+
     try {
-      const created = await Audio.Sound.createAsync(m.audio, { shouldPlay: false });
-      sound = created.sound;
-      let ms = created.status?.durationMillis ?? null;
-      // Large files may not have durationMillis populated on the initial
-      // status — fall back to a fresh status read.
-      if (ms == null && typeof sound.getStatusAsync === 'function') {
-        const fresh = await sound.getStatusAsync();
-        ms = fresh?.durationMillis ?? null;
+      // Return null without caching if the file hasn't been downloaded yet or is corrupted.
+      try {
+        const info = await FileSystem.getInfoAsync(source.uri);
+        if (!info.exists || info.size === 0) return null;
+      } catch (_) {
+        return null;
       }
-      // expo-av sometimes reports isLoaded=true with durationMillis=null for
-      // longer MP3s (notably on iOS) until the decoder has parsed the header.
-      // Wait for a status update that carries a real duration, polling as a
-      // nudge, with a timeout safety net.
-      if (ms == null && typeof sound.setOnPlaybackStatusUpdate === 'function') {
-        ms = await new Promise((resolve) => {
-          let pollId;
-          let timeoutId;
-          let settled = false;
-          const finish = (value) => {
-            if (settled) return;
-            settled = true;
-            try { sound.setOnPlaybackStatusUpdate(null); } catch (_) {}
-            if (pollId) clearInterval(pollId);
-            if (timeoutId) clearTimeout(timeoutId);
-            resolve(value);
-          };
-          sound.setOnPlaybackStatusUpdate((status) => {
-            if (status?.durationMillis != null) finish(status.durationMillis);
+
+      let sound;
+      try {
+        const created = await Audio.Sound.createAsync(source, { shouldPlay: false });
+        sound = created.sound;
+        let ms = created.status?.durationMillis ?? null;
+        // Large files may not have durationMillis populated on the initial
+        // status — fall back to a fresh status read.
+        if (ms == null && typeof sound.getStatusAsync === 'function') {
+          const fresh = await sound.getStatusAsync();
+          ms = fresh?.durationMillis ?? null;
+        }
+        // expo-av sometimes reports isLoaded=true with durationMillis=null for
+        // longer MP3s (notably on iOS) until the decoder has parsed the header.
+        // Wait for a status update that carries a real duration, polling as a
+        // nudge, with a timeout safety net.
+        if (ms == null && typeof sound.setOnPlaybackStatusUpdate === 'function') {
+          ms = await new Promise((resolve) => {
+            let pollId;
+            let timeoutId;
+            let settled = false;
+            const finish = (value) => {
+              if (settled) return;
+              settled = true;
+              try { sound.setOnPlaybackStatusUpdate(null); } catch (_) {}
+              if (pollId) clearInterval(pollId);
+              if (timeoutId) clearTimeout(timeoutId);
+              resolve(value);
+            };
+            sound.setOnPlaybackStatusUpdate((status) => {
+              if (status?.durationMillis != null) finish(status.durationMillis);
+            });
+            if (typeof sound.getStatusAsync === 'function') {
+              pollId = setInterval(() => {
+                sound.getStatusAsync().then((s) => {
+                  if (s?.durationMillis != null) finish(s.durationMillis);
+                }).catch(() => {});
+              }, 200);
+            }
+            timeoutId = setTimeout(() => finish(null), 5000);
           });
-          if (typeof sound.getStatusAsync === 'function') {
-            pollId = setInterval(() => {
-              sound.getStatusAsync().then((s) => {
-                if (s?.durationMillis != null) finish(s.durationMillis);
-              }).catch(() => {});
-            }, 200);
-          }
-          timeoutId = setTimeout(() => finish(null), 5000);
-        });
+        }
+        if (ms != null) _durationCacheMs.set(id, ms);
+        return ms;
+      } catch (e) {
+        console.warn('failed to read audio duration:', id, e);
+        return null;
+      } finally {
+        if (sound) {
+          try { await sound.unloadAsync(); } catch (_) {}
+        }
       }
-      if (ms != null) _durationCacheMs.set(id, ms);
-      return ms;
-    } catch (e) {
-      console.warn('failed to read audio duration:', id, e);
-      return null;
     } finally {
-      if (sound) {
-        try { await sound.unloadAsync(); } catch (_) {}
-      }
       _inflight.delete(id);
     }
   })();
