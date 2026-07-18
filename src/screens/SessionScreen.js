@@ -56,6 +56,7 @@ export default function SessionScreen({ route, navigation }) {
 
   const { phase, remainingSeconds, overtimeSeconds } = phaseAt(prepSec, medSec, elapsedSec);
   const phaseDurationSec = phase === 'preparation' ? prepSec : medSec;
+  const showExtraTimeSplit = overtimeSeconds >= 60;
 
   const ringBell = useCallback(() => {
     setRinging(true);
@@ -220,11 +221,10 @@ export default function SessionScreen({ route, navigation }) {
     navigation.popToTop();
   };
 
-  const handleEndSession = () => {
+  const commitAndComplete = (meditatedSec) => {
     if (endingRef.current) return;
     endingRef.current = true;
 
-    const meditatedSec = Math.max(0, elapsedSec - prepSec);
     sessionService.stop().catch(() => {});
 
     if (meditatedSec > 0) {
@@ -242,6 +242,14 @@ export default function SessionScreen({ route, navigation }) {
     // Stopped during prep — nothing to save
     setStopModalVisible(false);
     navigation.popToTop();
+  };
+
+  const handleEndSession = () => {
+    commitAndComplete(Math.max(0, elapsedSec - prepSec));
+  };
+
+  const handleSaveWithoutExtra = () => {
+    commitAndComplete(Math.min(medSec, Math.max(0, elapsedSec - prepSec)));
   };
 
   if (medSec === 0) {
@@ -276,6 +284,8 @@ export default function SessionScreen({ route, navigation }) {
         onConfirm={handleEndSession}
         onDiscard={handleDiscardRequest}
         onCancel={handleContinue}
+        showExtraTimeSplit={showExtraTimeSplit}
+        onSaveWithoutExtra={handleSaveWithoutExtra}
       />
 
       <DiscardConfirmModal

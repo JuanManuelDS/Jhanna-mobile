@@ -9,7 +9,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useEffect } from 'react';
 
-export default function StopConfirmModal({ visible, onConfirm, onDiscard, onCancel }) {
+export default function StopConfirmModal({
+  visible,
+  onConfirm,
+  onDiscard,
+  onCancel,
+  showExtraTimeSplit,
+  onSaveWithoutExtra,
+}) {
   const backdropOpacity = useSharedValue(0);
   const cardOpacity = useSharedValue(0);
   const cardScale = useSharedValue(0.92);
@@ -85,14 +92,32 @@ export default function StopConfirmModal({ visible, onConfirm, onDiscard, onCanc
                   onPress={onConfirm}
                   style={({ pressed }) => [styles.confirmShadow, pressed && styles.pressed]}
                   accessibilityRole="button"
-                  accessibilityLabel="End Session"
+                  accessibilityLabel={showExtraTimeSplit ? 'Save with extra time' : 'End Session'}
                 >
                   <View className="bg-coral rounded-[14px] py-[13px] items-center w-full">
                     <Text className="text-cream font-sans-medium" style={styles.btnText}>
-                      End Session
+                      {showExtraTimeSplit ? 'Save with extra time' : 'End Session'}
                     </Text>
                   </View>
                 </Pressable>
+
+                {showExtraTimeSplit && (
+                  <Pressable
+                    onPress={onSaveWithoutExtra}
+                    style={({ pressed }) => [pressed && styles.pressed]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Save without extra time"
+                  >
+                    <View
+                      className="rounded-[14px] py-[13px] items-center w-full"
+                      style={styles.saveWithoutExtraBorder}
+                    >
+                      <Text className="text-coral font-sans-medium" style={styles.btnText}>
+                        Save without extra time
+                      </Text>
+                    </View>
+                  </Pressable>
+                )}
 
                 <Pressable
                   onPress={onDiscard}
@@ -173,6 +198,11 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(160,101,74,0.3)',
     opacity: 0.75,
+  },
+  saveWithoutExtraBorder: {
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: 'rgba(212,121,106,0.4)',
   },
   confirmShadow: {
     borderRadius: 14,

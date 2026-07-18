@@ -112,7 +112,7 @@ describe('SessionScreen — overtime behavior', () => {
     await act(async () => {});
 
     fireEvent.press(getByLabelText('Stop'));
-    fireEvent.press(getByLabelText('End Session'));
+    fireEvent.press(getByLabelText('Save with extra time'));
     await act(async () => {});
 
     expect(mockCommitCompletedSession).toHaveBeenCalledTimes(1);
@@ -121,6 +121,46 @@ describe('SessionScreen — overtime behavior', () => {
       'Complete',
       expect.objectContaining({ duration: 12 })
     );
+  });
+
+  it('saves only the predefined meditation duration when user chooses "Save without extra time"', async () => {
+    const { rerender, getByLabelText } = render(
+      <SessionScreen route={route} navigation={mockNavigation} />
+    );
+
+    // 11 min 40 s of meditation elapsed (10 min original + 1 min 40 s overtime)
+    advanceTo(700, rerender);
+    await act(async () => {});
+
+    fireEvent.press(getByLabelText('Stop'));
+    fireEvent.press(getByLabelText('Save without extra time'));
+    await act(async () => {});
+
+    expect(mockCommitCompletedSession).toHaveBeenCalledTimes(1);
+    expect(mockCommitCompletedSession).toHaveBeenCalledWith({ durationMinutes: 10 });
+    expect(mockNavigation.replace).toHaveBeenCalledWith(
+      'Complete',
+      expect.objectContaining({ duration: 10 })
+    );
+  });
+
+  it('does not show the extra-time split when overtime is under 1 minute', async () => {
+    const { rerender, getByLabelText, queryByLabelText } = render(
+      <SessionScreen route={route} navigation={mockNavigation} />
+    );
+
+    // 10 min 40 s of meditation elapsed (10 min original + 40 s overtime)
+    advanceTo(640, rerender);
+    await act(async () => {});
+
+    fireEvent.press(getByLabelText('Stop'));
+
+    expect(queryByLabelText('Save without extra time')).toBeNull();
+
+    fireEvent.press(getByLabelText('End Session'));
+    await act(async () => {});
+
+    expect(mockCommitCompletedSession).toHaveBeenCalledWith({ durationMinutes: 11 });
   });
 
   it('does not ring the end bell when the user stops before the original end mark', async () => {
