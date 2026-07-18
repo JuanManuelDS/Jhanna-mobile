@@ -353,16 +353,16 @@ describe('SessionControls styling', () => {
     // Shadow lives on the Pressable itself
     const pauseShadowStyle = resolveStyle(pauseBtn.props.style);
     expect(pauseShadowStyle.shadowColor).toBe('#E8936A');
-    expect(pauseShadowStyle.borderRadius).toBe(38);
+    expect(pauseShadowStyle.borderRadius).toBe(46);
 
     // Background/border live on the inner View (Pressable strips backgroundColor
     // under NativeWind's cssInterop, so visuals must live one level down)
     const pauseInner = resolveStyle(getByTestId('pause-button-inner').props.style);
     expect(pauseInner.backgroundColor).toBe('#E8936A');
-    expect(pauseInner.borderRadius).toBe(38);
+    expect(pauseInner.borderRadius).toBe(46);
 
     const stopInner = resolveStyle(getByTestId('stop-button-inner').props.style);
-    expect(stopInner.borderRadius).toBe(26);
+    expect(stopInner.borderRadius).toBe(32);
     expect(stopInner.borderColor).toBe('rgba(200,169,110,0.35)');
   });
 });
