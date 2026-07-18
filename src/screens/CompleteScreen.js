@@ -1,8 +1,16 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { View, Text, Pressable, BackHandler, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Svg, { Path, Circle } from 'react-native-svg';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withTiming,
+  withDelay,
+  Easing,
+} from 'react-native-reanimated';
 
 function LotusIcon({ size = 68, color = '#E8936A' }) {
   return (
@@ -45,22 +53,56 @@ function LotusIcon({ size = 68, color = '#E8936A' }) {
   );
 }
 
-function Divider() {
-  return <View style={styles.divider} />;
-}
-
-function StatRow({ label, value, valueTestID }) {
+function Stat({ label, value, valueTestID }) {
   return (
-    <View className="flex-row items-center justify-between py-3">
-      <Text className="font-sans-medium text-[13px] uppercase tracking-[0.06em] text-brown opacity-70">
-        {label}
-      </Text>
+    <View className="flex-1 items-center" style={{ gap: 4 }}>
       <Text
         testID={valueTestID}
-        className="font-sans-semibold text-[15px] text-[#6B4A35] flex-shrink ml-3 text-right"
+        className="font-serif text-[26px] leading-[29px] text-[#6B4A35]"
       >
         {value}
       </Text>
+      <Text className="font-sans-semibold text-[11px] uppercase tracking-[0.1em] text-brown opacity-65">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+function BreathRing({ children }) {
+  const pulse1 = useSharedValue(0);
+  const pulse2 = useSharedValue(0);
+
+  useEffect(() => {
+    pulse1.value = withRepeat(
+      withTiming(1, { duration: 2500, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true
+    );
+    pulse2.value = withDelay(
+      400,
+      withRepeat(
+        withTiming(1, { duration: 2500, easing: Easing.inOut(Easing.ease) }),
+        -1,
+        true
+      )
+    );
+  }, [pulse1, pulse2]);
+
+  const ring1Style = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + pulse1.value * 0.06 }],
+    opacity: 1 - pulse1.value * 0.3,
+  }));
+  const ring2Style = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + pulse2.value * 0.06 }],
+    opacity: 1 - pulse2.value * 0.3,
+  }));
+
+  return (
+    <View style={styles.ringOuter}>
+      <Animated.View style={[styles.ring1, ring1Style]} />
+      <Animated.View style={[styles.ring2, ring2Style]} />
+      <View style={styles.ringInner}>{children}</View>
     </View>
   );
 }
@@ -110,16 +152,10 @@ function SecondaryButton({ label, onPress }) {
 }
 
 export default function CompleteScreen({ route, navigation }) {
-  const { duration = 0, streakCount = 1, date } = route?.params ?? {};
+  const { duration = 0, streakCount = 1 } = route?.params ?? {};
 
-  const sessionDate = date ? new Date(date) : new Date();
-  const formattedDate = sessionDate.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
   const formattedDuration = `${duration} min`;
-  const formattedStreak = `${streakCount} consecutive days`;
+  const formattedStreak = `${streakCount} ${streakCount === 1 ? 'day' : 'days'}`;
 
   const handleReturnHome = useCallback(() => {
     navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
@@ -141,47 +177,74 @@ export default function CompleteScreen({ route, navigation }) {
 
   return (
     <SafeAreaView className="flex-1 bg-cream" edges={['top', 'bottom']}>
-      <View className="flex-1 items-center justify-center px-6" style={{ gap: 20 }}>
-        <View style={styles.card} className="w-full items-center rounded-3xl bg-sand">
-          <LotusIcon size={68} color="#E8936A" />
-          <Text className="mt-[18px] mb-6 text-center font-serif text-[28px] leading-[34px] text-brown">
-            Session Complete
-          </Text>
-          <View className="w-full">
-            <Divider />
-            <StatRow label="Duration" value={formattedDuration} valueTestID="duration-value" />
-            <Divider />
-            <StatRow label="Date" value={formattedDate} valueTestID="date-value" />
-            <Divider />
-            <StatRow label="Streak" value={formattedStreak} valueTestID="streak-value" />
-            <Divider />
-          </View>
-        </View>
+      <View className="flex-1 items-center justify-center px-7">
+        <BreathRing>
+          <LotusIcon size={64} color="#E8936A" />
+        </BreathRing>
 
-        <View className="w-full" style={{ gap: 12 }}>
-          <PrimaryButton label="Return Home" onPress={handleReturnHome} />
-          <SecondaryButton label="View Statistics" onPress={handleViewStats} />
+        <Text
+          className="text-center font-serif text-[32px] leading-[38px] text-[#6B4A35]"
+          style={{ marginTop: 30 }}
+        >
+          Session Complete
+        </Text>
+        <Text
+          className="text-center font-sans text-[15px] leading-[22px] text-brown opacity-85"
+          style={{ marginTop: 10 }}
+        >
+          Well done. Take this calm with you.
+        </Text>
+
+        <View className="w-full flex-row items-center" style={{ marginTop: 44 }}>
+          <Stat label="Duration" value={formattedDuration} valueTestID="duration-value" />
+          <View style={styles.statDivider} />
+          <Stat label="Streak" value={formattedStreak} valueTestID="streak-value" />
         </View>
+      </View>
+
+      <View className="px-6 pb-5" style={{ gap: 12 }}>
+        <PrimaryButton label="Return Home" onPress={handleReturnHome} />
+        <SecondaryButton label="View Statistics" onPress={handleViewStats} />
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    paddingTop: 32,
-    paddingHorizontal: 28,
-    paddingBottom: 28,
-    shadowColor: '#78461E',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.18,
-    shadowRadius: 32,
-    elevation: 6,
+  ringOuter: {
+    width: 190,
+    height: 190,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  divider: {
-    width: '100%',
-    height: 1,
-    backgroundColor: 'rgba(160,101,74,0.18)',
+  ring1: {
+    position: 'absolute',
+    width: 160,
+    height: 160,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: 'rgba(160,101,74,0.25)',
+  },
+  ring2: {
+    position: 'absolute',
+    width: 190,
+    height: 190,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: 'rgba(160,101,74,0.12)',
+  },
+  ringInner: {
+    width: 130,
+    height: 130,
+    borderRadius: 999,
+    backgroundColor: 'rgba(232,147,106,0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statDivider: {
+    width: 1,
+    height: 40,
+    backgroundColor: 'rgba(160,101,74,0.2)',
   },
   primaryButton: {
     width: '100%',
