@@ -66,6 +66,9 @@ export default function SplashScreen({ navigation }) {
   });
 
   const hydrated = useAppStore((s) => s.hydrated);
+  const meditationsCheckDone = useAppStore((s) => s.meditationsCheckDone);
+  const meditationsReady = useAppStore((s) => s.meditationsReady);
+  const checkMeditationFiles = useAppStore((s) => s.checkMeditationFiles);
 
   const [reduceMotion, setReduceMotion] = useState(false);
   const [timerElapsed, setTimerElapsed] = useState(false);
@@ -114,23 +117,31 @@ export default function SplashScreen({ navigation }) {
     return () => clearTimeout(timer);
   }, []);
 
-  // Exit when all three gates pass
+  // Kick off the file-presence check on mount. No flow other than Splash may
+  // navigate directly to Home — this keeps the duration prefetch on Home safe.
   useEffect(() => {
-    if (!timerElapsed || !fontsLoaded || !hydrated) return;
+    checkMeditationFiles();
+  }, []);
+
+  // Exit when all four gates pass. Destination depends on whether meditation
+  // audio files are already on-device (happy path: Home) or need downloading.
+  useEffect(() => {
+    if (!timerElapsed || !fontsLoaded || !hydrated || !meditationsCheckDone) return;
     if (exitStarted.current) return;
     exitStarted.current = true;
 
-    const navigateHome = () => navigation.replace('Home');
+    const target = meditationsReady ? 'Home' : 'Download';
+    const navigate = () => navigation.replace(target);
 
     if (reduceMotion) {
       opacity.value = withTiming(0, { duration: 500, easing: Easing.in(Easing.cubic) },
-        (finished) => { if (finished) runOnJS(navigateHome)(); });
+        (finished) => { if (finished) runOnJS(navigate)(); });
     } else {
       logoScale.value = withTiming(1.04, { duration: 500, easing: Easing.in(Easing.cubic) });
       opacity.value = withTiming(0, { duration: 500, easing: Easing.in(Easing.cubic) },
-        (finished) => { if (finished) runOnJS(navigateHome)(); });
+        (finished) => { if (finished) runOnJS(navigate)(); });
     }
-  }, [timerElapsed, fontsLoaded, hydrated, reduceMotion]);
+  }, [timerElapsed, fontsLoaded, hydrated, meditationsCheckDone, meditationsReady, reduceMotion]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#F5E6D3' }} edges={['top', 'bottom']}>

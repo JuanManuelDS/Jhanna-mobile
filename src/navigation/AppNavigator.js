@@ -1,6 +1,7 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import SplashScreen from '../screens/SplashScreen';
+import DownloadScreen from '../screens/DownloadScreen';
 import HomeScreen from '../screens/HomeScreen';
 import SessionScreen from '../screens/SessionScreen';
 import CompleteScreen from '../screens/CompleteScreen';
@@ -16,6 +17,7 @@ export default function AppNavigator() {
         screenOptions={{ headerShown: false, gestureEnabled: false }}
       >
         <Stack.Screen name="Splash" component={SplashScreen} />
+        <Stack.Screen name="Download" component={DownloadScreen} />
         <Stack.Screen name="Home" component={HomeScreen} />
         <Stack.Screen name="Session" component={SessionScreen} />
         <Stack.Screen name="Complete" component={CompleteScreen} />

@@ -157,7 +157,6 @@ describe('HomeScreen', () => {
             id: 'day-1',
             kind: 'day',
             endsWithAudio: false,
-            audio: expect.anything(),
             audioDurationSec: 33 * 60,
             audioStartOffsetSec: 27 * 60,
           }),

@@ -145,7 +145,6 @@ export default function HomeScreen({ navigation }) {
           predefined: {
             id: m.id,
             kind: m.kind,
-            audio: m.audio,
             audioDurationSec: audioSec,
             audioStartOffsetSec: computeAudioStartOffsetSec(m.kind, audioSec ?? 0),
             endsWithAudio: isShort,

@@ -8,6 +8,7 @@ import {
   DEFAULT_SESSION_DEFAULTS,
 } from '../utils/session';
 import { todayLocalISO } from '../utils/date';
+import { checkAllPresent, downloadMissing } from '../utils/audioDownloader';
 
 const useAppStore = create((set, get) => ({
   sessions: [],
@@ -15,6 +16,17 @@ const useAppStore = create((set, get) => ({
   settings: { ...DEFAULT_SETTINGS },
   sessionDefaults: { ...DEFAULT_SESSION_DEFAULTS },
   hydrated: false,
+
+  // Meditation CDN download state (transient — not persisted, re-checked on each launch).
+  meditationsReady: false,
+  meditationsCheckDone: false,
+  meditationsStatus: 'idle', // 'idle' | 'checking' | 'downloading' | 'ready' | 'failed'
+  meditationsMissingIds: [],
+  meditationsFailedIds: [],
+  meditationsProgress: {},   // { [id]: 0..1 }
+  meditationsCompletedCount: 0,
+  meditationsTotalCount: 0,
+  meditationsError: null,
 
   // Transient active-session state (not persisted). Shape when non-null:
   // { id, startedAt, prepSec, medSec, isPredefined, bellSound,
@@ -86,6 +98,72 @@ const useAppStore = create((set, get) => ({
     const next = { ...get().sessionDefaults, ...patch };
     await saveSessionDefaults(next);
     set({ sessionDefaults: next });
+  },
+
+  checkMeditationFiles: async () => {
+    set({ meditationsStatus: 'checking' });
+    const { allPresent, missingIds } = await checkAllPresent();
+    if (allPresent) {
+      set({
+        meditationsReady: true,
+        meditationsCheckDone: true,
+        meditationsStatus: 'ready',
+        meditationsMissingIds: [],
+      });
+    } else {
+      set({
+        meditationsReady: false,
+        meditationsCheckDone: true,
+        meditationsStatus: 'idle',
+        meditationsMissingIds: missingIds,
+        meditationsTotalCount: missingIds.length,
+        meditationsCompletedCount: 0,
+      });
+    }
+  },
+
+  downloadMissingMeditations: async () => {
+    const { meditationsMissingIds } = get();
+    if (meditationsMissingIds.length === 0) {
+      set({ meditationsReady: true, meditationsStatus: 'ready' });
+      return;
+    }
+    set({
+      meditationsStatus: 'downloading',
+      meditationsFailedIds: [],
+      meditationsError: null,
+      meditationsProgress: {},
+      meditationsTotalCount: meditationsMissingIds.length,
+      meditationsCompletedCount: 0,
+    });
+    const { failedIds } = await downloadMissing(
+      meditationsMissingIds,
+      (p) => {
+        const cur = get();
+        const nextProgress = { ...cur.meditationsProgress, [p.id]: p.fraction };
+        const done = Object.values(nextProgress).filter((v) => v >= 1).length;
+        set({ meditationsProgress: nextProgress, meditationsCompletedCount: done });
+      }
+    );
+    if (failedIds.length === 0) {
+      set({
+        meditationsReady: true,
+        meditationsStatus: 'ready',
+        meditationsMissingIds: [],
+        meditationsFailedIds: [],
+      });
+    } else {
+      set({
+        meditationsStatus: 'failed',
+        meditationsFailedIds: failedIds,
+        meditationsMissingIds: failedIds,
+        meditationsError: "Couldn't download some meditations",
+      });
+    }
+  },
+
+  retryMeditationDownloads: async () => {
+    await get().downloadMissingMeditations();
   },
 }));
 
