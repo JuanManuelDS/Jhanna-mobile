@@ -182,6 +182,62 @@ describe('SessionScreen', () => {
     // Continue should NOT call resume because session was already paused before stop
     expect(mockSessionResume).not.toHaveBeenCalled();
   });
+
+  it('Discard Session opens the discard confirmation modal', () => {
+    const { getByLabelText, getByText, queryByText } = render(
+      <SessionScreen route={mockRoute} navigation={mockNavigation} />
+    );
+    fireEvent.press(getByLabelText('Stop'));
+    fireEvent.press(getByLabelText('Discard Session'));
+    expect(queryByText('End Session?')).toBeNull();
+    expect(getByText('Discard session?')).toBeTruthy();
+  });
+
+  it('Keep it returns to the stop confirmation modal without saving', () => {
+    mockElapsedSec = 5;
+    const { getByLabelText, getByText, queryByText } = render(
+      <SessionScreen route={mockRoute} navigation={mockNavigation} />
+    );
+    fireEvent.press(getByLabelText('Stop'));
+    fireEvent.press(getByLabelText('Discard Session'));
+    fireEvent.press(getByLabelText('Keep it'));
+
+    expect(queryByText('Discard session?')).toBeNull();
+    expect(getByText('End Session?')).toBeTruthy();
+    expect(mockCommitCompletedSession).not.toHaveBeenCalled();
+    expect(mockNavigation.popToTop).not.toHaveBeenCalled();
+  });
+
+  it('Discard calls sessionService.stop, navigates home, and never saves the session', async () => {
+    mockElapsedSec = 5;
+    const { getByLabelText } = render(
+      <SessionScreen route={mockRoute} navigation={mockNavigation} />
+    );
+    fireEvent.press(getByLabelText('Stop'));
+    fireEvent.press(getByLabelText('Discard Session'));
+    fireEvent.press(getByLabelText('Discard'));
+    await act(async () => {});
+
+    expect(mockSessionStop).toHaveBeenCalled();
+    expect(mockNavigation.popToTop).toHaveBeenCalledTimes(1);
+    expect(mockCommitCompletedSession).not.toHaveBeenCalled();
+    expect(mockNavigation.replace).not.toHaveBeenCalled();
+  });
+
+  it('Rapid double-tap Discard triggers teardown exactly once', async () => {
+    mockElapsedSec = 5;
+    const { getByLabelText } = render(
+      <SessionScreen route={mockRoute} navigation={mockNavigation} />
+    );
+    fireEvent.press(getByLabelText('Stop'));
+    fireEvent.press(getByLabelText('Discard Session'));
+    fireEvent.press(getByLabelText('Discard'));
+    fireEvent.press(getByLabelText('Discard'));
+    await act(async () => {});
+
+    expect(mockSessionStop).toHaveBeenCalledTimes(1);
+    expect(mockNavigation.popToTop).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('SessionScreen — predefined sessions', () => {
