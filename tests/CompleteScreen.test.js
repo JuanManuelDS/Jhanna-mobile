@@ -41,28 +41,28 @@ describe('CompleteScreen', () => {
     expect(getByText('10 min')).toBeTruthy();
   });
 
-  it('renders the date row formatted with weekday + month + day', () => {
+  it('renders the subtitle', () => {
     const { getByText } = render(
       <CompleteScreen navigation={makeNav()} route={makeRoute(validParams)} />
     );
-    expect(getByText('Sunday, April 26')).toBeTruthy();
+    expect(getByText('Well done. Take this calm with you.')).toBeTruthy();
   });
 
-  it('renders the streak row as `${streakCount} consecutive days`', () => {
+  it('renders the streak row as `${streakCount} days` when plural', () => {
     const { getByText } = render(
       <CompleteScreen navigation={makeNav()} route={makeRoute(validParams)} />
     );
-    expect(getByText('5 consecutive days')).toBeTruthy();
+    expect(getByText('5 days')).toBeTruthy();
   });
 
-  it('falls back to `1 consecutive days` when streakCount is missing', () => {
+  it('falls back to `1 day` (singular) when streakCount is missing', () => {
     const { getByText } = render(
       <CompleteScreen
         navigation={makeNav()}
         route={makeRoute({ duration: 10, date: validParams.date })}
       />
     );
-    expect(getByText('1 consecutive days')).toBeTruthy();
+    expect(getByText('1 day')).toBeTruthy();
   });
 
   it('Return Home resets the nav stack to Home', () => {
@@ -84,18 +84,5 @@ describe('CompleteScreen', () => {
     );
     fireEvent.press(getByLabelText('View Statistics'));
     expect(nav.navigate).toHaveBeenCalledWith('Stats');
-  });
-
-  it('falls back gracefully when date is omitted', () => {
-    const { getByTestId } = render(
-      <CompleteScreen
-        navigation={makeNav()}
-        route={makeRoute({ duration: 10, streakCount: 3 })}
-      />
-    );
-    const dateValue = getByTestId('date-value');
-    expect(dateValue.props.children).toBeTruthy();
-    expect(typeof dateValue.props.children).toBe('string');
-    expect(dateValue.props.children.length).toBeGreaterThan(0);
   });
 });
