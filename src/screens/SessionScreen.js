@@ -13,6 +13,7 @@ import PhaseLabel from '../components/PhaseLabel';
 import PhaseDots from '../components/PhaseDots';
 import SessionControls from '../components/SessionControls';
 import StopConfirmModal from '../components/StopConfirmModal';
+import DiscardConfirmModal from '../components/DiscardConfirmModal';
 import useAppStore from '../store/useAppStore';
 
 export default function SessionScreen({ route, navigation }) {
@@ -37,6 +38,7 @@ export default function SessionScreen({ route, navigation }) {
 
   const [isPaused, setIsPaused] = useState(false);
   const [stopModalVisible, setStopModalVisible] = useState(false);
+  const [discardModalVisible, setDiscardModalVisible] = useState(false);
   const [ringing, setRinging] = useState(false);
   const [phaseKey, setPhaseKey] = useState(0);
 
@@ -153,7 +155,10 @@ export default function SessionScreen({ route, navigation }) {
   useFocusEffect(
     useCallback(() => {
       const onBack = () => {
-        if (stopModalVisible) {
+        if (discardModalVisible) {
+          setDiscardModalVisible(false);
+          setStopModalVisible(true);
+        } else if (stopModalVisible) {
           setStopModalVisible(false);
           if (!wasPausedBeforeStopRef.current) {
             sessionService.resume().catch(() => {});
@@ -169,7 +174,7 @@ export default function SessionScreen({ route, navigation }) {
       };
       const sub = BackHandler.addEventListener('hardwareBackPress', onBack);
       return () => sub.remove();
-    }, [stopModalVisible, isPaused])
+    }, [stopModalVisible, discardModalVisible, isPaused])
   );
 
   // ── Control handlers ───────────────────────────────────────────────────────
@@ -196,6 +201,23 @@ export default function SessionScreen({ route, navigation }) {
       sessionService.resume().catch(() => {});
       setIsPaused(false);
     }
+  };
+
+  const handleDiscardRequest = () => {
+    setStopModalVisible(false);
+    setDiscardModalVisible(true);
+  };
+
+  const handleDiscardCancel = () => {
+    setDiscardModalVisible(false);
+    setStopModalVisible(true);
+  };
+
+  const handleDiscardConfirm = () => {
+    if (endingRef.current) return;
+    endingRef.current = true;
+    sessionService.stop().catch(() => {});
+    navigation.popToTop();
   };
 
   const handleEndSession = () => {
@@ -252,7 +274,14 @@ export default function SessionScreen({ route, navigation }) {
       <StopConfirmModal
         visible={stopModalVisible}
         onConfirm={handleEndSession}
+        onDiscard={handleDiscardRequest}
         onCancel={handleContinue}
+      />
+
+      <DiscardConfirmModal
+        visible={discardModalVisible}
+        onConfirm={handleDiscardConfirm}
+        onCancel={handleDiscardCancel}
       />
     </View>
   );
