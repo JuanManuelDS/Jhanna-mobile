@@ -58,7 +58,7 @@ export default function SessionControls({ isRunning, onPauseResume, onStop, bott
               <StopGlyph />
             </View>
           </Pressable>
-          <Text style={styles.sideLabel}>Stop</Text>
+          <Text style={styles.mainLabel}>Stop</Text>
         </View>
       </View>
     </View>
@@ -114,16 +114,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.4,
     textTransform: 'uppercase',
     color: '#A0654A',
-    fontFamily: 'DMSans_500Medium',
-    textAlign: 'center',
-  },
-  sideLabel: {
-    marginTop: 8,
-    fontSize: 10,
-    fontWeight: '500',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    color: '#C8A96E',
     fontFamily: 'DMSans_500Medium',
     textAlign: 'center',
   },
