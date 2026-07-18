@@ -335,7 +335,7 @@ describe('SessionScreen — predefined sessions', () => {
 
 describe('SessionControls styling', () => {
   it('Pause button is a terracotta circle with a shadow; Stop is a smaller bordered circle', () => {
-    const { getByLabelText } = render(
+    const { getByLabelText, getByTestId } = render(
       <SessionControls
         isRunning={true}
         onPauseResume={jest.fn()}
@@ -344,19 +344,25 @@ describe('SessionControls styling', () => {
     );
 
     const pauseBtn = getByLabelText('Pause');
-    const stopBtn = getByLabelText('Stop');
 
     const resolveStyle = (styleOrFn) => {
       const raw = typeof styleOrFn === 'function' ? styleOrFn({ pressed: false }) : styleOrFn;
       return StyleSheet.flatten(Array.isArray(raw) ? raw.filter(Boolean) : raw);
     };
 
-    const pauseStyle = resolveStyle(pauseBtn.props.style);
-    const stopStyle = resolveStyle(stopBtn.props.style);
+    // Shadow lives on the Pressable itself
+    const pauseShadowStyle = resolveStyle(pauseBtn.props.style);
+    expect(pauseShadowStyle.shadowColor).toBe('#E8936A');
+    expect(pauseShadowStyle.borderRadius).toBe(46);
 
-    expect(pauseStyle.shadowColor).toBe('#E8936A');
-    expect(pauseStyle.borderRadius).toBe(38);
-    expect(stopStyle.borderRadius).toBe(26);
-    expect(stopStyle.borderColor).toBe('rgba(200,169,110,0.35)');
+    // Background/border live on the inner View (Pressable strips backgroundColor
+    // under NativeWind's cssInterop, so visuals must live one level down)
+    const pauseInner = resolveStyle(getByTestId('pause-button-inner').props.style);
+    expect(pauseInner.backgroundColor).toBe('#E8936A');
+    expect(pauseInner.borderRadius).toBe(46);
+
+    const stopInner = resolveStyle(getByTestId('stop-button-inner').props.style);
+    expect(stopInner.borderRadius).toBe(32);
+    expect(stopInner.borderColor).toBe('rgba(200,169,110,0.35)');
   });
 });
