@@ -1,4 +1,6 @@
-import * as FileSystem from 'expo-file-system';
+// SDK 54's expo-file-system dropped documentDirectory and the *Async helpers from
+// its default export — they only resolve from the /legacy entry point.
+import * as FileSystem from 'expo-file-system/legacy';
 
 // GitHub Releases acts as the CDN for predefined meditation audio.
 // Release assets are served via HTTPS; expo-file-system follows the GitHub → S3 302 automatically.

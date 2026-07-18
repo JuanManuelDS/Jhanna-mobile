@@ -1,4 +1,4 @@
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { AUDIO_DIR, getLocalAudioUri } from './audioManifest';
 import { PREDEFINED_MEDITATIONS } from './predefinedMeditations';
 

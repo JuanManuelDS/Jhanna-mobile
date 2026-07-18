@@ -21,7 +21,7 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.anonymous.Jhannamobile"
+      "package": "com.anonymous.Jhannamobiledev"
     },
     "web": {
       "favicon": "./assets/favicon.png"

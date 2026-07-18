@@ -150,7 +150,7 @@ export async function getPredefinedAudioDurationMs(id) {
 
   const promise = (async () => {
     const { Audio } = require('expo-av');
-    const FileSystem = require('expo-file-system');
+    const FileSystem = require('expo-file-system/legacy');
     const source = { uri: getLocalAudioUri(m.filename) };
 
     try {

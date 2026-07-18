@@ -92,11 +92,11 @@ export default function StopConfirmModal({
                   onPress={onConfirm}
                   style={({ pressed }) => [styles.confirmShadow, pressed && styles.pressed]}
                   accessibilityRole="button"
-                  accessibilityLabel={showExtraTimeSplit ? 'Save with extra time' : 'End Session'}
+                  accessibilityLabel={showExtraTimeSplit ? 'Save with extra time' : 'Save Session'}
                 >
                   <View className="bg-coral rounded-[14px] py-[13px] items-center w-full">
                     <Text className="text-cream font-sans-medium" style={styles.btnText}>
-                      {showExtraTimeSplit ? 'Save with extra time' : 'End Session'}
+                      {showExtraTimeSplit ? 'Save with extra time' : 'Save Session'}
                     </Text>
                   </View>
                 </Pressable>
@@ -125,7 +125,10 @@ export default function StopConfirmModal({
                   accessibilityRole="button"
                   accessibilityLabel="Discard Session"
                 >
-                  <View className="rounded-[14px] py-[13px] items-center w-full">
+                  <View
+                    className="rounded-[14px] py-[13px] items-center w-full"
+                    style={styles.discardBorder}
+                  >
                     <Text className="text-coral font-sans-medium" style={styles.btnText}>
                       Discard Session
                     </Text>
@@ -203,6 +206,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderWidth: 1.5,
     borderColor: 'rgba(212,121,106,0.4)',
+  },
+  discardBorder: {
+    backgroundColor: 'rgba(212,121,106,0.06)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(212,121,106,0.22)',
   },
   confirmShadow: {
     borderRadius: 14,
