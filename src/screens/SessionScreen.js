@@ -7,6 +7,7 @@ import { usePredefinedAudio } from '../hooks/usePredefinedAudio';
 import { useSessionClock } from '../hooks/useSessionClock';
 import { NONE_BELL } from '../utils/bells';
 import * as sessionService from '../services/sessionService';
+import { getDisplayedBellNotificationIds } from '../services/notifeeService';
 import CircularTimer from '../components/CircularTimer';
 import PhaseLabel from '../components/PhaseLabel';
 import PhaseDots from '../components/PhaseDots';
@@ -59,6 +60,12 @@ export default function SessionScreen({ route, navigation }) {
     setTimeout(() => setRinging(false), 750);
   }, []);
 
+  // How late (in seconds) an elapsed reading can be past the true bell moment
+  // before we treat it as "stale" — i.e. we were frozen/backgrounded when the
+  // bell should have fired, so the OS backup notification may have already
+  // handled it and we must check before replaying in-app.
+  const STALE_THRESHOLD_SEC = 3;
+
   // ── Session lifecycle ──────────────────────────────────────────────────────
   useEffect(() => {
     if (sessionStartedRef.current) return;
@@ -67,6 +74,13 @@ export default function SessionScreen({ route, navigation }) {
     sessionService
       .start({ prepSec, medSec, bellSound: endBell, isPredefined })
       .catch((e) => console.warn('sessionService.start failed:', e));
+
+    // A prep=0 session never goes through a preparation→meditation phase
+    // transition, so the normal start-bell effect below never fires.
+    if (prepSec === 0 && !isPredefined) {
+      ringBell();
+      playStartBell();
+    }
 
     return () => {
       // Safety net: stop if unmounted without going through the user-stop path
@@ -85,8 +99,18 @@ export default function SessionScreen({ route, navigation }) {
 
     if (prev === 'preparation' && phase === 'meditation') {
       if (!isPredefined) {
-        ringBell();
-        playStartBell();
+        const isStale = elapsedSec - prepSec > STALE_THRESHOLD_SEC;
+        if (isStale) {
+          getDisplayedBellNotificationIds().then((ids) => {
+            if (!ids.includes('bell-prep')) {
+              ringBell();
+              playStartBell();
+            }
+          });
+        } else {
+          ringBell();
+          playStartBell();
+        }
       }
       sessionService.updatePhase();
       setPhaseKey((k) => k + 1);
@@ -100,8 +124,18 @@ export default function SessionScreen({ route, navigation }) {
     if (elapsedSec < prepSec + medSec) return;
     endBellPlayedRef.current = true;
     if (!isPredefined) {
-      ringBell();
-      playEndBell();
+      const isStale = elapsedSec - (prepSec + medSec) > STALE_THRESHOLD_SEC;
+      if (isStale) {
+        getDisplayedBellNotificationIds().then((ids) => {
+          if (!ids.includes('bell-end')) {
+            ringBell();
+            playEndBell();
+          }
+        });
+      } else {
+        ringBell();
+        playEndBell();
+      }
     }
   }, [phase, elapsedSec, prepSec, medSec, isPredefined, ringBell, playEndBell]);
 

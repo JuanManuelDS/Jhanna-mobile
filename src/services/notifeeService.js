@@ -4,6 +4,8 @@ import notifee, {
   TriggerType,
   EventType,
 } from '@notifee/react-native';
+import { wasInAppBellPlayed } from './bellRegistry';
+import { logBellEvent } from '../utils/bellLog';
 
 const FG_CHANNEL_ID = 'meditation-session';
 const SESSION_NOTIF_ID = 'meditation-session';
@@ -116,8 +118,20 @@ export function openPowerManagerSettings() {
   return notifee.openPowerManagerSettings();
 }
 
+// Called on DELIVERED for a bell notification, from both the foreground and
+// background event handlers. Fail-open: only cancel the OS backup bell if the
+// in-app bell has confirmed it played; otherwise let the OS sound ring so a
+// bell is never silently missed (a rare, brief double-ring is preferred over
+// a missed bell).
+export function handleBellDelivered(notifId) {
+  const inAppPlayed = wasInAppBellPlayed(notifId);
+  logBellEvent('bellDelivered', { notifId, inAppPlayed });
+  if (inAppPlayed) {
+    notifee.cancelNotification(notifId).catch(() => {});
+  }
+}
+
 // Call once from the component tree to handle bell notifications while app is foreground
-// (cancel OS sound since useBells handles it in-app)
 export function registerForegroundEventHandler() {
   return notifee.onForegroundEvent(({ type, detail }) => {
     if (
@@ -125,7 +139,18 @@ export function registerForegroundEventHandler() {
       (detail.notification?.id === 'bell-prep' ||
         detail.notification?.id === 'bell-end')
     ) {
-      notifee.cancelNotification(detail.notification.id).catch(() => {});
+      handleBellDelivered(detail.notification.id);
     }
   });
+}
+
+export function getDisplayedBellNotificationIds() {
+  return notifee
+    .getDisplayedNotifications()
+    .then((list) =>
+      list
+        .map((n) => n.notification?.id)
+        .filter((id) => id === 'bell-prep' || id === 'bell-end')
+    )
+    .catch(() => []);
 }
