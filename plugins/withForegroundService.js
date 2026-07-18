@@ -10,6 +10,7 @@ const PERMISSIONS = [
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.WAKE_LOCK',
   'android.permission.SCHEDULE_EXACT_ALARM',
+  'android.permission.USE_EXACT_ALARM',
 ];
 
 function withForegroundServicePermissions(config) {
