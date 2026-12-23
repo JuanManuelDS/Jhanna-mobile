@@ -28,9 +28,10 @@ A personal mobile meditation timer app built for daily use. No authentication, n
 
 ### 1. Home / Timer Setup
 - Streak counter (consecutive days) with flame icon at top
-- Two time pickers with +/− buttons: "Preparation time" (default 1 min) and "Meditation time" (default 10 min)
-- Last-used values pre-loaded from AsyncStorage
-- Large "Begin" button in terracotta
+- "Your timers" panel: a tile per saved, named timer (tap to select, pencil to edit or delete) and a "New" button
+- "Custom" tile opens a sheet with the preparation and meditation time pickers and the bells: begin once, or save as a named timer
+- "Guided" tile opens a sheet with the audio meditations
+- Large "Begin" button in terracotta that names the selected timer; the last selected timer is remembered, and with none selected it uses the last custom times
 - Small icon to navigate to Statistics screen
 
 ### 2. Active Session
@@ -59,6 +60,16 @@ A personal mobile meditation timer app built for daily use. No authentication, n
     "prepTime": 1,
     "meditationTime": 10
   },
+  "savedTimers": [
+    {
+      "id": "timer-1745654400000",
+      "name": "Morning",
+      "prepSeconds": 60,
+      "meditationTime": 60,
+      "startBell": "Aguda",
+      "endBell": "Grave"
+    }
+  ],
   "sessions": [
     {
       "date": "2026-04-26",
