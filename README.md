@@ -6,7 +6,8 @@ Keep track of your mediation habits with the stadistics. Also, predefined medita
 ## Features
 
 - Configurable preparation and meditation phases with bell transitions
-- Predefined meditations alongside custom timer sessions
+- Saved, named timers (such as a 60 minute morning) alongside custom sessions
+- Guided meditations with audio
 - Animated circular countdown timer
 - Streak tracking (current and longest), with partial sessions still counting
 - Statistics screen with 14-day bar chart and session history

@@ -1,5 +1,7 @@
-import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
+import { Alert, ScrollView, TextInput } from 'react-native';
+import { render, fireEvent, act, within } from '@testing-library/react-native';
 import HomeScreen from '../src/screens/HomeScreen';
+import { SavedTimerTile } from '../src/components/TimerTile';
 import { getGreeting } from '../src/utils/greeting';
 
 jest.mock('../src/utils/predefinedMeditations', () => {
@@ -17,6 +19,7 @@ const {
   _resetPredefinedAudioDurationCache,
 } = require('../src/utils/predefinedMeditations');
 
+const mockScreen = { height: 763 };
 const mockNavigation = { navigate: jest.fn() };
 
 jest.mock('react-native-safe-area-context', () => {
@@ -28,11 +31,33 @@ jest.mock('react-native-safe-area-context', () => {
     SafeAreaProvider: ({ children }) =>
       React.createElement(React.Fragment, null, children),
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+    useSafeAreaFrame: () => ({ x: 0, y: 0, width: 390, height: mockScreen.height }),
   };
 });
 
 const mockUpdateSettings = jest.fn();
 const mockUpdateSessionDefaults = jest.fn();
+
+const mockAddTimer = jest.fn();
+const mockUpdateTimer = jest.fn();
+const mockDeleteTimer = jest.fn();
+
+const MORNING = {
+  id: 'morning',
+  name: 'Morning',
+  prepSeconds: 60,
+  meditationTime: 60,
+  startBell: 'Aguda',
+  endBell: 'Grave',
+};
+const NIGHT = {
+  id: 'night',
+  name: 'Night',
+  prepSeconds: 30,
+  meditationTime: 20,
+  startBell: 'Suave',
+  endBell: 'None',
+};
 
 const mockStoreOverrides = { current: {} };
 
@@ -46,11 +71,15 @@ jest.mock('../src/store/useAppStore', () => {
       startBell: 'Aguda',
       endBell: 'Grave',
     },
-    sessionDefaults: { lastPredefinedId: null },
+    sessionDefaults: { lastPredefinedId: null, lastTimerId: null },
+    savedTimers: [],
     hydrated: true,
     hydrate: jest.fn(),
     updateSettings: (...args) => mockUpdateSettings(...args),
     updateSessionDefaults: (...args) => mockUpdateSessionDefaults(...args),
+    addTimer: (...args) => mockAddTimer(...args),
+    updateTimer: (...args) => mockUpdateTimer(...args),
+    deleteTimer: (...args) => mockDeleteTimer(...args),
     commitCompletedSession: jest.fn(),
   };
   return {
@@ -68,6 +97,7 @@ jest.mock('../src/hooks/useBells', () => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockStoreOverrides.current = {};
+  mockScreen.height = 763;
   _resetPredefinedAudioDurationCache();
   // Reset the mock to a never-resolving promise so the default behavior
   // does not trigger uncontrolled setState in tests that don't await it.
@@ -93,134 +123,211 @@ describe('HomeScreen', () => {
     fireEvent.press(btn);
   });
 
-  it('renders both picker cards with labels and the manual tab content', () => {
-    const { getByText } = render(<HomeScreen navigation={mockNavigation} />);
-    expect(getByText('Preparation')).toBeTruthy();
-    expect(getByText('Settle into stillness')).toBeTruthy();
-    expect(getByText('Meditation')).toBeTruthy();
-    expect(getByText('Jhanna practice')).toBeTruthy();
-    expect(getByText('sec')).toBeTruthy();
-    expect(getByText('min')).toBeTruthy();
-  });
+  describe('saved timers', () => {
+    it('invites you to save a first timer, and Begin uses the last custom times', () => {
+      const { getByLabelText } = render(<HomeScreen navigation={mockNavigation} />);
+      expect(getByLabelText('Save your first timer')).toBeTruthy();
+      fireEvent.press(getByLabelText('Begin 10 min'));
+      expect(mockNavigation.navigate).toHaveBeenCalledWith('Session', {
+        prepSeconds: 60,
+        meditationTime: 10,
+        startBell: 'Aguda',
+        endBell: 'Grave',
+      });
+    });
 
-  it('shows prep time as raw seconds with "sec" unit when prepSeconds is 60', () => {
-    const { getByText } = render(<HomeScreen navigation={mockNavigation} />);
-    expect(getByText('60')).toBeTruthy();
-    expect(getByText('sec')).toBeTruthy();
-  });
+    it.each([
+      [763, 4, false],
+      [763, 5, true],
+      [600, 2, false],
+      [600, 3, true],
+    ])('on a %i high screen, %i timers scroll: %s', (height, count, scrolls) => {
+      mockScreen.height = height;
+      mockStoreOverrides.current = {
+        savedTimers: Array.from({ length: count }, (_, i) => ({ ...MORNING, id: `t${i}` })),
+      };
+      const { UNSAFE_getByType } = render(<HomeScreen navigation={mockNavigation} />);
+      expect(UNSAFE_getByType(ScrollView).props.scrollEnabled).toBe(scrolls);
+    });
 
-  it('shows the default bells in manual mode', () => {
-    const { getByLabelText } = render(<HomeScreen navigation={mockNavigation} />);
-    expect(getByLabelText('Beginning bell: Sharp')).toBeTruthy();
-    expect(getByLabelText('Finishing bell: Deep')).toBeTruthy();
-  });
+    it.each([
+      [1, [true]],
+      [2, [false, false]],
+      [3, [false, false, true]],
+    ])('with %i timers, only one alone in its row is wide', (count, expected) => {
+      mockStoreOverrides.current = {
+        savedTimers: Array.from({ length: count }, (_, i) => ({ ...MORNING, id: `t${i}` })),
+      };
+      const { UNSAFE_getAllByType } = render(<HomeScreen navigation={mockNavigation} />);
+      expect(UNSAFE_getAllByType(SavedTimerTile).map((t) => t.props.wide)).toEqual(expected);
+    });
 
-  it('Begin button is enabled in manual tab and navigates with manual params', () => {
-    const { getByLabelText } = render(<HomeScreen navigation={mockNavigation} />);
-    const btn = getByLabelText('Begin Session');
-    expect(btn.props.accessibilityState?.disabled).toBeFalsy();
-    fireEvent.press(btn);
-    expect(mockNavigation.navigate).toHaveBeenCalledWith('Session', {
-      prepSeconds: 60,
-      meditationTime: 10,
-      startBell: 'Aguda',
-      endBell: 'Grave',
+    it('selects a tapped timer', () => {
+      mockStoreOverrides.current = { savedTimers: [MORNING, NIGHT] };
+      const { getByLabelText } = render(<HomeScreen navigation={mockNavigation} />);
+      fireEvent.press(getByLabelText('Night, 20 min'));
+      expect(mockUpdateSessionDefaults).toHaveBeenCalledWith({ lastTimerId: 'night' });
+    });
+
+    it('begins the selected timer with its own preparation and bells', () => {
+      mockStoreOverrides.current = {
+        savedTimers: [MORNING, NIGHT],
+        sessionDefaults: { lastPredefinedId: null, lastTimerId: 'night' },
+      };
+      const { getByLabelText } = render(<HomeScreen navigation={mockNavigation} />);
+      expect(getByLabelText('Night, 20 min').props.accessibilityState.selected).toBe(true);
+      fireEvent.press(getByLabelText('Begin Night, 20 min'));
+      expect(mockNavigation.navigate).toHaveBeenCalledWith('Session', {
+        prepSeconds: 30,
+        meditationTime: 20,
+        startBell: 'Suave',
+        endBell: 'None',
+      });
+    });
+
+    it('saves a new timer, including a time still being typed', () => {
+      const { getByLabelText, getByTestId, queryByLabelText } = render(
+        <HomeScreen navigation={mockNavigation} />
+      );
+      fireEvent.press(getByLabelText('New timer'));
+      expect(getByLabelText('Save').props.accessibilityState.disabled).toBe(true);
+      fireEvent.changeText(getByLabelText('Timer name'), '  Lunch ');
+      fireEvent.press(getByLabelText('Edit Meditation'));
+      fireEvent.changeText(
+        within(getByTestId('meditation-picker')).UNSAFE_getByType(TextInput),
+        '45'
+      );
+      fireEvent.press(getByLabelText('Save'));
+      expect(mockAddTimer).toHaveBeenCalledWith({
+        name: 'Lunch',
+        prepSeconds: 60,
+        meditationTime: 45,
+        startBell: 'Aguda',
+        endBell: 'Grave',
+      });
+      expect(queryByLabelText('Timer name')).toBeNull();
+    });
+
+    it('edits a timer', () => {
+      mockStoreOverrides.current = { savedTimers: [MORNING] };
+      const { getByLabelText } = render(<HomeScreen navigation={mockNavigation} />);
+      fireEvent.press(getByLabelText('Edit Morning'));
+      fireEvent.press(getByLabelText('Increase Meditation'));
+      fireEvent.press(getByLabelText('Save'));
+      const { id, ...values } = MORNING;
+      expect(mockUpdateTimer).toHaveBeenCalledWith(id, { ...values, meditationTime: 61 });
+    });
+
+    it('deletes a timer only after confirming', () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      mockStoreOverrides.current = { savedTimers: [MORNING] };
+      const { getByLabelText } = render(<HomeScreen navigation={mockNavigation} />);
+      fireEvent.press(getByLabelText('Edit Morning'));
+      fireEvent.press(getByLabelText('Delete'));
+      expect(mockDeleteTimer).not.toHaveBeenCalled();
+      const buttons = alert.mock.calls[0][2];
+      act(() => buttons.find((b) => b.text === 'Delete').onPress());
+      expect(mockDeleteTimer).toHaveBeenCalledWith('morning');
+      alert.mockRestore();
     });
   });
 
-  it('Begin button is disabled on Predefined tab when nothing is selected', () => {
-    const { getByLabelText, getByText } = render(<HomeScreen navigation={mockNavigation} />);
-    fireEvent.press(getByText('Predefined'));
-    const btn = getByLabelText('Begin Session');
-    expect(btn.props.accessibilityState?.disabled).toBe(true);
-  });
-
-  it('selects Day 1 and Begin navigates with predefined payload (60 min, day kind)', async () => {
-    getPredefinedAudioDurationMs.mockResolvedValue(33 * 60 * 1000);
-    const { getByLabelText, getByText } = render(<HomeScreen navigation={mockNavigation} />);
-    fireEvent.press(getByText('Predefined'));
-    fireEvent.press(getByLabelText('Day 1 Chantings'));
-
-    expect(mockUpdateSessionDefaults).toHaveBeenCalledWith({ lastPredefinedId: 'day-1' });
-
-    await act(async () => {
-      fireEvent.press(getByLabelText('Begin Session'));
+  describe('custom timer', () => {
+    it('begins once and remembers the times', () => {
+      const { getByLabelText } = render(<HomeScreen navigation={mockNavigation} />);
+      fireEvent.press(getByLabelText('Custom'));
+      expect(getByLabelText('Beginning bell: Sharp')).toBeTruthy();
+      expect(getByLabelText('Finishing bell: Deep')).toBeTruthy();
+      fireEvent.press(getByLabelText('Increase Meditation'));
+      fireEvent.press(getByLabelText('Begin once'));
+      const values = {
+        prepSeconds: 60,
+        meditationTime: 11,
+        startBell: 'Aguda',
+        endBell: 'Grave',
+      };
+      expect(mockUpdateSettings).toHaveBeenCalledWith(values);
+      expect(mockNavigation.navigate).toHaveBeenCalledWith('Session', values);
+      expect(mockAddTimer).not.toHaveBeenCalled();
     });
 
-    await waitFor(() => {
-      expect(mockNavigation.navigate).toHaveBeenCalledWith(
-        'Session',
-        expect.objectContaining({
-          prepSeconds: 15,
-          meditationTime: 60,
-          predefined: expect.objectContaining({
-            id: 'day-1',
-            kind: 'day',
-            endsWithAudio: false,
-            audioDurationSec: 33 * 60,
-            audioStartOffsetSec: 27 * 60,
-          }),
-        })
+    it('keeps the chosen times when saved as a timer', () => {
+      const { getByLabelText } = render(<HomeScreen navigation={mockNavigation} />);
+      fireEvent.press(getByLabelText('Custom'));
+      fireEvent.press(getByLabelText('Increase Meditation'));
+      fireEvent.press(getByLabelText('Save as timer'));
+      fireEvent.changeText(getByLabelText('Timer name'), 'Lunch');
+      fireEvent.press(getByLabelText('Save'));
+      expect(mockAddTimer).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Lunch', meditationTime: 11 })
       );
     });
   });
 
-  it('selects Short Instructions and Begin navigates with endsWithAudio: true', async () => {
-    getPredefinedAudioDurationMs.mockResolvedValue(7 * 60 * 1000);
-    const { getByLabelText, getByText } = render(<HomeScreen navigation={mockNavigation} />);
-    fireEvent.press(getByText('Predefined'));
-    fireEvent.press(getByLabelText('Short Instructions'));
+  describe('guided meditations', () => {
+    const openGuided = (lastPredefinedId = null) => {
+      mockStoreOverrides.current = { sessionDefaults: { lastPredefinedId, lastTimerId: null } };
+      const view = render(<HomeScreen navigation={mockNavigation} />);
+      fireEvent.press(view.getByLabelText('Guided'));
+      return view;
+    };
 
-    expect(mockUpdateSessionDefaults).toHaveBeenCalledWith({
-      lastPredefinedId: 'short-instructions',
+    it('Begin is disabled when nothing is selected', () => {
+      const { getByLabelText } = openGuided();
+      expect(getByLabelText('Begin Session').props.accessibilityState.disabled).toBe(true);
     });
 
-    await act(async () => {
-      fireEvent.press(getByLabelText('Begin Session'));
+    it('remembers the tapped meditation, and tapping it again deselects it', () => {
+      const first = openGuided();
+      fireEvent.press(first.getByLabelText('Day 1 Chantings'));
+      expect(mockUpdateSessionDefaults).toHaveBeenLastCalledWith({ lastPredefinedId: 'day-1' });
+      first.unmount();
+
+      const second = openGuided('day-1');
+      fireEvent.press(second.getByLabelText('Day 1 Chantings'));
+      expect(mockUpdateSessionDefaults).toHaveBeenLastCalledWith({ lastPredefinedId: null });
     });
 
-    await waitFor(() => {
-      expect(mockNavigation.navigate).toHaveBeenCalledWith(
-        'Session',
-        expect.objectContaining({
-          prepSeconds: 15,
-          meditationTime: 7,
-          predefined: expect.objectContaining({
-            id: 'short-instructions',
-            kind: 'short',
-            endsWithAudio: true,
-            audioStartOffsetSec: 0,
-          }),
-        })
-      );
+    it('Day 1 begins a 60 min session with the chanting at the end', async () => {
+      getPredefinedAudioDurationMs.mockResolvedValue(33 * 60 * 1000);
+      const { getByLabelText } = openGuided('day-1');
+      await act(async () => {
+        fireEvent.press(getByLabelText('Begin Session'));
+      });
+      expect(mockNavigation.navigate).toHaveBeenCalledWith('Session', {
+        prepSeconds: 15,
+        meditationTime: 60,
+        predefined: {
+          id: 'day-1',
+          kind: 'day',
+          endsWithAudio: false,
+          audioDurationSec: 33 * 60,
+          audioStartOffsetSec: 27 * 60,
+        },
+      });
     });
-  });
 
-  it('tapping the same predefined again deselects it (toggle)', () => {
-    const { getByLabelText, getByText } = render(<HomeScreen navigation={mockNavigation} />);
-    fireEvent.press(getByText('Predefined'));
-    fireEvent.press(getByLabelText('Day 1 Chantings'));
-    fireEvent.press(getByLabelText('Day 1 Chantings'));
-    expect(mockUpdateSessionDefaults).toHaveBeenLastCalledWith({ lastPredefinedId: null });
-  });
+    it('Short Instructions lasts as long as its audio', async () => {
+      getPredefinedAudioDurationMs.mockResolvedValue(7 * 60 * 1000);
+      const { getByLabelText } = openGuided('short-instructions');
+      await act(async () => {
+        fireEvent.press(getByLabelText('Begin Session'));
+      });
+      expect(mockNavigation.navigate).toHaveBeenCalledWith('Session', {
+        prepSeconds: 15,
+        meditationTime: 7,
+        predefined: expect.objectContaining({
+          id: 'short-instructions',
+          kind: 'short',
+          endsWithAudio: true,
+          audioStartOffsetSec: 0,
+        }),
+      });
+    });
 
-  it('switching tabs preserves manual values (re-renders show same prep)', () => {
-    const { getByText, getByLabelText } = render(<HomeScreen navigation={mockNavigation} />);
-    expect(getByText('60')).toBeTruthy();
-    fireEvent.press(getByText('Predefined'));
-    fireEvent.press(getByText('Manual'));
-    expect(getByText('60')).toBeTruthy();
-    expect(getByLabelText('Beginning bell: Sharp')).toBeTruthy();
-  });
-
-  it('persisted lastPredefinedId not in catalog is treated as no selection', async () => {
-    mockStoreOverrides.current = { sessionDefaults: { lastPredefinedId: 'legacy-id' } };
-    const { getByLabelText, getByText } = render(<HomeScreen navigation={mockNavigation} />);
-    fireEvent.press(getByText('Predefined'));
-    const card = getByLabelText('Day 1 Chantings');
-    expect(card.props.accessibilityState?.selected).toBeFalsy();
-    // Stale value is cleared in storage on mount.
-    await waitFor(() => {
+    it('treats a stored meditation that no longer exists as no selection', () => {
+      const { getByLabelText } = openGuided('legacy-id');
+      expect(getByLabelText('Begin Session').props.accessibilityState.disabled).toBe(true);
       expect(mockUpdateSessionDefaults).toHaveBeenCalledWith({ lastPredefinedId: null });
     });
   });
