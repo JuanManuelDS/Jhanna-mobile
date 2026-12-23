@@ -1,0 +1,237 @@
+import {
+  axisTicks,
+  formatMins,
+  getReview,
+  groupByMonth,
+  sessionStart,
+} from '../src/utils/insights';
+
+// 2026-12-23 is a Wednesday, so its week began on Monday the 21st.
+const TODAY = '2026-12-23';
+
+// A session that started at `hour` on `date`.
+function session(date, duration, hour = 7) {
+  const start = new Date(`${date}T00:00:00`);
+  start.setHours(hour);
+  return { date, duration, timestamp: start.getTime() + duration * 60000 };
+}
+
+const titles = (review) => review.insights.map((i) => i.title);
+
+describe('formatMins', () => {
+  it('formats minutes and hours', () => {
+    expect(formatMins(0)).toBe('0 min');
+    expect(formatMins(45)).toBe('45 min');
+    expect(formatMins(120)).toBe('2h');
+    expect(formatMins(75)).toBe('1h 15m');
+  });
+});
+
+it('sessionStart takes the duration off the saved end time', () => {
+  expect(sessionStart(session(TODAY, 45, 6)).getHours()).toBe(6);
+});
+
+describe('week', () => {
+  const sessions = [
+    session('2026-12-15', 60),
+    session('2026-12-16', 50),
+    session('2026-12-17', 75),
+    session('2026-12-21', 60),
+    session('2026-12-21', 25, 21),
+    session('2026-12-22', 50),
+    session('2026-12-23', 45),
+  ];
+  const review = getReview('week', sessions, TODAY);
+
+  it('compares with the same days of last week', () => {
+    expect(review.total).toBe(180);
+    expect(review.summary).toBe('1h 10m more than by Wednesday last week');
+  });
+
+  it('charts Monday to Sunday with last week beside it', () => {
+    expect(review.chart.days.map((d) => d.label)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+    expect(review.chart.days.map((d) => d.mins)).toEqual([85, 50, 45, 0, 0, 0, 0]);
+    expect(review.chart.days.map((d) => d.previousMins)).toEqual([0, 60, 50, 75, 0, 0, 0]);
+  });
+
+  it('counts days practised out of the days so far', () => {
+    expect(review.stats.map((s) => s.value)).toEqual(['3 of 3', '45 min', '60 min']);
+  });
+
+  it('writes the fullest day and time of day', () => {
+    expect(review.insights).toEqual([
+      expect.objectContaining({
+        title: 'Monday was your fullest day',
+        detail: '85 min across 2 sessions.',
+      }),
+      expect.objectContaining({
+        title: '3 of 4 sessions were in the morning',
+        detail: 'Last week it was 3 of 3.',
+      }),
+    ]);
+  });
+
+  it('compares with the usual pace once there are two full weeks', () => {
+    const steady = ['2026-12-07', '2026-12-14', '2026-12-21'].map((d) => session(d, 60));
+    expect(getReview('week', steady, TODAY).insights[0]).toMatchObject({
+      title: 'Right on your usual pace',
+      detail: 'You usually reach 1h by Wednesday.',
+    });
+    expect(titles(getReview('week', [...steady, session(TODAY, 30)], TODAY))).toContain(
+      'Ahead of your usual pace'
+    );
+    expect(titles(getReview('week', [...steady.slice(0, 2), session(TODAY, 20)], TODAY))).toContain(
+      'A quieter week than usual'
+    );
+  });
+
+  it('treats Sunday as the last day of the week', () => {
+    const sunday = getReview('week', sessions, '2026-12-27');
+    expect(sunday.total).toBe(180);
+    expect(sunday.summary).toBe('5 min less than last week');
+  });
+});
+
+describe('month', () => {
+  it('compares with the same day of last month and draws running totals', () => {
+    const review = getReview(
+      'month',
+      [session('2026-11-10', 30), session('2026-11-28', 90), session('2026-12-01', 40), session('2026-12-20', 50)],
+      TODAY
+    );
+    expect(review.total).toBe(90);
+    expect(review.summary).toBe('1h more than by this day in November');
+    expect(review.chart.length).toBe(31);
+    expect(review.chart.current).toHaveLength(23);
+    expect(review.chart.current[0]).toBe(40);
+    expect(review.chart.current[22]).toBe(90);
+    expect(review.chart.previous).toHaveLength(30);
+    expect(review.chart.previous[29]).toBe(120);
+  });
+
+  it('compares with a whole shorter month once today is past its end', () => {
+    const review = getReview(
+      'month',
+      [session('2026-02-28', 30), session('2026-03-30', 30)],
+      '2026-03-30'
+    );
+    expect(review.summary).toBe('The same as in February');
+  });
+
+  it('compares January with December of the year before', () => {
+    const review = getReview(
+      'month',
+      [session('2026-12-05', 20), session('2027-01-04', 30)],
+      '2027-01-10'
+    );
+    expect(review.summary).toBe('10 min more than by this day in December');
+  });
+
+  it('writes time of day, session length and fullest weekday', () => {
+    const november = ['2026-11-03', '2026-11-10', '2026-11-17'].map((d) => session(d, 30));
+    const december = ['2026-12-03', '2026-12-10', '2026-12-17'].map((d) => session(d, 60));
+    const review = getReview('month', [...november, ...december, session('2026-12-08', 20, 21)], TODAY);
+    expect(review.insights.map((i) => [i.title, i.detail])).toEqual([
+      ['Mornings are your anchor', '3 of 4 sessions started before noon.'],
+      ['Your sessions are getting longer', '50 min on average, up from 30 in November.'],
+      ['Thursday is your fullest day', '60 min on a typical Thursday.'],
+    ]);
+  });
+
+  it('names no weekday early in the month', () => {
+    const review = getReview('month', [session('2026-12-03', 60)], '2026-12-04');
+    expect(review.insights).toEqual([]);
+  });
+
+  it('names no weekday from a single session', () => {
+    expect(getReview('month', [session(TODAY, 45)], TODAY).insights).toEqual([]);
+  });
+});
+
+describe('year', () => {
+  it('finds the fullest month, the longest streak and the longest session', () => {
+    const review = getReview(
+      'year',
+      [
+        session('2026-01-10', 20),
+        session('2026-10-11', 90),
+        session('2026-10-12', 30),
+        session('2026-10-13', 30),
+        session('2026-12-20', 45),
+      ],
+      TODAY
+    );
+    expect(review.summary).toBe('October was your fullest month, 2h 30m');
+    expect(review.chart.fullest).toBe(9);
+    expect(review.stats.map((s) => s.value)).toEqual(['5', '43 min', '3 days']);
+    expect(review.insights.map((i) => [i.title, i.detail])).toEqual([
+      ['Mornings are your anchor', '5 of 5 sessions started before noon.'],
+      ['3 days in a row', 'Longest streak, Oct 11 to Oct 13.'],
+      ['Longest session: 90 min', 'Sunday, Oct 11.'],
+    ]);
+  });
+
+  it('compares recent session length with the start of the year', () => {
+    const sessions = [
+      ...['2026-01-05', '2026-02-05', '2026-03-05'].map((d) => session(d, 20)),
+      ...['2026-10-05', '2026-11-05', '2026-12-05'].map((d) => session(d, 45)),
+    ];
+    expect(getReview('year', sessions, TODAY).insights[0]).toMatchObject({
+      title: 'Your sessions are getting longer',
+      detail: '45 min on average since October, 20 from January to March.',
+    });
+  });
+
+  it('counts a streak that began the year before in full', () => {
+    const sessions = ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'].map((d) => session(d, 20));
+    const review = getReview('year', sessions, '2027-01-02');
+    expect(review.total).toBe(40);
+    expect(review.stats[2].value).toBe('4 days');
+  });
+});
+
+describe('with little or no history', () => {
+  it.each(['week', 'month', 'year'])('%s has a plain summary and no insights when empty', (period) => {
+    const review = getReview(period, [], TODAY);
+    expect(review.total).toBe(0);
+    expect(review.summary).toMatch(/^No sessions yet/);
+    expect(review.insights).toEqual([]);
+  });
+
+  it('says it is the first week or month instead of comparing with nothing', () => {
+    const sessions = [session(TODAY, 20)];
+    expect(getReview('week', sessions, TODAY).summary).toBe('Your first week of practice');
+    expect(getReview('month', sessions, TODAY).summary).toBe('Your first month of practice');
+    expect(getReview('year', sessions, TODAY).summary).toBe('1 month of practice');
+  });
+
+  it('names no fullest day when days are tied', () => {
+    const review = getReview('week', [session('2026-12-21', 30), session('2026-12-22', 30)], TODAY);
+    expect(titles(review).join()).not.toMatch(/fullest/);
+  });
+});
+
+it('groupByMonth lists newest first with a total per month', () => {
+  const groups = groupByMonth([
+    session('2026-11-30', 20),
+    session('2026-12-02', 30),
+    session('2026-12-01', 10),
+  ]);
+  expect(groups.map((g) => [g.title, g.mins, g.data.map((s) => s.date)])).toEqual([
+    ['December 2026', 40, ['2026-12-02', '2026-12-01']],
+    ['November 2026', 20, ['2026-11-30']],
+  ]);
+});
+
+describe('axisTicks', () => {
+  it('uses minutes for short totals and hours for long ones', () => {
+    expect(axisTicks(85).map((t) => t.label)).toEqual(['0', '30', '60', '90']);
+    expect(axisTicks(1355).map((t) => t.label)).toEqual(['0h', '10h', '20h', '30h']);
+  });
+
+  it('still returns an axis with no data and covers very large totals', () => {
+    expect(axisTicks(0).map((t) => t.mins)).toEqual([0, 5]);
+    const ticks = axisTicks(50000);
+    expect(ticks[ticks.length - 1].mins).toBeGreaterThanOrEqual(50000);
+  });
+});
