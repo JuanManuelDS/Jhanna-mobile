@@ -1,5 +1,7 @@
 import notifee, {
+  AlarmType,
   AndroidImportance,
+  AndroidNotificationSetting,
   AndroidVisibility,
   TriggerType,
   EventType,
@@ -9,6 +11,8 @@ import { logBellEvent } from '../utils/bellLog';
 
 const FG_CHANNEL_ID = 'meditation-session';
 const SESSION_NOTIF_ID = 'meditation-session';
+const REMINDER_CHANNEL_ID = 'streak-reminder';
+const REMINDER_NOTIF_ID = 'streak-reminder';
 
 // Maps bell name (from bells.js) to the res/raw sound filename (without extension)
 const BELL_SOUND_MAP = {
@@ -31,6 +35,13 @@ export async function setupChannels() {
     importance: AndroidImportance.LOW,
     vibration: false,
     sound: '',
+  });
+
+  await notifee.createChannel({
+    id: REMINDER_CHANNEL_ID,
+    name: 'Streak reminder',
+    importance: AndroidImportance.DEFAULT,
+    sound: 'default',
   });
 
   // High-importance bell channel for each sound (custom sound, bypass DND)
@@ -103,6 +114,43 @@ export function cancelTriggerNotification(id) {
 
 export function cancelNotification(id) {
   return notifee.cancelNotification(id).catch(() => {});
+}
+
+// Replaces any reminder already scheduled, so there is never more than one.
+export async function scheduleStreakReminder({ body, timestamp }) {
+  // Notifee silently drops an exact alarm when Android doesn't allow them, so
+  // fall back to one that may come a little late.
+  const settings = await notifee.getNotificationSettings();
+  const exact = settings.android?.alarm === AndroidNotificationSetting.ENABLED;
+  await notifee.createTriggerNotification(
+    {
+      id: REMINDER_NOTIF_ID,
+      title: 'Jhanna',
+      body,
+      android: {
+        channelId: REMINDER_CHANNEL_ID,
+        smallIcon: 'ic_launcher',
+        pressAction: { id: 'default', launchActivity: 'default' },
+        autoCancel: true,
+      },
+    },
+    {
+      type: TriggerType.TIMESTAMP,
+      timestamp,
+      alarmManager: {
+        type: exact ? AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE : AlarmType.SET_AND_ALLOW_WHILE_IDLE,
+      },
+    }
+  );
+}
+
+export function cancelStreakReminder() {
+  return cancelTriggerNotification(REMINDER_NOTIF_ID);
+}
+
+// Removes a reminder that is already showing.
+export function dismissStreakReminder() {
+  return notifee.cancelDisplayedNotification(REMINDER_NOTIF_ID).catch(() => {});
 }
 
 export async function stopForeground() {

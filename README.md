@@ -9,6 +9,7 @@ Keep track of your mediation habits with the stadistics. Also, predefined medita
 - Predefined meditations alongside custom timer sessions
 - Animated circular countdown timer
 - Streak tracking (current and longest), with partial sessions still counting
+- Evening reminder at 8 PM when a streak of 6 or more days is about to end
 - Statistics screen with 14-day bar chart and session history
 - Background-safe sessions: the timer keeps running with the screen off
 - Calm, warm visual design with custom color palette and DM Sans / DM Serif Display fonts

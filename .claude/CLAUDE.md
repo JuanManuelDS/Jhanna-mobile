@@ -81,6 +81,13 @@ Sessions include both fully completed and early-ended (partial) sessions. `durat
 - Longest streak updates whenever current streak surpasses it
 - Partial sessions (ended early via Stop confirmation) count toward the streak
 
+## Evening Streak Reminder
+- One notification at 8 PM local time, only on a day without a session and with a streak of 6+ days
+- Phrases and rules: `src/utils/streakReminder.js`; scheduling: `src/services/streakReminderService.js`
+- 6–14 days: encouragement. 15+: encouragement and streak reminders alternate daily. The day before 30, 50, 100 or 365: milestone phrase
+- Scheduled ahead for the evening after the last session, and replaced or cancelled when sessions change. Never fires during a session
+- It only reads sessions; it must never write them
+
 ## Audio
 - Use two bell sound files: `bell_start.mp3` and `bell_end.mp3`
 - Bell plays once when preparation ends and meditation begins
