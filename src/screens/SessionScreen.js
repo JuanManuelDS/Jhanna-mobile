@@ -231,7 +231,7 @@ export default function SessionScreen({ route, navigation }) {
     sessionService.stop().catch(() => {});
 
     if (meditatedSec > 0) {
-      const durationMinutes = Math.max(1, Math.ceil(meditatedSec / 60));
+      const durationMinutes = Math.max(1, Math.floor(meditatedSec / 60));
       commitCompletedSession({ durationMinutes }).then((result) => {
         navigation.replace('Complete', {
           duration: durationMinutes,

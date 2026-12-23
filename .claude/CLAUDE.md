@@ -72,7 +72,7 @@ A personal mobile meditation timer app built for daily use. No authentication, n
 }
 ```
 
-Sessions include both fully completed and early-ended (partial) sessions. `duration` always represents meditation time only — preparation time is never counted. A partial session is saved when the user confirms "End Session" via the stop confirmation modal; it is only saved if at least 1 second of meditation has elapsed (i.e. stopping during preparation saves nothing). Sub-minute meditations are rounded up to 1 minute.
+Sessions include both fully completed and early-ended (partial) sessions. `duration` always represents meditation time only — preparation time is never counted. A partial session is saved when the user confirms "End Session" via the stop confirmation modal; it is only saved if at least 1 second of meditation has elapsed (i.e. stopping during preparation saves nothing). Durations are rounded down to whole minutes (27:59 saves as 27); sub-minute meditations count as 1 minute.
 
 ## Streak Logic
 - A day counts if at least one completed or partial session exists for that date
