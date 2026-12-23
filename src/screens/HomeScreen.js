@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import StreakBadge from '../components/StreakBadge';
 import StatsButton from '../components/StatsButton';
@@ -13,8 +13,14 @@ import { getGreeting } from '../utils/greeting';
 import { getPredefinedById } from '../utils/predefinedMeditations';
 import useAppStore from '../store/useAppStore';
 
-// Past two timers the tiles scroll; showing half a row hints that there are more.
-const SCROLLING_TILES_HEIGHT = 126;
+// Heights of the tile area once it scrolls: whole rows, plus the top of the
+// next one as a hint that there are more.
+const TWO_ROWS_HEIGHT = 204;
+const ONE_ROW_HEIGHT = 126;
+// Usable screen heights at which two rows fit under the greeting, without and
+// with its tagline.
+const TWO_ROWS_MIN_SCREEN = 720;
+const TAGLINE_MIN_SCREEN = 745;
 
 export default function HomeScreen({ navigation }) {
   const greeting = getGreeting(new Date().getHours());
@@ -47,6 +53,13 @@ export default function HomeScreen({ navigation }) {
   const beginLabel = selectedTimer
     ? `Begin ${selectedTimer.name}, ${selectedTimer.meditationTime} min`
     : `Begin ${settings.meditationTime} min`;
+
+  const frame = useSafeAreaFrame();
+  const insets = useSafeAreaInsets();
+  const screenHeight = frame.height - insets.top - insets.bottom;
+  const twoRows = screenHeight >= TWO_ROWS_MIN_SCREEN;
+  const tilesScroll = savedTimers.length > (twoRows ? 4 : 2);
+  const showTagline = !(twoRows && tilesScroll) || screenHeight >= TAGLINE_MIN_SCREEN;
 
   const closeSheet = () => setSheet(null);
 
@@ -92,9 +105,11 @@ export default function HomeScreen({ navigation }) {
           {'\n'}
           <Text className="font-serif-italic text-terracotta">be still.</Text>
         </Text>
-        <Text className="text-center font-sans text-xs tracking-[0.3px] text-sand">
-          Your practice awaits
-        </Text>
+        {showTagline ? (
+          <Text className="text-center font-sans text-xs tracking-[0.3px] text-sand">
+            Your practice awaits
+          </Text>
+        ) : null}
       </View>
 
       <View className="px-5">
@@ -127,11 +142,11 @@ export default function HomeScreen({ navigation }) {
           ) : (
             <ScrollView
               className="mb-2.5"
-              style={{
-                flexGrow: 0,
-                height: savedTimers.length > 2 ? SCROLLING_TILES_HEIGHT : undefined,
-              }}
-              scrollEnabled={savedTimers.length > 2}
+              style={[
+                { flexGrow: 0 },
+                tilesScroll && { height: twoRows ? TWO_ROWS_HEIGHT : ONE_ROW_HEIGHT },
+              ]}
+              scrollEnabled={tilesScroll}
               contentContainerStyle={{
                 flexDirection: 'row',
                 flexWrap: 'wrap',
@@ -144,6 +159,7 @@ export default function HomeScreen({ navigation }) {
                 <SavedTimerTile
                   key={t.id}
                   timer={t}
+                  compact={twoRows && savedTimers.length > 2}
                   selected={t.id === selectedTimer?.id}
                   onPress={() => updateSessionDefaults({ lastTimerId: t.id })}
                   onEdit={() => setSheet({ type: 'edit', timer: t })}

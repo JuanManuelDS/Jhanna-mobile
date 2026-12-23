@@ -8,7 +8,7 @@ function tileColors(selected) {
   };
 }
 
-export function SavedTimerTile({ timer, selected, onPress, onEdit }) {
+export function SavedTimerTile({ timer, selected, compact = false, onPress, onEdit }) {
   return (
     <View style={{ width: '48.5%' }}>
       <Pressable
@@ -16,7 +16,9 @@ export function SavedTimerTile({ timer, selected, onPress, onEdit }) {
         accessibilityRole="button"
         accessibilityState={{ selected }}
         accessibilityLabel={`${timer.name}, ${timer.meditationTime} min`}
-        className="h-[92px] justify-between rounded-2xl border-[1.5px] px-3.5 py-3"
+        className={`justify-between rounded-2xl border-[1.5px] px-3.5 py-2.5 ${
+          compact ? 'h-20' : 'h-[92px]'
+        }`}
         style={tileColors(selected)}
       >
         <View className="flex-row items-baseline gap-1">

@@ -1,4 +1,4 @@
-import { Alert, TextInput } from 'react-native';
+import { Alert, ScrollView, TextInput } from 'react-native';
 import { render, fireEvent, act, within } from '@testing-library/react-native';
 import HomeScreen from '../src/screens/HomeScreen';
 import { getGreeting } from '../src/utils/greeting';
@@ -18,6 +18,7 @@ const {
   _resetPredefinedAudioDurationCache,
 } = require('../src/utils/predefinedMeditations');
 
+const mockScreen = { height: 763 };
 const mockNavigation = { navigate: jest.fn() };
 
 jest.mock('react-native-safe-area-context', () => {
@@ -29,6 +30,7 @@ jest.mock('react-native-safe-area-context', () => {
     SafeAreaProvider: ({ children }) =>
       React.createElement(React.Fragment, null, children),
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+    useSafeAreaFrame: () => ({ x: 0, y: 0, width: 390, height: mockScreen.height }),
   };
 });
 
@@ -94,6 +96,7 @@ jest.mock('../src/hooks/useBells', () => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockStoreOverrides.current = {};
+  mockScreen.height = 763;
   _resetPredefinedAudioDurationCache();
   // Reset the mock to a never-resolving promise so the default behavior
   // does not trigger uncontrolled setState in tests that don't await it.
@@ -130,6 +133,20 @@ describe('HomeScreen', () => {
         startBell: 'Aguda',
         endBell: 'Grave',
       });
+    });
+
+    it.each([
+      [763, 4, false],
+      [763, 5, true],
+      [600, 2, false],
+      [600, 3, true],
+    ])('on a %i high screen, %i timers scroll: %s', (height, count, scrolls) => {
+      mockScreen.height = height;
+      mockStoreOverrides.current = {
+        savedTimers: Array.from({ length: count }, (_, i) => ({ ...MORNING, id: `t${i}` })),
+      };
+      const { UNSAFE_getByType } = render(<HomeScreen navigation={mockNavigation} />);
+      expect(UNSAFE_getByType(ScrollView).props.scrollEnabled).toBe(scrolls);
     });
 
     it('selects a tapped timer', () => {
