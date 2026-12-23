@@ -155,15 +155,15 @@ describe('SessionScreen', () => {
     expect(mockSessionResume).toHaveBeenCalledTimes(1);
   });
 
-  it('Rapid double-tap End Session calls commitCompletedSession exactly once', async () => {
+  it('Rapid double-tap Save Session calls commitCompletedSession exactly once', async () => {
     // Give some elapsed time so we are past prep
     mockElapsedSec = 5;
     const { getByLabelText } = render(
       <SessionScreen route={mockRoute} navigation={mockNavigation} />
     );
     fireEvent.press(getByLabelText('Stop'));
-    fireEvent.press(getByLabelText('End Session'));
-    fireEvent.press(getByLabelText('End Session'));
+    fireEvent.press(getByLabelText('Save Session'));
+    fireEvent.press(getByLabelText('Save Session'));
 
     await act(async () => {});
 
@@ -171,13 +171,13 @@ describe('SessionScreen', () => {
     expect(mockNavigation.replace).toHaveBeenCalledTimes(1);
   });
 
-  it('End Session calls sessionService.stop', async () => {
+  it('Save Session calls sessionService.stop', async () => {
     mockElapsedSec = 5;
     const { getByLabelText } = render(
       <SessionScreen route={mockRoute} navigation={mockNavigation} />
     );
     fireEvent.press(getByLabelText('Stop'));
-    fireEvent.press(getByLabelText('End Session'));
+    fireEvent.press(getByLabelText('Save Session'));
     await act(async () => {});
     expect(mockSessionStop).toHaveBeenCalled();
   });

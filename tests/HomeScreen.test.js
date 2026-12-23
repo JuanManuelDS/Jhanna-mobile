@@ -111,8 +111,8 @@ describe('HomeScreen', () => {
 
   it('shows the default bells in manual mode', () => {
     const { getByLabelText } = render(<HomeScreen navigation={mockNavigation} />);
-    expect(getByLabelText('Beginning bell: Aguda')).toBeTruthy();
-    expect(getByLabelText('Finishing bell: Grave')).toBeTruthy();
+    expect(getByLabelText('Beginning bell: Sharp')).toBeTruthy();
+    expect(getByLabelText('Finishing bell: Deep')).toBeTruthy();
   });
 
   it('Begin button is enabled in manual tab and navigates with manual params', () => {
@@ -210,7 +210,7 @@ describe('HomeScreen', () => {
     fireEvent.press(getByText('Predefined'));
     fireEvent.press(getByText('Manual'));
     expect(getByText('60')).toBeTruthy();
-    expect(getByLabelText('Beginning bell: Aguda')).toBeTruthy();
+    expect(getByLabelText('Beginning bell: Sharp')).toBeTruthy();
   });
 
   it('persisted lastPredefinedId not in catalog is treated as no selection', async () => {
