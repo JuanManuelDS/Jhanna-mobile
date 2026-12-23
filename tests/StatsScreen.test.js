@@ -90,7 +90,7 @@ describe('StatsScreen', () => {
     expect(getByLabelText('Month').props.accessibilityState.selected).toBe(true);
     expect(getByText('December so far')).toBeTruthy();
     expect(getByTestId('period-total')).toHaveTextContent('3h 25m');
-    expect(getByTestId('period-summary')).toHaveTextContent('2h 55m more than by this day in November');
+    expect(getByTestId('period-summary')).toHaveTextContent('2h 55m more than by this point in November');
     expect(getByText('Mornings are your anchor')).toBeTruthy();
   });
 
@@ -122,6 +122,32 @@ describe('StatsScreen', () => {
     expect(getByText(/^6:00\sAM$/)).toBeTruthy();
     fireEvent.press(getByText('See all 6 sessions'));
     expect(mockNavigation.navigate).toHaveBeenCalledWith('Sessions');
+  });
+
+  it('keeps the week chart in minutes on days over two hours', () => {
+    setStore({ sessions: [session('2026-12-22', 135)] });
+    const { getByLabelText, getByText, queryByText } = renderStats();
+    fireEvent.press(getByLabelText('Week'));
+    expect(getByText('135')).toBeTruthy();
+    expect(getByText('120')).toBeTruthy();
+    expect(getByText('Minutes')).toBeTruthy();
+    expect(queryByText('2h')).toBeNull();
+  });
+
+  it('lists a session that crosses midnight on the day it began', () => {
+    const end = new Date('2026-12-23T00:15:00').getTime();
+    setStore({ sessions: [{ date: '2026-12-23', duration: 45, timestamp: end }] });
+    const { getByText } = renderStats();
+    expect(getByText('Dec 22')).toBeTruthy();
+    expect(getByText(/^11:30\sPM$/)).toBeTruthy();
+  });
+
+  it('compares the year with last year above the fullest month', () => {
+    setStore({ sessions: [session('2025-05-01', 60), ...SESSIONS] });
+    const { getByLabelText, getByTestId } = renderStats();
+    fireEvent.press(getByLabelText('Year'));
+    expect(getByTestId('period-summary')).toHaveTextContent('4h 25m more than by this point in 2025');
+    expect(getByTestId('period-note')).toHaveTextContent('December is your fullest month, 3h 25m');
   });
 
   it('works with no sessions on every tab', () => {

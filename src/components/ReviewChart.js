@@ -57,8 +57,8 @@ function Frame({ ticks, y, label, children }) {
   );
 }
 
-function scale(values) {
-  const ticks = axisTicks(Math.max(...values, 0));
+function scale(values, options) {
+  const ticks = axisTicks(Math.max(...values, 0), options);
   const top = ticks[ticks.length - 1].mins;
   return { ticks, y: (mins) => BOTTOM - (mins / top) * (BOTTOM - TOP) };
 }
@@ -80,7 +80,7 @@ function Legend({ items, unit }) {
 const unitFor = (ticks) => (ticks[1].label.endsWith('h') ? null : 'Minutes');
 
 function WeekChart({ days, hasPrevious }) {
-  const { ticks, y } = scale(days.flatMap((d) => [d.mins, d.previousMins]));
+  const { ticks, y } = scale(days.flatMap((d) => [d.mins, d.previousMins]), { alwaysMinutes: true });
   const step = (W - LEFT) / days.length;
   const barW = 14;
   const summary = days

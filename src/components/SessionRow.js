@@ -1,5 +1,5 @@
 import { View, Text } from 'react-native';
-import { formatDay, sessionStart } from '../utils/insights';
+import { formatDay, sessionStart, sessionStartDay } from '../utils/insights';
 
 export default function SessionRow({ session, isFirst = false }) {
   const startTime = sessionStart(session).toLocaleTimeString('en-US', {
@@ -15,7 +15,7 @@ export default function SessionRow({ session, isFirst = false }) {
       }`}
     >
       <View>
-        <Text className="font-sans-medium text-sm text-ink">{formatDay(session.date)}</Text>
+        <Text className="font-sans-medium text-sm text-ink">{formatDay(sessionStartDay(session))}</Text>
         <Text className="font-sans text-[13px] text-ink">{startTime}</Text>
       </View>
       <Text className="font-sans-semibold text-sm text-ink">{session.duration} min</Text>

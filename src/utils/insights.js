@@ -19,9 +19,10 @@ const MIN_PRACTISED_FOR_WEEKDAY = 4;
 const LENGTH_MARGIN_MINS = 2;
 
 const DAY_PARTS = {
-  morning: { title: 'Mornings are your anchor', phrase: 'started before noon', icon: 'weather-sunny' },
-  afternoon: { title: 'Afternoons are your anchor', phrase: 'started in the afternoon', icon: 'weather-partly-cloudy' },
-  evening: { title: 'Evenings are your anchor', phrase: 'started in the evening', icon: 'weather-night' },
+  morning: { title: 'Mornings are your anchor', when: 'in the morning', icon: 'weather-sunny' },
+  afternoon: { title: 'Afternoons are your anchor', when: 'in the afternoon', icon: 'weather-partly-cloudy' },
+  evening: { title: 'Evenings are your anchor', when: 'in the evening', icon: 'weather-sunset' },
+  night: { title: 'Late nights are your anchor', when: 'after midnight', icon: 'weather-night' },
 };
 
 // --- Formatting ---
@@ -40,6 +41,12 @@ export function formatDay(iso) {
 
 export function sessionStart(session) {
   return new Date(session.timestamp - session.duration * 60000);
+}
+
+// The day a session began. It can be the day before `session.date`, the day it
+// was saved, which is the one that counts for totals and streaks.
+export function sessionStartDay(session) {
+  return toISO(sessionStart(session));
 }
 
 function plural(n, word) {
@@ -88,6 +95,12 @@ function minsByDate(sessions) {
   return byDate;
 }
 
+// The last day to count in comparisons. Today only counts once it has a
+// session, so opening the screen before practising doesn't look like a drop.
+function lastCountedDay(sessions, todayISO) {
+  return sessions.some((s) => s.date === todayISO) ? todayISO : addDays(todayISO, -1);
+}
+
 // The single largest entry, or null when nothing stands out.
 function clearWinner(entries) {
   const sorted = [...entries].sort((a, b) => b.mins - a.mins);
@@ -101,9 +114,9 @@ function difference(current, previous, reference) {
   return `${formatMins(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than ${reference}`;
 }
 
-function baseStats(sessions, elapsedDays) {
+function baseStats(sessions, countedDays) {
   return [
-    { value: `${daysPractised(sessions)} of ${elapsedDays}`, label: 'days practised' },
+    { value: `${daysPractised(sessions)} of ${Math.max(countedDays, 1)}`, label: 'days practised' },
     { value: `${averageOf(sessions)} min`, label: 'average session' },
     { value: `${longestOf(sessions)?.duration ?? 0} min`, label: 'longest session' },
   ];
@@ -113,8 +126,9 @@ function baseStats(sessions, elapsedDays) {
 
 function dayPartOf(session) {
   const h = sessionStart(session).getHours();
-  if (h >= 4 && h < 12) return 'morning';
-  return h >= 12 && h < 17 ? 'afternoon' : 'evening';
+  if (h < 4) return 'night';
+  if (h < 12) return 'morning';
+  return h < 17 ? 'afternoon' : 'evening';
 }
 
 function mainDayPart(sessions) {
@@ -129,8 +143,8 @@ function anchorInsight(sessions) {
   if (sessions.length < MIN_SESSIONS_FOR_TREND) return null;
   const main = mainDayPart(sessions);
   if (!main) return null;
-  const { title, phrase, icon } = DAY_PARTS[main.part];
-  return { icon, title, detail: `${main.count} of ${sessions.length} sessions ${phrase}.` };
+  const { title, when, icon } = DAY_PARTS[main.part];
+  return { icon, title, detail: `${main.count} of ${sessions.length} sessions started ${when}.` };
 }
 
 function lengthInsight(current, previous, describe) {
@@ -190,11 +204,13 @@ function longestRun(sessions, from, to) {
 function weekReview(sessions, todayISO) {
   const monday = mondayOf(todayISO);
   const lastMonday = addDays(monday, -7);
-  const daysIn = ((parseISO(todayISO).getDay() + 6) % 7) + 1;
-  const weekday = WEEKDAYS[parseISO(todayISO).getDay()];
+  // Before Monday's session nothing counts yet: this is Sunday and 0 days in.
+  const countedDay = lastCountedDay(sessions, todayISO);
+  const daysIn = countedDay < monday ? 0 : ((parseISO(countedDay).getDay() + 6) % 7) + 1;
+  const weekday = WEEKDAYS[parseISO(countedDay).getDay()];
   const current = between(sessions, monday, todayISO);
   const lastWeek = between(sessions, lastMonday, addDays(monday, -1));
-  const lastWeekSoFar = between(sessions, lastMonday, addDays(todayISO, -7));
+  const lastWeekSoFar = between(sessions, lastMonday, addDays(countedDay, -7));
   const byDate = minsByDate(sessions);
 
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -225,7 +241,7 @@ function weekReview(sessions, todayISO) {
     const before = lastWeek.filter((s) => dayPartOf(s) === main.part).length;
     insights.push({
       icon: DAY_PARTS[main.part].icon,
-      title: `${main.count} of ${current.length} sessions were in the ${main.part}`,
+      title: `${main.count} of ${current.length} sessions started ${DAY_PARTS[main.part].when}`,
       detail: lastWeek.length
         ? `Last week it was ${before} of ${lastWeek.length}.`
         : 'Last week had no sessions.',
@@ -261,7 +277,8 @@ function monthReview(sessions, todayISO) {
   const prevName = MONTHS[prevFirst.getMonth()];
   const current = between(sessions, firstDay, todayISO);
   const previous = between(sessions, prevStart, addDays(prevStart, prevLength - 1));
-  const previousSoFar = between(previous, prevStart, addDays(prevStart, Math.min(day, prevLength) - 1));
+  const countedDays = lastCountedDay(sessions, todayISO) === todayISO ? day : day - 1;
+  const previousSoFar = between(previous, prevStart, addDays(prevStart, Math.min(countedDays, prevLength) - 1));
   const byDate = minsByDate(sessions);
 
   const runningTotal = (start, length) => {
@@ -285,7 +302,7 @@ function monthReview(sessions, todayISO) {
     daysPractised(current) >= MIN_PRACTISED_FOR_WEEKDAY
   ) {
     const totals = WEEKDAYS.map((name) => ({ name, sum: 0, count: 0 }));
-    for (let i = 0; i < day; i++) {
+    for (let i = 0; i < countedDays; i++) {
       const date = addDays(firstDay, i);
       const entry = totals[parseISO(date).getDay()];
       entry.sum += byDate[date] || 0;
@@ -310,7 +327,7 @@ function monthReview(sessions, todayISO) {
     comparison: difference(
       totalOf(current),
       totalOf(previousSoFar),
-      day >= prevLength ? `in ${prevName}` : `by this day in ${prevName}`
+      countedDays >= prevLength ? `in ${prevName}` : `by this point in ${prevName}`
     ),
     hasEarlier: sessions.some((s) => s.date < firstDay),
     firstText: 'Your first month of practice',
@@ -319,10 +336,10 @@ function monthReview(sessions, todayISO) {
       name: MONTHS[month],
       previousName: prevName,
       length: Math.max(daysInMonth(year, month), prevLength),
-      current: runningTotal(firstDay, day),
+      current: runningTotal(firstDay, Math.max(countedDays, 1)),
       previous: previous.length ? runningTotal(prevStart, prevLength) : [],
     },
-    stats: baseStats(current, day),
+    stats: baseStats(current, countedDays),
     insights,
   };
 }
@@ -374,20 +391,27 @@ function yearReview(sessions, todayISO) {
     insights.push({
       icon: 'clock-outline',
       title: `Longest session: ${longest.duration} min`,
-      detail: `${WEEKDAYS[parseISO(longest.date).getDay()]}, ${formatDay(longest.date)}.`,
+      detail: `${WEEKDAYS[sessionStart(longest).getDay()]}, ${formatDay(sessionStartDay(longest))}.`,
     });
   }
 
-  let comparison = plural(practised.length, 'month') + ' of practice';
+  let highlight = plural(practised.length, 'month') + ' of practice';
   if (practised.length > 1 && fullest) {
-    comparison = `${fullest.name} ${fullest.isCurrent ? 'is' : 'was'} your fullest month, ${formatMins(fullest.mins)}`;
+    highlight = `${fullest.name} ${fullest.isCurrent ? 'is' : 'was'} your fullest month, ${formatMins(fullest.mins)}`;
   }
+
+  const countedDay = lastCountedDay(sessions, todayISO);
+  const lastYearSoFar = between(sessions, `${year - 1}-01-01`, `${year - 1}${countedDay.slice(4)}`);
+  const comparison = lastYearSoFar.length
+    ? difference(totalOf(current), totalOf(lastYearSoFar), `by this point in ${year - 1}`)
+    : null;
 
   return {
     heading: `${year} so far`,
     total: totalOf(current),
     emptyText: `No sessions yet in ${year}`,
-    comparison,
+    comparison: comparison ?? highlight,
+    note: comparison && current.length ? highlight : null,
     hasEarlier: true,
     chart: { type: 'year', year, months, fullest: fullest ? months.indexOf(fullest) : -1 },
     stats: [
@@ -430,11 +454,11 @@ export function groupByMonth(sessions) {
 // Round axis steps in minutes, with at most four gridlines above zero.
 const AXIS_STEPS = [5, 10, 15, 30, 60, 120, 180, 300, 600, 1200, 1800, 3000, 6000];
 
-export function axisTicks(maxMins) {
+export function axisTicks(maxMins, { alwaysMinutes = false } = {}) {
   const step =
     AXIS_STEPS.find((s) => maxMins / s <= 4) ?? Math.ceil(maxMins / 4 / 6000) * 6000;
   const count = Math.max(Math.ceil(maxMins / step), 1);
-  const inHours = step >= 60;
+  const inHours = step >= 60 && !alwaysMinutes;
   return Array.from({ length: count + 1 }, (_, i) => ({
     mins: i * step,
     label: inHours ? `${(i * step) / 60}h` : String(i * step),

@@ -51,10 +51,17 @@ export default function StatsScreen({ navigation }) {
           <Text testID="period-total" className="font-serif text-[44px] leading-[54px] text-brown">
             {formatMins(review.total)}
           </Text>
-          <Text testID="period-summary" className="mb-2 font-sans-medium text-[15px] leading-5 text-ink">
+          <Text testID="period-summary" className="font-sans-medium text-[15px] leading-5 text-ink">
             {review.summary}
           </Text>
-          <ReviewChart chart={review.chart} />
+          {review.note ? (
+            <Text testID="period-note" className="mt-1 font-sans text-[13px] leading-[18px] text-ink">
+              {review.note}
+            </Text>
+          ) : null}
+          <View className="mt-2">
+            <ReviewChart chart={review.chart} />
+          </View>
         </StatsCard>
 
         <StatTiles stats={review.stats} />
