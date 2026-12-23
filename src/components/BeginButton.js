@@ -1,13 +1,13 @@
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-export default function BeginButton({ onPress, disabled = false }) {
+export default function BeginButton({ label = 'Begin Session', onPress, disabled = false }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel="Begin Session"
+      accessibilityLabel={label}
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.button,
@@ -15,9 +15,14 @@ export default function BeginButton({ onPress, disabled = false }) {
         disabled && styles.disabled,
       ]}
     >
-      <View className="flex-row items-center justify-center gap-2.5 rounded-[22px] bg-terracotta py-[18px]">
-        <Text className="font-sans-medium text-base tracking-[0.3px] text-offwhite">
-          Begin Session
+      <View className="flex-row items-center justify-center gap-2.5 rounded-[22px] bg-terracotta px-5 py-[18px]">
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+          className="shrink font-sans-medium text-base tracking-[0.3px] text-offwhite"
+        >
+          {label}
         </Text>
         <MaterialCommunityIcons name="play" size={18} color="#FFF8F0" />
       </View>

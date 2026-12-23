@@ -159,6 +159,13 @@ describe('losing or damaging one copy', () => {
   });
 });
 
+test('damaged sessions do not take the saved timers down with them', async () => {
+  const timer = { id: 't1', name: 'Morning', prepSeconds: 60, meditationTime: 60, startBell: 'Grave', endBell: 'Grave' };
+  disk.store = { sessions: '[{', savedTimers: JSON.stringify([timer]) };
+  const store = await openApp();
+  expect(store.getState().savedTimers).toEqual([timer]);
+});
+
 describe('failed reads and writes', () => {
   test('an unreadable AsyncStorage is never overwritten, even with no second copy yet', async () => {
     seedOldVersion();

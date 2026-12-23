@@ -2,11 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { computeStreakFromSessions } from './streak';
 import { todayLocalISO } from './date';
 import { mergeSessions, readHistory, runExclusive, writeHistory } from './history';
+import { normalizeTimers } from './savedTimers';
 import { DEFAULT_START_BELL, DEFAULT_END_BELL, resolveBellName } from './bells';
 
 const KEYS = {
   settings: 'settings',
   sessionDefaults: 'sessionDefaults',
+  savedTimers: 'savedTimers',
 };
 
 const DEFAULT_SETTINGS = {
@@ -18,6 +20,7 @@ const DEFAULT_SETTINGS = {
 
 const DEFAULT_SESSION_DEFAULTS = {
   lastPredefinedId: null,
+  lastTimerId: null,
 };
 
 function migrateSettings(raw) {
@@ -85,10 +88,11 @@ async function readJson(key) {
 }
 
 export async function loadStorageData() {
-  const [history, rawSettings, rawSessionDefaults] = await Promise.all([
+  const [history, rawSettings, rawSessionDefaults, rawSavedTimers] = await Promise.all([
     loadHistory(),
     readJson(KEYS.settings),
     readJson(KEYS.sessionDefaults),
+    readJson(KEYS.savedTimers),
   ]);
 
   const settings = migrateSettings(rawSettings);
@@ -102,6 +106,7 @@ export async function loadStorageData() {
     ...history,
     settings,
     sessionDefaults: { ...DEFAULT_SESSION_DEFAULTS, ...rawSessionDefaults },
+    savedTimers: normalizeTimers(rawSavedTimers),
   };
 }
 
@@ -118,6 +123,14 @@ export async function saveSessionDefaults(defaults) {
     await AsyncStorage.setItem(KEYS.sessionDefaults, JSON.stringify(defaults));
   } catch (e) {
     console.warn('saveSessionDefaults failed:', e);
+  }
+}
+
+export async function saveSavedTimers(timers) {
+  try {
+    await AsyncStorage.setItem(KEYS.savedTimers, JSON.stringify(timers));
+  } catch (e) {
+    console.warn('saveSavedTimers failed:', e);
   }
 }
 

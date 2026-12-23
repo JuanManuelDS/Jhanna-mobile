@@ -28,6 +28,9 @@ export default function EditableTimePickerCard({
   formatDisplay,
   formatEditing,
   onChange,
+  // Report the value on every keystroke, for forms whose Save button can be
+  // pressed while this field still has focus.
+  commitWhileTyping = false,
   testID,
 }) {
   const [editing, setEditing] = useState(false);
@@ -39,6 +42,14 @@ export default function EditableTimePickerCard({
   const beginEdit = () => {
     setDraft('');
     setEditing(true);
+  };
+
+  const handleDraftChange = (text) => {
+    const digits = text.replace(/[^0-9]/g, '');
+    setDraft(digits);
+    if (commitWhileTyping && digits.length > 0) {
+      onChange(clamp(parseNumeric(digits), min, max));
+    }
   };
 
   const commit = () => {
@@ -86,7 +97,7 @@ export default function EditableTimePickerCard({
             <TextInput
               autoFocus
               value={draft}
-              onChangeText={(t) => setDraft(t.replace(/[^0-9]/g, ''))}
+              onChangeText={handleDraftChange}
               onBlur={commit}
               onSubmitEditing={commit}
               keyboardType="number-pad"

@@ -5,6 +5,7 @@ import {
   saveSessions,
   saveSettings,
   saveSessionDefaults,
+  saveSavedTimers,
   DEFAULT_SETTINGS,
   DEFAULT_SESSION_DEFAULTS,
 } from '../utils/session';
@@ -15,6 +16,7 @@ const useAppStore = create((set, get) => ({
   streak: { current: 0, longest: 0 },
   settings: { ...DEFAULT_SETTINGS },
   sessionDefaults: { ...DEFAULT_SESSION_DEFAULTS },
+  savedTimers: [], // [{ id, name, prepSeconds, meditationTime, startBell, endBell }]
   hydrated: false,
 
   // Meditation CDN download state (transient — not persisted, re-checked on each launch).
@@ -98,6 +100,27 @@ const useAppStore = create((set, get) => ({
     const next = { ...get().sessionDefaults, ...patch };
     await saveSessionDefaults(next);
     set({ sessionDefaults: next });
+  },
+
+  // A new timer becomes the selected one.
+  addTimer: async (values) => {
+    const timer = { ...values, id: `timer-${Date.now()}` };
+    const next = [...get().savedTimers, timer];
+    set({ savedTimers: next });
+    await saveSavedTimers(next);
+    await get().updateSessionDefaults({ lastTimerId: timer.id });
+  },
+
+  updateTimer: async (id, values) => {
+    const next = get().savedTimers.map((t) => (t.id === id ? { ...t, ...values } : t));
+    set({ savedTimers: next });
+    await saveSavedTimers(next);
+  },
+
+  deleteTimer: async (id) => {
+    const next = get().savedTimers.filter((t) => t.id !== id);
+    set({ savedTimers: next });
+    await saveSavedTimers(next);
   },
 
   checkMeditationFiles: async () => {
