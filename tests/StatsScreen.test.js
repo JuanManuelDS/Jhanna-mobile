@@ -167,10 +167,56 @@ describe('StatsScreen', () => {
     expect(getByTestId('area-chart')).toBeTruthy();
   });
 
-  it('hides the average dashed line when no sessions exist', () => {
+  it('shows the average in the chart header on Days, Weeks and Months only', () => {
+    setStore({
+      sessions: [
+        { date: todayMinusDays(0), duration: 10, timestamp: 2 },
+        { date: todayMinusDays(1), duration: 25, timestamp: 1 },
+      ],
+      streak: { current: 2, longest: 2 },
+    });
+    const { getByLabelText, getByTestId, queryByTestId, queryByText } = render(
+      <StatsScreen navigation={mockNavigation} />
+    );
+
+    expect(getByTestId('chart-average')).toHaveTextContent('Average 18 min');
+    expect(getByTestId('avg-line')).toBeTruthy();
+    // The label must not be drawn over the bars again.
+    expect(queryByText(/^avg /)).toBeNull();
+
+    // Yesterday may fall in the previous week or month, so match the format only.
+    fireEvent.press(getByLabelText('Weeks'));
+    expect(getByTestId('chart-average')).toHaveTextContent(/^Average (18|35) min$/);
+    fireEvent.press(getByLabelText('Months'));
+    expect(getByTestId('chart-average')).toHaveTextContent(/^Average (18|35) min$/);
+
+    fireEvent.press(getByLabelText('All Time'));
+    expect(queryByTestId('chart-average')).toBeNull();
+  });
+
+  it('shows the average when every session is the same length', () => {
+    setStore({
+      sessions: [0, 1, 2].map((n) => ({
+        date: todayMinusDays(n),
+        duration: 20,
+        timestamp: 10 - n,
+      })),
+      streak: { current: 3, longest: 3 },
+    });
+    const { getByTestId } = render(<StatsScreen navigation={mockNavigation} />);
+    expect(getByTestId('chart-average')).toHaveTextContent('Average 20 min');
+  });
+
+  it('hides the average and its dashed line when no sessions exist', () => {
     setStore({ sessions: [], streak: { current: 0, longest: 0 } });
-    const { queryByTestId } = render(<StatsScreen navigation={mockNavigation} />);
-    expect(queryByTestId('avg-line')).toBeNull();
+    const { getByLabelText, queryByTestId } = render(
+      <StatsScreen navigation={mockNavigation} />
+    );
+    for (const tab of ['Days', 'Weeks', 'Months']) {
+      fireEvent.press(getByLabelText(tab));
+      expect(queryByTestId('chart-average')).toBeNull();
+      expect(queryByTestId('avg-line')).toBeNull();
+    }
   });
 
   it('renders one row per session and caps at 10', () => {
