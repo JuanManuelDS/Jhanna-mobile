@@ -1,5 +1,5 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import SessionScreen from '../src/screens/SessionScreen';
 import SessionControls from '../src/components/SessionControls';
 
@@ -11,8 +11,10 @@ const mockNavigation = {
 };
 
 const mockCommitCompletedSession = jest.fn(() =>
-  Promise.resolve({ duration: 1, streak: { current: 1, longest: 1 } })
+  Promise.resolve({ saved: true, streak: { current: 1, longest: 1 } })
 );
+
+const mockRetrySaveSessions = jest.fn();
 
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: jest.fn(),
@@ -21,7 +23,10 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('../src/store/useAppStore', () => ({
   __esModule: true,
   default: jest.fn((selector) =>
-    selector({ commitCompletedSession: mockCommitCompletedSession })
+    selector({
+      commitCompletedSession: mockCommitCompletedSession,
+      retrySaveSessions: mockRetrySaveSessions,
+    })
   ),
 }));
 
@@ -83,7 +88,7 @@ beforeEach(() => {
   lastPredefinedAudioCall = null;
   mockElapsedSec = 0;
   mockCommitCompletedSession.mockResolvedValue({
-    duration: 1,
+    saved: true,
     streak: { current: 1, longest: 1 },
   });
 });
@@ -169,6 +174,27 @@ describe('SessionScreen', () => {
 
     expect(mockCommitCompletedSession).toHaveBeenCalledTimes(1);
     expect(mockNavigation.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('warns when the session could not be saved, and Try again saves it', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockCommitCompletedSession.mockResolvedValue({ saved: false, streak: { current: 1, longest: 1 } });
+    mockRetrySaveSessions.mockResolvedValue({ saved: true, streak: { current: 4, longest: 4 } });
+    mockElapsedSec = 5;
+    const { getByLabelText } = render(
+      <SessionScreen route={mockRoute} navigation={mockNavigation} />
+    );
+    fireEvent.press(getByLabelText('Stop'));
+    fireEvent.press(getByLabelText('Save Session'));
+    await act(async () => {});
+
+    expect(alert).toHaveBeenCalledWith('Session not saved', expect.any(String), expect.any(Array), expect.any(Object));
+    expect(mockNavigation.replace).not.toHaveBeenCalled();
+
+    const tryAgain = alert.mock.calls[0][2].find((b) => b.text === 'Try again');
+    await act(async () => tryAgain.onPress());
+    expect(mockNavigation.replace).toHaveBeenCalledWith('Complete', expect.objectContaining({ streakCount: 4 }));
+    alert.mockRestore();
   });
 
   it('Save Session calls sessionService.stop', async () => {

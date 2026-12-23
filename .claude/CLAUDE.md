@@ -74,6 +74,8 @@ A personal mobile meditation timer app built for daily use. No authentication, n
 
 Sessions include both fully completed and early-ended (partial) sessions. `duration` always represents meditation time only — preparation time is never counted. A partial session is saved when the user confirms "End Session" via the stop confirmation modal; it is only saved if at least 1 second of meditation has elapsed (i.e. stopping during preparation saves nothing). Durations are rounded down to whole minutes (27:59 saves as 27); sub-minute meditations count as 1 minute.
 
+Losing sessions is the one unacceptable bug in this app, so the history is stored twice: in AsyncStorage and in `meditation-history/history.json` in the document directory (`src/utils/history.js`). Always save through `saveSessions`. Android's backup only includes what `plugins/withHistoryBackup.js` lists; keep it far below 25 MB, because above that Android stops backing up the app.
+
 ## Streak Logic
 - A day counts if at least one completed or partial session exists for that date
 - Streak increments if the user meditated yesterday and today

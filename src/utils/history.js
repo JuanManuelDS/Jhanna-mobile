@@ -1,0 +1,127 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readHistoryFile, writeHistoryFile } from './historyFile';
+
+// The history lives in two places: AsyncStorage (`sessions`, `streak`) and a file.
+// Reading merges both, and saving writes the merged result to both, so a session
+// is only lost if both copies are lost. Nothing in the app removes sessions, which
+// is what makes merging safe.
+
+const SESSIONS_KEY = 'sessions';
+const STREAK_KEY = 'streak';
+const DAMAGED_KEY = 'sessions.damaged';
+
+// Run one storage operation at a time so two saves can't overwrite each other.
+let queue = Promise.resolve();
+export function runExclusive(task) {
+  const result = queue.then(task);
+  queue = result.catch(() => {});
+  return result;
+}
+
+function isSession(s) {
+  return s != null && typeof s.date === 'string' && typeof s.duration === 'number';
+}
+
+function sessionKey(s) {
+  return `${s.timestamp}|${s.date}|${s.duration}`;
+}
+
+export function mergeSessions(...lists) {
+  let merged = [];
+  let added = false;
+  for (const list of lists) {
+    const known = new Set(merged.map(sessionKey));
+    const extra = list.filter((s) => !known.has(sessionKey(s)));
+    if (merged.length > 0 && extra.length > 0) added = true;
+    merged = [...merged, ...extra];
+  }
+  if (!added) return merged;
+  return merged.sort(
+    (a, b) => a.date.localeCompare(b.date) || (a.timestamp ?? 0) - (b.timestamp ?? 0)
+  );
+}
+
+// `readable: false` means the copy may still hold sessions we could not see, so
+// it must not be overwritten. `damaged` means it was read but is not all valid.
+async function readCopy(read, pick) {
+  let raw;
+  try {
+    raw = await read();
+  } catch (e) {
+    console.warn('history copy could not be read:', e);
+    return { readable: false, raw: null, sessions: [], longest: 0, damaged: false };
+  }
+  if (raw == null) return { readable: true, raw, sessions: [], longest: 0, damaged: false };
+  try {
+    const { sessions, longest } = pick(JSON.parse(raw));
+    const valid = sessions.filter(isSession);
+    return {
+      readable: true,
+      raw,
+      sessions: valid,
+      longest: Number.isFinite(longest) ? longest : 0,
+      damaged: valid.length !== sessions.length,
+    };
+  } catch (e) {
+    console.warn('history copy is damaged:', e);
+    return { readable: true, raw, sessions: [], longest: 0, damaged: true };
+  }
+}
+
+async function readStoredStreak() {
+  try {
+    return JSON.parse(await AsyncStorage.getItem(STREAK_KEY)) ?? {};
+  } catch (e) {
+    return {};
+  }
+}
+
+export async function readHistory() {
+  const [store, file, streak] = await Promise.all([
+    readCopy(
+      () => AsyncStorage.getItem(SESSIONS_KEY),
+      (sessions) => ({ sessions })
+    ),
+    readCopy(readHistoryFile, ({ sessions, longest }) => ({ sessions, longest })),
+    readStoredStreak(),
+  ]);
+  return {
+    store,
+    file,
+    storedStreak: streak,
+    sessions: mergeSessions(store.sessions, file.sessions),
+    longest: Math.max(Number.isFinite(streak.longest) ? streak.longest : 0, file.longest),
+  };
+}
+
+async function writeStore({ store, storedStreak }, sessions, streak) {
+  if (!store.readable) throw new Error('AsyncStorage history is unreadable, not overwriting it');
+  const text = JSON.stringify(sessions);
+  if (text !== store.raw) {
+    // Keep the damaged text: it may still be recoverable by hand.
+    if (store.damaged) await AsyncStorage.setItem(DAMAGED_KEY, store.raw);
+    await AsyncStorage.setItem(SESSIONS_KEY, text);
+  }
+  if (streak.current !== storedStreak.current || streak.longest !== storedStreak.longest) {
+    await AsyncStorage.setItem(STREAK_KEY, JSON.stringify(streak));
+  }
+}
+
+async function writeFile({ file }, sessions, streak) {
+  if (!file.readable) throw new Error('history file is unreadable, not overwriting it');
+  const text = JSON.stringify({ sessions, longest: streak.longest });
+  if (text !== file.raw) await writeHistoryFile(text);
+}
+
+// Brings both copies up to date. Returns true if at least one of them now holds
+// the full history; the other one is repaired on the next load or save.
+export async function writeHistory(history, sessions, streak) {
+  const results = await Promise.allSettled([
+    writeStore(history, sessions, streak),
+    writeFile(history, sessions, streak),
+  ]);
+  results.forEach((r) => {
+    if (r.status === 'rejected') console.warn('history copy could not be saved:', r.reason);
+  });
+  return results.some((r) => r.status === 'fulfilled');
+}

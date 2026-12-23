@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { View, StyleSheet, BackHandler } from 'react-native';
+import { Alert, View, StyleSheet, BackHandler } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { phaseAt } from '../utils/timer';
@@ -34,6 +34,7 @@ export default function SessionScreen({ route, navigation }) {
   const medSec = meditationTime * 60;
 
   const commitCompletedSession = useAppStore((s) => s.commitCompletedSession);
+  const retrySaveSessions = useAppStore((s) => s.retrySaveSessions);
   const insets = useSafeAreaInsets();
 
   // Timestamp-anchored elapsed seconds — correct even after screen-off/background
@@ -232,13 +233,29 @@ export default function SessionScreen({ route, navigation }) {
 
     if (meditatedSec > 0) {
       const durationMinutes = Math.max(1, Math.floor(meditatedSec / 60));
-      commitCompletedSession({ durationMinutes }).then((result) => {
+      const showComplete = (result) => {
         navigation.replace('Complete', {
           duration: durationMinutes,
           streakCount: result.streak.current,
           date: new Date().toISOString(),
         });
-      });
+      };
+      const handleSaveResult = (result) => {
+        if (result.saved) {
+          showComplete(result);
+          return;
+        }
+        Alert.alert(
+          'Session not saved',
+          "Your phone couldn't save this session. Free up some storage and try again before closing the app.",
+          [
+            { text: 'Continue', style: 'cancel', onPress: () => showComplete(result) },
+            { text: 'Try again', onPress: () => retrySaveSessions().then(handleSaveResult) },
+          ],
+          { cancelable: false }
+        );
+      };
+      commitCompletedSession({ durationMinutes }).then(handleSaveResult);
       return;
     }
 
