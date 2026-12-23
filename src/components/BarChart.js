@@ -1,7 +1,7 @@
 import { View } from 'react-native';
+import { AXIS_LABEL_PROPS, placeAxisLabels } from '../utils/axisLabels';
 import Svg, { Rect, Line, Text as SvgText } from 'react-native-svg';
 import { calcChartVars, formatMins } from '../utils/chartData';
-import { AXIS_LABEL_PROPS, placeAxisLabels } from '../utils/axisLabels';
 
 const VB_W = 300;
 const CHART_H = 120;
@@ -66,11 +66,13 @@ export default function BarChart({ data }) {
             />
           );
         })}
-        {axisLabels.map((l, i) => (
-          <SvgText key={`lbl-${i}`} x={l.x} y={CHART_H + 14} {...AXIS_LABEL_PROPS}>
-            {l.text}
-          </SvgText>
-        ))}
+        {axisLabels.map((l, i) => {
+          return (
+            <SvgText key={`lbl-${i}`} x={l.x} y={CHART_H + 14} {...AXIS_LABEL_PROPS}>
+              {l.text}
+            </SvgText>
+          );
+        })}
         {avg > 0 && (
           <SvgText
             x={VB_W - 2}
