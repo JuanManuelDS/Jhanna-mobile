@@ -155,10 +155,11 @@ export default function HomeScreen({ navigation }) {
               }}
               showsVerticalScrollIndicator={false}
             >
-              {savedTimers.map((t) => (
+              {savedTimers.map((t, i) => (
                 <SavedTimerTile
                   key={t.id}
                   timer={t}
+                  wide={i === savedTimers.length - 1 && i % 2 === 0}
                   compact={twoRows && savedTimers.length > 2}
                   selected={t.id === selectedTimer?.id}
                   onPress={() => updateSessionDefaults({ lastTimerId: t.id })}

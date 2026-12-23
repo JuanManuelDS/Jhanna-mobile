@@ -8,9 +8,10 @@ function tileColors(selected) {
   };
 }
 
-export function SavedTimerTile({ timer, selected, compact = false, onPress, onEdit }) {
+// wide: fills the row, for a timer with no neighbor.
+export function SavedTimerTile({ timer, selected, wide = false, compact = false, onPress, onEdit }) {
   return (
-    <View style={{ width: '48.5%' }}>
+    <View style={{ width: wide ? '100%' : '48.5%' }}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"

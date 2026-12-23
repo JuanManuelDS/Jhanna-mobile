@@ -1,6 +1,7 @@
 import { Alert, ScrollView, TextInput } from 'react-native';
 import { render, fireEvent, act, within } from '@testing-library/react-native';
 import HomeScreen from '../src/screens/HomeScreen';
+import { SavedTimerTile } from '../src/components/TimerTile';
 import { getGreeting } from '../src/utils/greeting';
 
 jest.mock('../src/utils/predefinedMeditations', () => {
@@ -147,6 +148,18 @@ describe('HomeScreen', () => {
       };
       const { UNSAFE_getByType } = render(<HomeScreen navigation={mockNavigation} />);
       expect(UNSAFE_getByType(ScrollView).props.scrollEnabled).toBe(scrolls);
+    });
+
+    it.each([
+      [1, [true]],
+      [2, [false, false]],
+      [3, [false, false, true]],
+    ])('with %i timers, only one alone in its row is wide', (count, expected) => {
+      mockStoreOverrides.current = {
+        savedTimers: Array.from({ length: count }, (_, i) => ({ ...MORNING, id: `t${i}` })),
+      };
+      const { UNSAFE_getAllByType } = render(<HomeScreen navigation={mockNavigation} />);
+      expect(UNSAFE_getAllByType(SavedTimerTile).map((t) => t.props.wide)).toEqual(expected);
     });
 
     it('selects a tapped timer', () => {
