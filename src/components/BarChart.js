@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import Svg, { Rect, Line, Text as SvgText } from 'react-native-svg';
-import { calcChartVars, formatMins } from '../utils/chartData';
+import { calcChartVars } from '../utils/chartData';
 
 const VB_W = 300;
 const CHART_H = 120;
@@ -78,19 +78,6 @@ export default function BarChart({ data }) {
             </SvgText>
           );
         })}
-        {avg > 0 && (
-          <SvgText
-            x={VB_W - 2}
-            y={avgY - 4}
-            textAnchor="end"
-            fontFamily="DMSans_500Medium"
-            fontSize={7}
-            fill={GOLD}
-            opacity={0.8}
-          >
-            avg {formatMins(avg)}
-          </SvgText>
-        )}
       </Svg>
     </View>
   );

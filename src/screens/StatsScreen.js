@@ -14,6 +14,7 @@ import {
   getWeeklyBuckets,
   getMonthlyBuckets,
   getCumulativeSeries,
+  calcChartVars,
   formatMins,
 } from '../utils/chartData';
 import { todayLocalISO } from '../utils/date';
@@ -98,6 +99,7 @@ export default function StatsScreen({ navigation }) {
   const valueText = isAllTime ? formatMins(totalAllTime) : formatMins(currentVal);
   const suffixText = isAllTime ? 'total' : CURRENT_SUFFIX[tab];
   const suffixGap = isAllTime ? 6 : 8;
+  const avg = isAllTime ? 0 : calcChartVars(chartData).avg;
 
   return (
     <SafeAreaView className="flex-1 bg-cream" edges={['bottom']}>
@@ -172,7 +174,7 @@ export default function StatsScreen({ navigation }) {
               >
                 {CHART_LABELS[tab]}
               </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}>
                 <Text
                   style={{
                     fontFamily: 'DMSerifDisplay_400Regular',
@@ -193,6 +195,20 @@ export default function StatsScreen({ navigation }) {
                 >
                   {suffixText}
                 </Text>
+                {avg > 0 && (
+                  <Text
+                    testID="chart-average"
+                    style={{
+                      marginLeft: 'auto',
+                      paddingLeft: 12,
+                      fontFamily: 'DMSans_500Medium',
+                      fontSize: 13,
+                      color: BROWN,
+                    }}
+                  >
+                    {`Average ${formatMins(avg)}`}
+                  </Text>
+                )}
               </View>
             </View>
 
