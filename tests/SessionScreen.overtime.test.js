@@ -114,7 +114,7 @@ describe('SessionScreen — overtime behavior', () => {
     expect(mockNavigation.replace).not.toHaveBeenCalled();
   });
 
-  it('saves duration equal to original meditation time plus overtime (rounded up) when user stops during overtime', async () => {
+  it('saves duration equal to original meditation time plus overtime (rounded down) when user stops during overtime', async () => {
     const { rerender, getByLabelText } = render(
       <SessionScreen route={route} navigation={mockNavigation} />
     );
@@ -128,10 +128,10 @@ describe('SessionScreen — overtime behavior', () => {
     await act(async () => {});
 
     expect(mockCommitCompletedSession).toHaveBeenCalledTimes(1);
-    expect(mockCommitCompletedSession).toHaveBeenCalledWith({ durationMinutes: 12 });
+    expect(mockCommitCompletedSession).toHaveBeenCalledWith({ durationMinutes: 11 });
     expect(mockNavigation.replace).toHaveBeenCalledWith(
       'Complete',
-      expect.objectContaining({ duration: 12 })
+      expect.objectContaining({ duration: 11 })
     );
   });
 
@@ -169,10 +169,31 @@ describe('SessionScreen — overtime behavior', () => {
 
     expect(queryByLabelText('Save without extra time')).toBeNull();
 
-    fireEvent.press(getByLabelText('End Session'));
+    fireEvent.press(getByLabelText('Save Session'));
     await act(async () => {});
 
-    expect(mockCommitCompletedSession).toHaveBeenCalledWith({ durationMinutes: 11 });
+    expect(mockCommitCompletedSession).toHaveBeenCalledWith({ durationMinutes: 10 });
+  });
+
+  it.each([
+    [27 * 60 + 1, 27],
+    [27 * 60 + 59, 27],
+    [30, 1], // under a minute still counts as 1
+  ])('saves %i seconds of meditation as %i min', async (seconds, minutes) => {
+    const { rerender, getByLabelText } = render(
+      <SessionScreen route={route} navigation={mockNavigation} />
+    );
+
+    advanceTo(seconds, rerender);
+    await act(async () => {});
+
+    fireEvent.press(getByLabelText('Stop'));
+    fireEvent.press(
+      getByLabelText(seconds >= 660 ? 'Save with extra time' : 'Save Session')
+    );
+    await act(async () => {});
+
+    expect(mockCommitCompletedSession).toHaveBeenCalledWith({ durationMinutes: minutes });
   });
 
   it('does not ring the end bell when the user stops before the original end mark', async () => {
@@ -184,7 +205,7 @@ describe('SessionScreen — overtime behavior', () => {
     await act(async () => {});
 
     fireEvent.press(getByLabelText('Stop'));
-    fireEvent.press(getByLabelText('End Session'));
+    fireEvent.press(getByLabelText('Save Session'));
     await act(async () => {});
 
     expect(mockPlayEndBell).not.toHaveBeenCalled();

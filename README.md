@@ -84,7 +84,7 @@ All persisted state is stored under a single AsyncStorage namespace:
 ```
 
 - `duration` counts meditation time only — preparation never counts.
-- Partial sessions (ended early via Stop confirmation) are saved when ≥ 1 second of meditation has elapsed, rounded up to 1 minute.
+- Partial sessions (ended early via Stop confirmation) are saved when ≥ 1 second of meditation has elapsed. Durations are rounded down to whole minutes, with a minimum of 1 minute.
 - A day counts toward the streak if it has at least one completed or partial session.
 
 ## License
