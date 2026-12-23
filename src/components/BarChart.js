@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import Svg, { Rect, Line, Text as SvgText } from 'react-native-svg';
 import { calcChartVars, formatMins } from '../utils/chartData';
+import { AXIS_LABEL_PROPS, placeAxisLabels } from '../utils/axisLabels';
 
 const VB_W = 300;
 const CHART_H = 120;
@@ -10,13 +11,16 @@ const GAP = 6;
 const TERRACOTTA = '#E8936A';
 const BROWN = '#A0654A';
 const GOLD = '#D4B856';
-const SAND = '#C8A96E';
 
 export default function BarChart({ data }) {
   const { avg, maxMins } = calcChartVars(data);
   const n = data.length;
   const barW = (VB_W - GAP * (n - 1)) / n;
   const avgY = CHART_H - (avg / maxMins) * CHART_H;
+  const axisLabels = placeAxisLabels(
+    data.map((d, i) => ({ text: d.label, x: i * (barW + GAP) + barW / 2 })),
+    VB_W
+  );
 
   return (
     <View
@@ -62,22 +66,11 @@ export default function BarChart({ data }) {
             />
           );
         })}
-        {data.map((d, i) => {
-          const x = i * (barW + GAP) + barW / 2;
-          return (
-            <SvgText
-              key={`lbl-${i}`}
-              x={x}
-              y={CHART_H + 12}
-              textAnchor="middle"
-              fontFamily="DMSans_400Regular"
-              fontSize={7}
-              fill={SAND}
-            >
-              {d.label}
-            </SvgText>
-          );
-        })}
+        {axisLabels.map((l, i) => (
+          <SvgText key={`lbl-${i}`} x={l.x} y={CHART_H + 14} {...AXIS_LABEL_PROPS}>
+            {l.text}
+          </SvgText>
+        ))}
         {avg > 0 && (
           <SvgText
             x={VB_W - 2}

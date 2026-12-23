@@ -7,13 +7,13 @@ import Svg, {
   Circle,
   Text as SvgText,
 } from 'react-native-svg';
+import { AXIS_LABEL_PROPS, placeAxisLabels } from '../utils/axisLabels';
 
 const AREA_W = 300;
 const AREA_H = 130;
 const LABEL_BAND = 20;
 
 const TERRACOTTA = '#E8936A';
-const SAND = '#C8A96E';
 
 export default function AreaChart({ data }) {
   const maxVal = Math.max(...data.map((d) => d.cumulative), 1);
@@ -40,6 +40,11 @@ export default function AreaChart({ data }) {
   const lastPoint = points[points.length - 1];
   const firstPoint = points[0];
   const areaPath = `${linePath} L${lastPoint.x},${AREA_H} L${firstPoint.x},${AREA_H} Z`;
+
+  const yearLabels = placeAxisLabels(
+    data.map((d, i) => ({ text: d.label, x: i * stepX })).filter((l) => l.text),
+    AREA_W
+  );
 
   return (
     <View
@@ -73,21 +78,11 @@ export default function AreaChart({ data }) {
           r={3}
           fill={TERRACOTTA}
         />
-        {data.map((d, i) =>
-          d.label ? (
-            <SvgText
-              key={`yr-${i}`}
-              x={i * stepX}
-              y={AREA_H + 14}
-              textAnchor="middle"
-              fontFamily="DMSans_400Regular"
-              fontSize={7.5}
-              fill={SAND}
-            >
-              {d.label}
-            </SvgText>
-          ) : null
-        )}
+        {yearLabels.map((l) => (
+          <SvgText key={`yr-${l.text}`} x={l.x} y={AREA_H + 14} {...AXIS_LABEL_PROPS}>
+            {l.text}
+          </SvgText>
+        ))}
       </Svg>
     </View>
   );
