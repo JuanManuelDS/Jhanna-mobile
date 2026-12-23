@@ -1,6 +1,6 @@
 import { render, fireEvent } from '@testing-library/react-native';
 import BellSelect from '../src/components/BellSelect';
-import { BELL_NAMES, NONE_BELL } from '../src/utils/bells';
+import { BELL_NAMES, BELL_DISPLAY_NAMES, NONE_BELL } from '../src/utils/bells';
 
 jest.mock('../src/hooks/useBells', () => ({
   playBellPreview: jest.fn(),
@@ -19,19 +19,19 @@ describe('BellSelect', () => {
       <BellSelect label="Beginning bell" value="Aguda" onChange={jest.fn()} />
     );
     expect(getByText('Beginning bell')).toBeTruthy();
-    expect(getByLabelText('Beginning bell: Aguda')).toBeTruthy();
+    expect(getByLabelText('Beginning bell: Sharp')).toBeTruthy();
   });
 
   it('opens a modal listing all bell options including None', () => {
     const { getByLabelText, getAllByLabelText } = render(
       <BellSelect label="Beginning bell" value="Aguda" onChange={jest.fn()} />
     );
-    fireEvent.press(getByLabelText('Beginning bell: Aguda'));
+    fireEvent.press(getByLabelText('Beginning bell: Sharp'));
 
     for (const name of BELL_NAMES) {
-      // The "Aguda" label can collide with the trigger's accessibility label,
+      // The "Sharp" label can collide with the trigger's accessibility label,
       // so use getAllByLabelText.
-      expect(getAllByLabelText(name).length).toBeGreaterThan(0);
+      expect(getAllByLabelText(BELL_DISPLAY_NAMES[name]).length).toBeGreaterThan(0);
     }
     expect(getAllByLabelText(NONE_BELL).length).toBeGreaterThan(0);
   });
@@ -41,8 +41,8 @@ describe('BellSelect', () => {
     const { getByLabelText, getAllByLabelText } = render(
       <BellSelect label="Beginning bell" value="Aguda" onChange={onChange} />
     );
-    fireEvent.press(getByLabelText('Beginning bell: Aguda'));
-    const options = getAllByLabelText('Grave');
+    fireEvent.press(getByLabelText('Beginning bell: Sharp'));
+    const options = getAllByLabelText('Deep');
     fireEvent.press(options[options.length - 1]);
 
     expect(playBellPreview).toHaveBeenCalledWith('Grave');
@@ -53,11 +53,11 @@ describe('BellSelect', () => {
     const { getByLabelText, getAllByLabelText } = render(
       <BellSelect label="Beginning bell" value="Aguda" onChange={jest.fn()} />
     );
-    fireEvent.press(getByLabelText('Beginning bell: Aguda'));
+    fireEvent.press(getByLabelText('Beginning bell: Sharp'));
 
-    const grave = getAllByLabelText('Grave');
+    const grave = getAllByLabelText('Deep');
     fireEvent.press(grave[grave.length - 1]);
-    const media = getAllByLabelText('Media');
+    const media = getAllByLabelText('Medium');
     fireEvent.press(media[media.length - 1]);
 
     expect(playBellPreview).toHaveBeenNthCalledWith(1, 'Grave');
@@ -69,8 +69,8 @@ describe('BellSelect', () => {
     const { getByLabelText, getAllByLabelText } = render(
       <BellSelect label="Beginning bell" value="Aguda" onChange={onChange} />
     );
-    fireEvent.press(getByLabelText('Beginning bell: Aguda'));
-    const options = getAllByLabelText('Grave');
+    fireEvent.press(getByLabelText('Beginning bell: Sharp'));
+    const options = getAllByLabelText('Deep');
     fireEvent.press(options[options.length - 1]);
 
     fireEvent.press(getByLabelText('Save'));
@@ -84,8 +84,8 @@ describe('BellSelect', () => {
     const { getByLabelText, getAllByLabelText } = render(
       <BellSelect label="Beginning bell" value="Aguda" onChange={onChange} />
     );
-    fireEvent.press(getByLabelText('Beginning bell: Aguda'));
-    const options = getAllByLabelText('Grave');
+    fireEvent.press(getByLabelText('Beginning bell: Sharp'));
+    const options = getAllByLabelText('Deep');
     fireEvent.press(options[options.length - 1]);
 
     fireEvent.press(getByLabelText('Cancel'));
@@ -99,8 +99,8 @@ describe('BellSelect', () => {
     const { getByLabelText, getByTestId, getAllByLabelText } = render(
       <BellSelect label="Beginning bell" value="Aguda" onChange={onChange} />
     );
-    fireEvent.press(getByLabelText('Beginning bell: Aguda'));
-    const options = getAllByLabelText('Grave');
+    fireEvent.press(getByLabelText('Beginning bell: Sharp'));
+    const options = getAllByLabelText('Deep');
     fireEvent.press(options[options.length - 1]);
 
     fireEvent.press(getByTestId('bell-select-backdrop'));
@@ -114,7 +114,7 @@ describe('BellSelect', () => {
     const { getByLabelText, getAllByLabelText } = render(
       <BellSelect label="Beginning bell" value="Aguda" onChange={onChange} />
     );
-    fireEvent.press(getByLabelText('Beginning bell: Aguda'));
+    fireEvent.press(getByLabelText('Beginning bell: Sharp'));
     const options = getAllByLabelText(NONE_BELL);
     fireEvent.press(options[options.length - 1]);
     fireEvent.press(getByLabelText('Save'));

@@ -42,7 +42,7 @@ export default function BellSelect({ label, value, onChange, options = BELL_NAME
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value}`}
+        accessibilityLabel={`${label}: ${BELL_DISPLAY_NAMES[value] ?? value}`}
         className="mt-1 flex-row items-center justify-between"
       >
         <Text className="font-sans-medium text-xs text-brown">{BELL_DISPLAY_NAMES[value] ?? value}</Text>

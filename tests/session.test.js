@@ -54,14 +54,16 @@ describe('recordCompletedSession', () => {
   });
 
   it('increments streak when yesterday session exists', async () => {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yyyy = yesterday.getFullYear();
-    const mm = String(yesterday.getMonth() + 1).padStart(2, '0');
-    const dd = String(yesterday.getDate()).padStart(2, '0');
-    const yDate = `${yyyy}-${mm}-${dd}`;
+    const daysAgo = (n) => {
+      const d = new Date();
+      d.setDate(d.getDate() - n);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${d.getFullYear()}-${mm}-${dd}`;
+    };
 
-    const existingSessions = [{ date: yDate, duration: 10, timestamp: 1000 }];
+    // The streak is derived from the saved sessions, so seed all three days
+    const existingSessions = [3, 2, 1].map((n) => ({ date: daysAgo(n), duration: 10, timestamp: 1000 }));
     const existingStreak = { current: 3, longest: 5 };
 
     AsyncStorage.getItem.mockImplementation((key) => {
