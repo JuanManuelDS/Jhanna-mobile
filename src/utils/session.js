@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { computeStreakFromSessions } from './streak';
 import { todayLocalISO } from './date';
+import { normalizeTimers } from './savedTimers';
 import { DEFAULT_START_BELL, DEFAULT_END_BELL, resolveBellName } from './bells';
 
 const KEYS = {
@@ -8,6 +9,7 @@ const KEYS = {
   streak: 'streak',
   settings: 'settings',
   sessionDefaults: 'sessionDefaults',
+  savedTimers: 'savedTimers',
 };
 
 const DEFAULT_STREAK = { current: 0, longest: 0 };
@@ -21,6 +23,7 @@ const DEFAULT_SETTINGS = {
 
 const DEFAULT_SESSION_DEFAULTS = {
   lastPredefinedId: null,
+  lastTimerId: null,
 };
 
 function migrateSettings(raw) {
@@ -84,11 +87,12 @@ export async function recordCompletedSession({ durationMinutes }) {
 
 export async function loadStorageData() {
   try {
-    const [rawSessions, rawStreak, rawSettings, rawSessionDefaults] = await Promise.all([
+    const [rawSessions, rawStreak, rawSettings, rawSessionDefaults, rawSavedTimers] = await Promise.all([
       AsyncStorage.getItem(KEYS.sessions),
       AsyncStorage.getItem(KEYS.streak),
       AsyncStorage.getItem(KEYS.settings),
       AsyncStorage.getItem(KEYS.sessionDefaults),
+      AsyncStorage.getItem(KEYS.savedTimers),
     ]);
 
     const settings = migrateSettings(rawSettings ? JSON.parse(rawSettings) : null);
@@ -117,6 +121,7 @@ export async function loadStorageData() {
       sessionDefaults: rawSessionDefaults
         ? { ...DEFAULT_SESSION_DEFAULTS, ...JSON.parse(rawSessionDefaults) }
         : { ...DEFAULT_SESSION_DEFAULTS },
+      savedTimers: normalizeTimers(rawSavedTimers ? JSON.parse(rawSavedTimers) : null),
     };
   } catch (e) {
     console.warn('loadStorageData failed:', e);
@@ -125,6 +130,7 @@ export async function loadStorageData() {
       streak: DEFAULT_STREAK,
       settings: { ...DEFAULT_SETTINGS },
       sessionDefaults: { ...DEFAULT_SESSION_DEFAULTS },
+      savedTimers: [],
     };
   }
 }
@@ -142,6 +148,14 @@ export async function saveSessionDefaults(defaults) {
     await AsyncStorage.setItem(KEYS.sessionDefaults, JSON.stringify(defaults));
   } catch (e) {
     console.warn('saveSessionDefaults failed:', e);
+  }
+}
+
+export async function saveSavedTimers(timers) {
+  try {
+    await AsyncStorage.setItem(KEYS.savedTimers, JSON.stringify(timers));
+  } catch (e) {
+    console.warn('saveSavedTimers failed:', e);
   }
 }
 
