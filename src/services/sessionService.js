@@ -16,11 +16,11 @@ function getStore() {
   return useAppStore.getState();
 }
 
-function hasBell(bellSound) {
-  return bellSound && bellSound !== NONE_BELL;
+function hasBell(bellName) {
+  return !!bellName && bellName !== NONE_BELL;
 }
 
-async function scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumMs, bellSound }) {
+async function scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumMs, startBell, endBell }) {
   const { prepEndAt, sessionEndAt } = computeBellTimestamps({
     startedAt,
     prepSec,
@@ -29,7 +29,7 @@ async function scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumM
   });
   const now = Date.now();
 
-  if (prepEndAt && prepEndAt > now) {
+  if (hasBell(startBell) && prepEndAt && prepEndAt > now) {
     unmarkInAppBellPlayed('bell-prep');
     await notifeeService
       .scheduleBell({
@@ -37,13 +37,13 @@ async function scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumM
         title: 'Jhanna',
         body: 'Your meditation begins now.',
         timestamp: prepEndAt + BACKUP_BELL_DELAY_MS,
-        bellName: bellSound,
+        bellName: startBell,
       })
       .then(() => logBellEvent('scheduledBell', { notifId: 'bell-prep', timestamp: prepEndAt }))
       .catch((e) => console.warn('scheduleBell prep failed:', e));
   }
 
-  if (sessionEndAt > now) {
+  if (hasBell(endBell) && sessionEndAt > now) {
     unmarkInAppBellPlayed('bell-end');
     await notifeeService
       .scheduleBell({
@@ -51,7 +51,7 @@ async function scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumM
         title: 'Jhanna',
         body: 'Your meditation is complete.',
         timestamp: sessionEndAt + BACKUP_BELL_DELAY_MS,
-        bellName: bellSound,
+        bellName: endBell,
       })
       .then(() => logBellEvent('scheduledBell', { notifId: 'bell-end', timestamp: sessionEndAt }))
       .catch((e) => console.warn('scheduleBell end failed:', e));
@@ -67,12 +67,12 @@ async function cancelBells() {
  * Call on session mount. Records start time in the store, starts the Android
  * foreground-service notification, and schedules bell alarms.
  */
-export async function start({ prepSec, medSec, bellSound, isPredefined }) {
+export async function start({ prepSec, medSec, startBell, endBell, isPredefined }) {
   const startedAt = Date.now();
   const id = `session-${startedAt}`;
 
   resetBells();
-  getStore().beginSession({ id, startedAt, prepSec, medSec, isPredefined, bellSound: bellSound ?? null });
+  getStore().beginSession({ id, startedAt, prepSec, medSec, isPredefined, startBell, endBell });
 
   await notifeeService.requestPermission().catch(() => {});
   runReliabilityChecks().catch(() => {});
@@ -82,8 +82,8 @@ export async function start({ prepSec, medSec, bellSound, isPredefined }) {
     console.warn('startForegroundSession failed:', e)
   );
 
-  if (!isPredefined && hasBell(bellSound)) {
-    await scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumMs: 0, bellSound });
+  if (!isPredefined) {
+    await scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumMs: 0, startBell, endBell });
   }
 }
 
@@ -107,10 +107,10 @@ export async function resume() {
   const { activeSession } = getStore();
   if (!activeSession) return;
 
-  const { startedAt, prepSec, medSec, pausedAccumMs, bellSound, isPredefined } = activeSession;
+  const { startedAt, prepSec, medSec, pausedAccumMs, startBell, endBell, isPredefined } = activeSession;
 
-  if (!isPredefined && hasBell(bellSound)) {
-    await scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumMs, bellSound });
+  if (!isPredefined) {
+    await scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumMs, startBell, endBell });
   }
 
   const body = prepSec > 0 ? 'Preparing' : 'Meditating';
