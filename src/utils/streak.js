@@ -37,7 +37,7 @@ export function computeStreakFromSessions(sessions, todayISO) {
   return { current, longest: Math.max(longest, current) };
 }
 
-function offsetDate(isoDate, days) {
+export function offsetDate(isoDate, days) {
   const d = new Date(isoDate + 'T00:00:00');
   d.setDate(d.getDate() + days);
   const y = d.getFullYear();

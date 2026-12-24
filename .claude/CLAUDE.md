@@ -87,12 +87,21 @@ A personal mobile meditation timer app built for daily use. No authentication, n
 
 Sessions include both fully completed and early-ended (partial) sessions. `duration` always represents meditation time only — preparation time is never counted. A partial session is saved when the user confirms "End Session" via the stop confirmation modal; it is only saved if at least 1 second of meditation has elapsed (i.e. stopping during preparation saves nothing). Durations are rounded down to whole minutes (27:59 saves as 27); sub-minute meditations count as 1 minute.
 
+Losing sessions is the one unacceptable bug in this app, so the history is stored twice: in AsyncStorage and in `meditation-history/history.json` in the document directory (`src/utils/history.js`). Always save through `saveSessions`. Android's backup only includes what `plugins/withHistoryBackup.js` lists; keep it far below 25 MB, because above that Android stops backing up the app.
+
 ## Streak Logic
 - A day counts if at least one completed or partial session exists for that date
 - Streak increments if the user meditated yesterday and today
 - Streak resets to 1 if the user missed a full calendar day
 - Longest streak updates whenever current streak surpasses it
 - Partial sessions (ended early via Stop confirmation) count toward the streak
+
+## Evening Streak Reminder
+- One notification at 8 PM local time, only on a day without a session and with a streak of 6+ days
+- Phrases and rules: `src/utils/streakReminder.js`; scheduling: `src/services/streakReminderService.js`
+- 6–14 days: encouragement. 15+: encouragement and streak reminders alternate daily. The day before 30, 50, 100 or 365: milestone phrase
+- Scheduled ahead for the evening after the last session, and replaced or cancelled when sessions change. Never fires during a session
+- It only reads sessions; it must never write them
 
 ## Audio
 - Use two bell sound files: `bell_start.mp3` and `bell_end.mp3`

@@ -1,18 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { computeStreakFromSessions } from './streak';
 import { todayLocalISO } from './date';
+import { mergeSessions, readHistory, runExclusive, writeHistory } from './history';
 import { normalizeTimers } from './savedTimers';
 import { DEFAULT_START_BELL, DEFAULT_END_BELL, resolveBellName } from './bells';
 
 const KEYS = {
-  sessions: 'sessions',
-  streak: 'streak',
   settings: 'settings',
   sessionDefaults: 'sessionDefaults',
   savedTimers: 'savedTimers',
 };
-
-const DEFAULT_STREAK = { current: 0, longest: 0 };
 
 const DEFAULT_SETTINGS = {
   prepSeconds: 60,
@@ -49,90 +46,68 @@ function migrateSettings(raw) {
   return next;
 }
 
-export async function recordCompletedSession({ durationMinutes }) {
+function streakFor(sessions, longestKnown) {
+  const computed = computeStreakFromSessions(sessions, todayLocalISO());
+  return { current: computed.current, longest: Math.max(longestKnown, computed.longest) };
+}
+
+export function createSession(durationMinutes) {
+  return { date: todayLocalISO(), duration: durationMinutes, timestamp: Date.now() };
+}
+
+// Saves `sessions` on top of whatever is already stored. `saved` is false only
+// when no copy could be written; calling again with the same sessions is safe.
+export function saveSessions(sessions) {
+  return runExclusive(async () => {
+    const history = await readHistory();
+    const merged = mergeSessions(history.sessions, sessions);
+    const streak = streakFor(merged, history.longest);
+    const saved = await writeHistory(history, merged, streak);
+    return { saved, sessions: merged, streak };
+  });
+}
+
+async function loadHistory() {
+  return runExclusive(async () => {
+    const history = await readHistory();
+    const { sessions } = history;
+    const streak = streakFor(sessions, history.longest);
+    if (sessions.length > 0) await writeHistory(history, sessions, streak);
+    return { sessions, streak };
+  });
+}
+
+async function readJson(key) {
   try {
-    const [rawSessions, rawStreak] = await Promise.all([
-      AsyncStorage.getItem(KEYS.sessions),
-      AsyncStorage.getItem(KEYS.streak),
-    ]);
-
-    const sessions = rawSessions ? JSON.parse(rawSessions) : [];
-    const prevStreak = rawStreak ? JSON.parse(rawStreak) : DEFAULT_STREAK;
-    const today = todayLocalISO();
-
-    const newSession = {
-      date: today,
-      duration: durationMinutes,
-      timestamp: Date.now(),
-    };
-
-    const updatedSessions = [...sessions, newSession];
-    const computed = computeStreakFromSessions(updatedSessions, today);
-    const updatedStreak = {
-      current: computed.current,
-      longest: Math.max(prevStreak.longest ?? 0, computed.longest),
-    };
-
-    await Promise.all([
-      AsyncStorage.setItem(KEYS.sessions, JSON.stringify(updatedSessions)),
-      AsyncStorage.setItem(KEYS.streak, JSON.stringify(updatedStreak)),
-    ]);
-
-    return { duration: durationMinutes, streak: updatedStreak };
+    const raw = await AsyncStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
   } catch (e) {
-    console.warn('recordCompletedSession failed:', e);
-    return { duration: durationMinutes, streak: DEFAULT_STREAK };
+    console.warn(`could not read ${key}:`, e);
+    return null;
   }
 }
 
 export async function loadStorageData() {
-  try {
-    const [rawSessions, rawStreak, rawSettings, rawSessionDefaults, rawSavedTimers] = await Promise.all([
-      AsyncStorage.getItem(KEYS.sessions),
-      AsyncStorage.getItem(KEYS.streak),
-      AsyncStorage.getItem(KEYS.settings),
-      AsyncStorage.getItem(KEYS.sessionDefaults),
-      AsyncStorage.getItem(KEYS.savedTimers),
-    ]);
+  const [history, rawSettings, rawSessionDefaults, rawSavedTimers] = await Promise.all([
+    loadHistory(),
+    readJson(KEYS.settings),
+    readJson(KEYS.sessionDefaults),
+    readJson(KEYS.savedTimers),
+  ]);
 
-    const settings = migrateSettings(rawSettings ? JSON.parse(rawSettings) : null);
+  const settings = migrateSettings(rawSettings);
 
-    // Persist migration result so legacy keys are dropped.
-    if (rawSettings && JSON.stringify(JSON.parse(rawSettings)) !== JSON.stringify(settings)) {
-      await AsyncStorage.setItem(KEYS.settings, JSON.stringify(settings));
-    }
-
-    const sessions = rawSessions ? JSON.parse(rawSessions) : [];
-    const storedStreak = rawStreak ? JSON.parse(rawStreak) : DEFAULT_STREAK;
-    const computed = computeStreakFromSessions(sessions, todayLocalISO());
-    const streak = {
-      current: computed.current,
-      longest: Math.max(storedStreak.longest ?? 0, computed.longest),
-    };
-
-    if (streak.current !== storedStreak.current || streak.longest !== storedStreak.longest) {
-      await AsyncStorage.setItem(KEYS.streak, JSON.stringify(streak));
-    }
-
-    return {
-      sessions,
-      streak,
-      settings,
-      sessionDefaults: rawSessionDefaults
-        ? { ...DEFAULT_SESSION_DEFAULTS, ...JSON.parse(rawSessionDefaults) }
-        : { ...DEFAULT_SESSION_DEFAULTS },
-      savedTimers: normalizeTimers(rawSavedTimers ? JSON.parse(rawSavedTimers) : null),
-    };
-  } catch (e) {
-    console.warn('loadStorageData failed:', e);
-    return {
-      sessions: [],
-      streak: DEFAULT_STREAK,
-      settings: { ...DEFAULT_SETTINGS },
-      sessionDefaults: { ...DEFAULT_SESSION_DEFAULTS },
-      savedTimers: [],
-    };
+  // Persist migration result so legacy keys are dropped.
+  if (rawSettings && JSON.stringify(rawSettings) !== JSON.stringify(settings)) {
+    await saveSettings(settings);
   }
+
+  return {
+    ...history,
+    settings,
+    sessionDefaults: { ...DEFAULT_SESSION_DEFAULTS, ...rawSessionDefaults },
+    savedTimers: normalizeTimers(rawSavedTimers),
+  };
 }
 
 export async function saveSettings(settings) {

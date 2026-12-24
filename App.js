@@ -9,6 +9,7 @@ import {
   setupChannels,
   registerForegroundEventHandler,
 } from './src/services/notifeeService';
+import { startStreakReminders } from './src/services/streakReminderService';
 
 export default function App() {
   const hydrate = useAppStore((s) => s.hydrate);
@@ -36,6 +37,8 @@ export default function App() {
       if (typeof unsubscribe === 'function') unsubscribe();
     };
   }, []);
+
+  useEffect(() => startStreakReminders(), []);
 
   return (
     <SafeAreaProvider>

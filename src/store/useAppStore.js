@@ -1,14 +1,14 @@
 import { create } from 'zustand';
 import {
   loadStorageData,
-  recordCompletedSession,
+  createSession,
+  saveSessions,
   saveSettings,
   saveSessionDefaults,
   saveSavedTimers,
   DEFAULT_SETTINGS,
   DEFAULT_SESSION_DEFAULTS,
 } from '../utils/session';
-import { todayLocalISO } from '../utils/date';
 import { checkAllPresent, downloadMissing } from '../utils/audioDownloader';
 
 const useAppStore = create((set, get) => ({
@@ -77,17 +77,17 @@ const useAppStore = create((set, get) => ({
     set({ ...data, hydrated: true });
   },
 
+  // Resolves with `saved: false` if the session could not be written to the phone.
+  // It stays in memory, so retrySaveSessions (or the next session) saves it too.
   commitCompletedSession: async ({ durationMinutes }) => {
-    const result = await recordCompletedSession({ durationMinutes });
-    const { sessions } = get();
-    set({
-      sessions: [
-        ...sessions,
-        { date: todayLocalISO(), duration: durationMinutes, timestamp: Date.now() },
-      ],
-      streak: result.streak,
-    });
-    return result;
+    set({ sessions: [...get().sessions, createSession(durationMinutes)] });
+    return get().retrySaveSessions();
+  },
+
+  retrySaveSessions: async () => {
+    const { saved, sessions, streak } = await saveSessions(get().sessions);
+    set({ sessions, streak });
+    return { saved, streak };
   },
 
   updateSettings: async (patch) => {
