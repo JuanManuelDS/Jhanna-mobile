@@ -108,21 +108,21 @@ describe('ratings', () => {
 
   it('saves every tap with all the answers so far', async () => {
     const { getByLabelText } = open();
-    fireEvent.press(getByLabelText(`${FOCUS} 4 of 10`));
-    fireEvent.press(getByLabelText(`${BODY} 2 of 10`));
-    fireEvent.press(getByLabelText(`${METTA} 10 of 10`));
+    fireEvent.press(getByLabelText(`${FOCUS} 4 of 5`));
+    fireEvent.press(getByLabelText(`${BODY} 2 of 5`));
+    fireEvent.press(getByLabelText(`${METTA} 5 of 5`));
     await waitFor(() => expect(rateSession).toHaveBeenCalledTimes(3));
     expect(rateSession).toHaveBeenNthCalledWith(1, 123, { focus: 4 });
-    expect(rateSession).toHaveBeenLastCalledWith(123, { focus: 4, body: 2, metta: 10 });
-    expect(getByLabelText(`${BODY} 2 of 10`).props.accessibilityState.selected).toBe(true);
+    expect(rateSession).toHaveBeenLastCalledWith(123, { focus: 4, body: 2, metta: 5 });
+    expect(getByLabelText(`${BODY} 2 of 5`).props.accessibilityState.selected).toBe(true);
   });
 
   it('changes a rating, and clears it when the same value is tapped again', async () => {
     const { getByLabelText } = open();
-    fireEvent.press(getByLabelText(`${FOCUS} 4 of 10`));
-    fireEvent.press(getByLabelText(`${FOCUS} 3 of 10`));
+    fireEvent.press(getByLabelText(`${FOCUS} 4 of 5`));
+    fireEvent.press(getByLabelText(`${FOCUS} 3 of 5`));
     expect(rateSession).toHaveBeenLastCalledWith(123, { focus: 3 });
-    fireEvent.press(getByLabelText(`${FOCUS} 3 of 10`));
+    fireEvent.press(getByLabelText(`${FOCUS} 3 of 5`));
     expect(rateSession).toHaveBeenLastCalledWith(123, {});
     await waitFor(() => expect(rateSession).toHaveBeenCalledTimes(3));
   });
@@ -137,7 +137,7 @@ describe('ratings', () => {
   it('says so when a rating could not be saved, and retries the same answers', async () => {
     rateSession.mockResolvedValueOnce({ saved: false });
     const { getByLabelText, findByText, queryByText } = open();
-    fireEvent.press(getByLabelText(`${FOCUS} 4 of 10`));
+    fireEvent.press(getByLabelText(`${FOCUS} 4 of 5`));
     fireEvent.press(await findByText(/couldn't save these ratings/));
     await waitFor(() => expect(queryByText(/couldn't save these ratings/)).toBeNull());
     expect(rateSession).toHaveBeenLastCalledWith(123, { focus: 4 });
