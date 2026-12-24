@@ -66,6 +66,8 @@ jest.mock('@notifee/react-native', () => {
   const EventType = { DELIVERED: 0, PRESS: 1, ACTION_PRESS: 2, DISMISSED: 3 };
   const TriggerType = { TIMESTAMP: 0, INTERVAL: 1 };
   const AndroidImportance = { NONE: 0, MIN: 1, LOW: 2, DEFAULT: 3, HIGH: 4 };
+  const AlarmType = { SET: 0, SET_AND_ALLOW_WHILE_IDLE: 1, SET_EXACT: 2, SET_EXACT_AND_ALLOW_WHILE_IDLE: 3 };
+  const AndroidNotificationSetting = { NOT_SUPPORTED: -1, DISABLED: 0, ENABLED: 1 };
   const AndroidVisibility = { PRIVATE: 0, PUBLIC: 1, SECRET: -1 };
 
   const notifee = {
@@ -76,6 +78,8 @@ jest.mock('@notifee/react-native', () => {
     createTriggerNotification: jest.fn(() => Promise.resolve()),
     cancelNotification: jest.fn(() => Promise.resolve()),
     cancelTriggerNotification: jest.fn(() => Promise.resolve()),
+    cancelDisplayedNotification: jest.fn(() => Promise.resolve()),
+    getNotificationSettings: jest.fn(() => Promise.resolve({ android: { alarm: 1 } })),
     stopForegroundService: jest.fn(() => Promise.resolve()),
     registerForegroundService: jest.fn(),
     onForegroundEvent: jest.fn(() => jest.fn()),
@@ -91,6 +95,8 @@ jest.mock('@notifee/react-native', () => {
     EventType,
     TriggerType,
     AndroidImportance,
+    AlarmType,
+    AndroidNotificationSetting,
     AndroidVisibility,
     InterruptionModeAndroid: { DoNotMix: 1, DuckOthers: 2 },
   };
