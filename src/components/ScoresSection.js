@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MonthArrow from './MonthArrow';
 import StatsCard from './StatsCard';
 import { getMonthScores, monthsOfScores } from '../utils/insights';
 import { RATING_VALUES } from '../utils/ratings';
@@ -57,23 +57,6 @@ function DayCell({ month, day, practised, score }) {
         </Text>
       </View>
     </View>
-  );
-}
-
-function MonthArrow({ icon, label, disabled, onPress }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      className={`h-11 w-11 items-center justify-center rounded-xl bg-brown/10 ${
-        disabled ? 'opacity-40' : ''
-      }`}
-    >
-      <MaterialCommunityIcons name={icon} size={22} color="#A0654A" />
-    </Pressable>
   );
 }
 

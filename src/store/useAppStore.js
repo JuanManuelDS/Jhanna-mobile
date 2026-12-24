@@ -6,14 +6,17 @@ import {
   saveSettings,
   saveSessionDefaults,
   saveSavedTimers,
+  splitDeleted,
   DEFAULT_SETTINGS,
   DEFAULT_SESSION_DEFAULTS,
 } from '../utils/session';
 import { mergeSessions } from '../utils/history';
+import { createManualSession } from '../utils/manualSession';
 import { checkAllPresent, downloadMissing } from '../utils/audioDownloader';
 
 const useAppStore = create((set, get) => ({
   sessions: [],
+  deletedSessions: [], // only kept so that no history copy brings them back
   streak: { current: 0, longest: 0 },
   settings: { ...DEFAULT_SETTINGS },
   sessionDefaults: { ...DEFAULT_SESSION_DEFAULTS },
@@ -100,10 +103,53 @@ const useAppStore = create((set, get) => ({
     return get().retrySaveSessions();
   },
 
+  // `values` is { date, startMinutes, duration }, for a meditation done without the
+  // timer. Resolves like commitCompletedSession.
+  addSession: async (values) => {
+    const { sessions, deletedSessions } = get();
+    const session = createManualSession(values, [...sessions, ...deletedSessions]);
+    set({ sessions: [...sessions, session] });
+    const result = await get().retrySaveSessions();
+    await get().rememberAdded(values);
+    return { ...result, timestamp: session.timestamp };
+  },
+
+  // Changing a session marks the old one as deleted and adds a new one with its
+  // ratings, in a single save. Only sessions added by hand can change.
+  editSession: async (timestamp, values) => {
+    const { sessions, deletedSessions } = get();
+    const old = sessions.find((s) => s.timestamp === timestamp && s.manual);
+    if (!old) return { saved: true, streak: get().streak };
+    const changed = createManualSession(values, [...sessions, ...deletedSessions]);
+    if (old.ratedAt) Object.assign(changed, { ratings: old.ratings, ratedAt: old.ratedAt });
+    set({
+      sessions: [...sessions.filter((s) => s !== old), changed],
+      deletedSessions: [...deletedSessions, { ...old, deletedAt: Date.now() }],
+    });
+    const result = await get().retrySaveSessions();
+    await get().rememberAdded(values);
+    return result;
+  },
+
+  deleteSession: async (timestamp) => {
+    const { sessions, deletedSessions } = get();
+    const old = sessions.find((s) => s.timestamp === timestamp && s.manual);
+    if (!old) return { saved: true, streak: get().streak };
+    set({
+      sessions: sessions.filter((s) => s !== old),
+      deletedSessions: [...deletedSessions, { ...old, deletedAt: Date.now() }],
+    });
+    return get().retrySaveSessions();
+  },
+
+  rememberAdded: ({ startMinutes, duration }) =>
+    get().updateSessionDefaults({ lastAdded: { startMinutes, duration } }),
+
   retrySaveSessions: async () => {
-    const { saved, sessions, streak } = await saveSessions(get().sessions);
+    const all = () => [...get().sessions, ...get().deletedSessions];
+    const { saved, sessions, deletedSessions, streak } = await saveSessions(all());
     // Merge, because a rating may have been tapped while this save was running.
-    set({ sessions: mergeSessions(sessions, get().sessions), streak });
+    set({ ...splitDeleted(mergeSessions([...sessions, ...deletedSessions], all())), streak });
     return { saved, streak };
   },
 

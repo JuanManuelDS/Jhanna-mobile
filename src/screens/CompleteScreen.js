@@ -195,7 +195,8 @@ function Ratings({ sessionTimestamp }) {
 }
 
 export default function CompleteScreen({ route, navigation }) {
-  const { duration = 0, streakCount = 1, sessionTimestamp } = route?.params ?? {};
+  // `addedFor` is only there for a session added by hand: when it took place.
+  const { duration = 0, streakCount = 1, sessionTimestamp, addedFor } = route?.params ?? {};
 
   const formattedDuration = `${duration} min`;
   const formattedStreak = `${streakCount} ${streakCount === 1 ? 'day' : 'days'}`;
@@ -233,13 +234,13 @@ export default function CompleteScreen({ route, navigation }) {
           className="text-center font-serif text-[32px] leading-[38px] text-[#6B4A35]"
           style={{ marginTop: 30 }}
         >
-          Session Complete
+          {addedFor ? 'Meditation added' : 'Session Complete'}
         </Text>
         <Text
           className="text-center font-sans text-[15px] leading-[22px] text-brown opacity-85"
           style={{ marginTop: 10 }}
         >
-          Well done. Take this calm with you.
+          {addedFor ?? 'Well done. Take this calm with you.'}
         </Text>
 
         <View className="w-full flex-row items-center" style={{ marginTop: 44 }}>

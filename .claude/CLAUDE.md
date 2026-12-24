@@ -9,6 +9,7 @@ Losing sessions is the one unacceptable bug in this app.
 
 - The history is stored twice: in AsyncStorage and in `meditation-history/history.json` in the document directory (`src/utils/history.js`). Always save through `saveSessions`.
 - Android's backup only includes what `plugins/withHistoryBackup.js` lists. Keep it far below 25 MB, because above that Android stops backing up the app.
+- Only sessions added by hand can be changed or deleted. Merging the two copies never drops an entry, so a deleted session stays in both with `deletedAt`, and changing one deletes it and adds a new one. The store keeps them apart in `deletedSessions`, so `sessions` is always safe to show and count.
 - Any change that touches saved data or backup needs thorough tests.
 - Never uninstall the app from a phone or clear its data, not even to get past an install or signature error.
 
@@ -36,6 +37,11 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - Stop pauses and asks: save, discard or continue. From 1 minute of extra time, the user can save with or without it
 - Discarding, or stopping during preparation, saves nothing. Otherwise any meditation of 1 second or more is saved
 - `duration` is meditation time only, in whole minutes rounded down (27:59 saves as 27), with a minimum of 1
+
+### Sessions added by hand
+- "Add a past meditation" on Home is for meditations done without the timer. They count everywhere, streak included, so a past day can join two runs
+- They have `manual: true`. `date` is the chosen day, even if the session ended after midnight. `timestamp` is the end time, moved by a millisecond if another session has it
+- One that hasn't ended yet can't be added. An overlap with another session only warns
 
 ### Ratings
 - After a saved session, the complete screen asks for optional 1–5 ratings: focus, body and metta (the loving-kindness practice at the end). 5 is always the "more" end
@@ -69,7 +75,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 ```json
 {
   "settings": { "prepSeconds": 60, "meditationTime": 10, "startBell": "Aguda", "endBell": "Grave" },
-  "sessionDefaults": { "lastPredefinedId": null, "lastTimerId": "timer-1745654400000" },
+  "sessionDefaults": { "lastPredefinedId": null, "lastTimerId": "timer-1745654400000", "lastAdded": { "startMinutes": 1170, "duration": 45 } },
   "savedTimers": [
     {
       "id": "timer-1745654400000",
@@ -85,4 +91,4 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 }
 ```
 
-`prepSeconds` is in seconds, `meditationTime` and `duration` in minutes. `settings` holds the last custom times.
+`prepSeconds` is in seconds, `meditationTime` and `duration` in minutes. `settings` holds the last custom times, and `lastAdded` the start (minutes from midnight) and length of the last session added by hand.

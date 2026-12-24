@@ -9,6 +9,7 @@ import ReviewChart from '../components/ReviewChart';
 import StatTiles from '../components/StatTiles';
 import InsightsCard from '../components/InsightsCard';
 import RecentSessionsCard from '../components/RecentSessionsCard';
+import ManualSessionSheet from '../components/ManualSessionSheet';
 import ScoresSection from '../components/ScoresSection';
 import useAppStore from '../store/useAppStore';
 import { formatMins, getReview } from '../utils/insights';
@@ -31,6 +32,7 @@ function StreakChip({ days }) {
 
 export default function StatsScreen({ navigation }) {
   const [period, setPeriod] = useState('month');
+  const [editing, setEditing] = useState(null);
   const sessions = useAppStore((s) => s.sessions);
   const streak = useAppStore((s) => s.streak);
   const today = todayLocalISO();
@@ -72,9 +74,11 @@ export default function StatsScreen({ navigation }) {
         <RecentSessionsCard
           sessions={sessions}
           onSeeAll={() => navigation.navigate('Sessions')}
+          onEdit={setEditing}
         />
         <ScoresSection sessions={sessions} today={today} />
       </ScrollView>
+      {editing ? <ManualSessionSheet session={editing} onClose={() => setEditing(null)} /> : null}
     </SafeAreaView>
   );
 }

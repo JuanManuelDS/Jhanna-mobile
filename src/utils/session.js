@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { computeStreakFromSessions } from './streak';
 import { todayLocalISO } from './date';
-import { mergeSessions, readHistory, runExclusive, writeHistory } from './history';
+import { isDeleted, mergeSessions, readHistory, runExclusive, writeHistory } from './history';
 import { normalizeTimers } from './savedTimers';
 import { DEFAULT_START_BELL, DEFAULT_END_BELL, resolveBellName } from './bells';
 
@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS = {
 const DEFAULT_SESSION_DEFAULTS = {
   lastPredefinedId: null,
   lastTimerId: null,
+  lastAdded: null, // { startMinutes, duration } of the last session added by hand
 };
 
 function migrateSettings(raw) {
@@ -46,8 +47,14 @@ function migrateSettings(raw) {
   return next;
 }
 
-function streakFor(sessions, longestKnown) {
-  const computed = computeStreakFromSessions(sessions, todayLocalISO());
+// The storage lists also hold the deleted sessions. Everything the app shows or
+// counts uses `sessions`, which doesn't.
+export function splitDeleted(all) {
+  return { sessions: all.filter((s) => !isDeleted(s)), deletedSessions: all.filter(isDeleted) };
+}
+
+function streakFor(all, longestKnown) {
+  const computed = computeStreakFromSessions(splitDeleted(all).sessions, todayLocalISO());
   return { current: computed.current, longest: Math.max(longestKnown, computed.longest) };
 }
 
@@ -55,15 +62,16 @@ export function createSession(durationMinutes) {
   return { date: todayLocalISO(), duration: durationMinutes, timestamp: Date.now() };
 }
 
-// Saves `sessions` on top of whatever is already stored. `saved` is false only
-// when no copy could be written; calling again with the same sessions is safe.
+// Saves `sessions`, deleted ones included, on top of whatever is already stored.
+// `saved` is false only when no copy could be written; calling again with the same
+// sessions is safe.
 export function saveSessions(sessions) {
   return runExclusive(async () => {
     const history = await readHistory();
     const merged = mergeSessions(history.sessions, sessions);
     const streak = streakFor(merged, history.longest);
     const saved = await writeHistory(history, merged, streak);
-    return { saved, sessions: merged, streak };
+    return { saved, ...splitDeleted(merged), streak };
   });
 }
 
@@ -73,7 +81,7 @@ async function loadHistory() {
     const { sessions } = history;
     const streak = streakFor(sessions, history.longest);
     if (sessions.length > 0) await writeHistory(history, sessions, streak);
-    return { sessions, streak };
+    return { ...splitDeleted(sessions), streak };
   });
 }
 

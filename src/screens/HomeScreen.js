@@ -8,6 +8,7 @@ import BreathingOrb from '../components/BreathingOrb';
 import BeginButton from '../components/BeginButton';
 import { SavedTimerTile, ActionTile } from '../components/TimerTile';
 import TimerSheet from '../components/TimerSheet';
+import ManualSessionSheet from '../components/ManualSessionSheet';
 import GuidedSheet from '../components/GuidedSheet';
 import { getGreeting } from '../utils/greeting';
 import { getPredefinedById } from '../utils/predefinedMeditations';
@@ -18,9 +19,10 @@ import useAppStore from '../store/useAppStore';
 const TWO_ROWS_HEIGHT = 204;
 const ONE_ROW_HEIGHT = 126;
 // Usable screen heights at which two rows fit under the greeting, without and
-// with its tagline.
-const TWO_ROWS_MIN_SCREEN = 720;
-const TAGLINE_MIN_SCREEN = 745;
+// with its tagline, and at which one row fits with it.
+const TWO_ROWS_MIN_SCREEN = 748;
+const TAGLINE_MIN_SCREEN = 773;
+const ONE_ROW_TAGLINE_MIN_SCREEN = 670;
 
 export default function HomeScreen({ navigation }) {
   const greeting = getGreeting(new Date().getHours());
@@ -34,7 +36,7 @@ export default function HomeScreen({ navigation }) {
   const updateTimer = useAppStore((s) => s.updateTimer);
   const deleteTimer = useAppStore((s) => s.deleteTimer);
 
-  // null | { type: 'custom' | 'new' | 'guided' } | { type: 'edit', timer }
+  // null | { type: 'custom' | 'new' | 'guided' | 'past' } | { type: 'edit', timer }
   const [sheet, setSheet] = useState(null);
 
   const lastPredefinedId = sessionDefaults.lastPredefinedId;
@@ -59,7 +61,8 @@ export default function HomeScreen({ navigation }) {
   const screenHeight = frame.height - insets.top - insets.bottom;
   const twoRows = screenHeight >= TWO_ROWS_MIN_SCREEN;
   const tilesScroll = savedTimers.length > (twoRows ? 4 : 2);
-  const showTagline = !(twoRows && tilesScroll) || screenHeight >= TAGLINE_MIN_SCREEN;
+  const showTagline =
+    screenHeight >= (twoRows && tilesScroll ? TAGLINE_MIN_SCREEN : ONE_ROW_TAGLINE_MIN_SCREEN);
 
   const closeSheet = () => setSheet(null);
 
@@ -74,6 +77,11 @@ export default function HomeScreen({ navigation }) {
   const handleBeginCustom = (values) => {
     updateSettings(values);
     beginTimer(values);
+  };
+
+  const showAdded = (params) => {
+    closeSheet();
+    navigation.navigate('Complete', params);
   };
 
   const handleSave = (values) => {
@@ -187,8 +195,17 @@ export default function HomeScreen({ navigation }) {
         </View>
       </View>
 
-      <View className="px-5 pb-7 pt-4">
+      <View className="px-5 pb-2 pt-4">
         <BeginButton label={beginLabel} onPress={() => beginTimer(active)} />
+        <Pressable
+          onPress={() => setSheet({ type: 'past' })}
+          accessibilityRole="button"
+          accessibilityLabel="Add a past meditation"
+          className="mt-1 h-11 flex-row items-center justify-center gap-1.5"
+        >
+          <MaterialCommunityIcons name="plus" size={18} color="#A0654A" />
+          <Text className="font-sans-medium text-[15px] text-brown">Add a past meditation</Text>
+        </Pressable>
       </View>
 
       {sheet?.type === 'guided' ? (
@@ -199,7 +216,10 @@ export default function HomeScreen({ navigation }) {
           onBegin={begin}
         />
       ) : null}
-      {sheet && sheet.type !== 'guided' ? (
+      {sheet?.type === 'past' ? (
+        <ManualSessionSheet onClose={closeSheet} onAdded={showAdded} />
+      ) : null}
+      {sheet && !['guided', 'past'].includes(sheet.type) ? (
         <TimerSheet
           mode={sheet.type}
           initial={sheet.timer ?? settings}
