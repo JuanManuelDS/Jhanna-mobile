@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Alert, View, StyleSheet, BackHandler } from 'react-native';
+import { Alert, View, StyleSheet, BackHandler, Platform } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { phaseAt } from '../utils/timer';
@@ -50,6 +50,7 @@ export default function SessionScreen({ route, navigation }) {
   const endingRef = useRef(false);
   const sessionStartedRef = useRef(false);
   const wasPausedBeforeStopRef = useRef(false);
+  const showNextModalRef = useRef(null);
 
   // For predefined sessions pass NONE_BELL so useBells short-circuits loading
   const { playStartBell, playEndBell } = useBells(
@@ -156,6 +157,24 @@ export default function SessionScreen({ route, navigation }) {
     medElapsedSec,
   });
 
+  // iOS can't open a modal while another is still closing: the new one never appears,
+  // and without the stop modal the session can't be saved. So wait for onDismiss,
+  // which only exists on iOS.
+  const switchModal = (setClosing, setOpening) => {
+    setClosing(false);
+    if (Platform.OS === 'ios') {
+      showNextModalRef.current = () => setOpening(true);
+    } else {
+      setOpening(true);
+    }
+  };
+
+  const handleModalDismissed = () => {
+    const showNext = showNextModalRef.current;
+    showNextModalRef.current = null;
+    showNext?.();
+  };
+
   // ── Back-button handler ────────────────────────────────────────────────────
   useFocusEffect(
     useCallback(() => {
@@ -194,6 +213,7 @@ export default function SessionScreen({ route, navigation }) {
   };
 
   const handleStop = () => {
+    showNextModalRef.current = null;
     wasPausedBeforeStopRef.current = isPaused;
     if (!isPaused) sessionService.pause().catch(() => {});
     setIsPaused(true);
@@ -209,13 +229,11 @@ export default function SessionScreen({ route, navigation }) {
   };
 
   const handleDiscardRequest = () => {
-    setStopModalVisible(false);
-    setDiscardModalVisible(true);
+    switchModal(setStopModalVisible, setDiscardModalVisible);
   };
 
   const handleDiscardCancel = () => {
-    setDiscardModalVisible(false);
-    setStopModalVisible(true);
+    switchModal(setDiscardModalVisible, setStopModalVisible);
   };
 
   const handleDiscardConfirm = () => {
@@ -311,6 +329,7 @@ export default function SessionScreen({ route, navigation }) {
         onConfirm={handleEndSession}
         onDiscard={handleDiscardRequest}
         onCancel={handleContinue}
+        onDismiss={handleModalDismissed}
         showExtraTimeSplit={showExtraTimeSplit}
         onSaveWithoutExtra={handleSaveWithoutExtra}
       />
@@ -319,6 +338,7 @@ export default function SessionScreen({ route, navigation }) {
         visible={discardModalVisible}
         onConfirm={handleDiscardConfirm}
         onCancel={handleDiscardCancel}
+        onDismiss={handleModalDismissed}
       />
     </SafeAreaView>
   );

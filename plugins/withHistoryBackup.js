@@ -1,4 +1,10 @@
-const { withAndroidManifest, withDangerousMod } = require('@expo/config-plugins');
+const {
+  withAndroidManifest,
+  withAppDelegate,
+  withDangerousMod,
+  withInfoPlist,
+} = require('@expo/config-plugins');
+const { mergeContents } = require('@expo/config-plugins/build/utils/generateCode');
 const path = require('path');
 const fs = require('fs');
 
@@ -56,6 +62,40 @@ function withBackupRuleFiles(config) {
   ]);
 }
 
+// iCloud works the other way round: everything is backed up unless excluded.
+// AsyncStorage excludes itself by default, so that is turned off here.
+function withAsyncStorageInICloudBackup(config) {
+  return withInfoPlist(config, (mod) => {
+    mod.modResults.RCTAsyncStorageExcludeFromBackup = false;
+    return mod;
+  });
+}
+
+// The audio (AUDIO_DIR in src/utils/audioManifest.js) can be downloaded again and
+// would fill most people's free 5 GB, which stops the backup.
+const EXCLUDE_AUDIO_SWIFT = `    if var audioDir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+      .appendingPathComponent("meditation-audio", isDirectory: true) {
+      try? FileManager.default.createDirectory(at: audioDir, withIntermediateDirectories: true)
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      try? audioDir.setResourceValues(values)
+    }`;
+
+function withAudioOutOfICloudBackup(config) {
+  return withAppDelegate(config, (mod) => {
+    mod.modResults.contents = mergeContents({
+      src: mod.modResults.contents,
+      newSrc: EXCLUDE_AUDIO_SWIFT,
+      tag: 'jhanna-audio-out-of-backup',
+      anchor: /let delegate = ReactNativeDelegate\(\)/,
+      offset: 0,
+      comment: '//',
+    }).contents;
+    return mod;
+  });
+}
+
 module.exports = function withHistoryBackup(config) {
-  return withBackupRuleFiles(withBackupAttributes(config));
+  config = withBackupRuleFiles(withBackupAttributes(config));
+  return withAudioOutOfICloudBackup(withAsyncStorageInICloudBackup(config));
 };

@@ -1,6 +1,10 @@
+import { Platform } from 'react-native';
 import notifee from '@notifee/react-native';
 import * as sessionService from '../src/services/sessionService';
 import useAppStore from '../src/store/useAppStore';
+
+// The iOS behavior is covered in iosSession.test.js.
+Platform.OS = 'android';
 
 // Reset store state between tests
 beforeEach(() => {

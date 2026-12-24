@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import notifee, {
   AlarmType,
   AndroidImportance,
@@ -14,7 +15,8 @@ const SESSION_NOTIF_ID = 'meditation-session';
 const REMINDER_CHANNEL_ID = 'streak-reminder';
 const REMINDER_NOTIF_ID = 'streak-reminder';
 
-// Maps bell name (from bells.js) to the res/raw sound filename (without extension)
+// Maps bell name (from bells.js) to its sound filename, without extension: in res/raw
+// on Android, and a .wav in the app bundle on iOS (plugins/withIosBells.js)
 const BELL_SOUND_MAP = {
   Aguda: 'aguda',
   Grave: 'grave',
@@ -62,6 +64,9 @@ export async function requestPermission() {
 }
 
 async function displaySessionNotification(body) {
+  // Only Android's foreground service needs it. On iOS it would pop up as a banner
+  // on every start, pause and resume.
+  if (Platform.OS !== 'android') return;
   await notifee.displayNotification({
     id: SESSION_NOTIF_ID,
     title: 'Jhanna',
@@ -99,6 +104,7 @@ export async function scheduleBell({ notifId, title, body, timestamp, bellName }
         pressAction: { id: 'default', launchActivity: 'default' },
         autoCancel: true,
       },
+      ios: { sound: `${BELL_SOUND_MAP[bellName]}.wav` },
     },
     {
       type: TriggerType.TIMESTAMP,
@@ -110,6 +116,13 @@ export async function scheduleBell({ notifId, title, body, timestamp, bellName }
 
 export function cancelTriggerNotification(id) {
   return notifee.cancelTriggerNotification(id).catch(() => {});
+}
+
+// Call when the in-app bell has played. Android silences the backup as it arrives
+// (handleBellDelivered); iOS doesn't run our code then, so it is cancelled ahead.
+export function cancelBackupBell(id) {
+  if (Platform.OS !== 'ios') return Promise.resolve();
+  return cancelTriggerNotification(id);
 }
 
 export function cancelNotification(id) {
@@ -133,6 +146,7 @@ export async function scheduleStreakReminder({ body, timestamp }) {
         pressAction: { id: 'default', launchActivity: 'default' },
         autoCancel: true,
       },
+      ios: { sound: 'default' },
     },
     {
       type: TriggerType.TIMESTAMP,

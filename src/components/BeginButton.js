@@ -34,6 +34,9 @@ const styles = StyleSheet.create({
   button: {
     width: '100%',
     borderRadius: 22,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
     elevation: 8,
   },
   pressed: {

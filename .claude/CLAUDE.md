@@ -10,11 +10,13 @@ Losing sessions is the one unacceptable bug in this app.
 - The history is stored twice: in AsyncStorage and in `meditation-history/history.json` in the document directory (`src/utils/history.js`). Always save through `saveSessions`.
 - Android's backup only includes what `plugins/withHistoryBackup.js` lists. Keep it far below 25 MB, because above that Android stops backing up the app.
 - Any change that touches saved data or backup needs thorough tests.
+- On iPhone, iCloud backs up everything not excluded. The same plugin turns on AsyncStorage's backup, which is off by default, and leaves out the downloaded audio.
 - Never uninstall the app from a phone or clear its data, not even to get past an install or signature error.
 
 ## Commands
 - `npm install`, then `npm test` (Jest, setup in `tests/setup.js`). One file: `npx jest tests/streak.test.js`
 - `npx expo run:android --device` builds and installs on a connected phone. Expo Go won't work, because Notifee needs a native build.
+- `npx expo run:ios --device` does the same for an iPhone, on a Mac with Xcode.
 - `android/` and `ios/` are generated and gitignored. Changes in `plugins/` or to native settings in `app.json` only reach the app once `android/` is regenerated.
 - Before `npx expo prebuild --clean`, check `android.package` in `app.json`. `com.anonymous.Jhannamobiledev` and `com.anonymous.Jhannamobile` are two separate apps on the phone, each with its own history, and the command switches the build to whichever id is there.
 
@@ -41,6 +43,12 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - The start and end bells are chosen per timer from `src/utils/bells.js`, or "None". Stored names are Spanish (`Aguda`), shown names are English ("Sharp"). Don't rename the stored ones
 - The in-app bell plays first. A scheduled notification rings 1.5 seconds later only if it didn't, for example with the screen off (`src/services/sessionService.js`)
 - Guided meditations play no bells
+
+### iOS
+- There is no foreground service. A silent track plays from start to stop, pauses included, so iOS doesn't freeze or close the app mid-session (`src/services/keepAlive.js`)
+- Notification sounds must be WAV under 30 seconds, so `assets/bells/ios/` holds copies. A new bell needs one there and in `plugins/withIosBells.js`
+- A modal can't open while another is closing; open it from `onDismiss`
+- Jest runs as iOS unless a test sets `Platform.OS`
 
 ### Streak
 - A day counts if it has at least one saved session, complete or partial
