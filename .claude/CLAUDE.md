@@ -38,10 +38,10 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - `duration` is meditation time only, in whole minutes rounded down (27:59 saves as 27), with a minimum of 1
 
 ### Ratings
-- After a saved session, the complete screen asks for optional 1–10 ratings: focus, body and metta (the loving-kindness practice at the end). 10 is always the "more" end
+- After a saved session, the complete screen asks for optional 1–5 ratings: focus, body and metta (the loving-kindness practice at the end). 5 is always the "more" end
 - The session is saved first, and every tap then saves the ratings onto it. When the two history copies differ, the latest `ratedAt` wins
-- `ratings` only holds the answered questions plus `outOf`, the scale, and is missing on sessions that were never rated
-- The first ratings were 1–5 and have no `outOf`. They stay stored as given and are doubled when read, so always read scores through `getScore` (`src/utils/ratings.js`)
+- `ratings` only holds the answered questions, and is missing on sessions that were never rated
+- For a short time ratings were 1–10, saved with `outOf: 10`. They stay stored as given and are halved when read, so always read scores through `getScore` (`src/utils/ratings.js`)
 
 ### Bells
 - The start and end bells are chosen per timer from `src/utils/bells.js`, or "None". Stored names are Spanish (`Aguda`), shown names are English ("Sharp"). Don't rename the stored ones
@@ -61,7 +61,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - Today only counts in comparisons once it has a session
 - Charts share one color pair: brown for the current period (or the fullest month), terracotta for the rest
 - Insights are left out when there is too little data
-- "How it felt", at the end, opens on the current month's ratings, whichever period is chosen. Its arrows go back to the month of the first rating. Its calendar is the exception to the color pair: one hue in five shades from light to dark, two scores per shade
+- "How it felt", at the end, opens on the current month's ratings, whichever period is chosen. Its arrows go back to the month of the first rating. Its calendar is the exception to the color pair: one hue from light (1) to dark (5)
 
 ## Data Model (AsyncStorage)
 
@@ -79,7 +79,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
       "endBell": "Grave"
     }
   ],
-  "sessions": [{ "date": "2026-04-26", "duration": 10, "timestamp": 1745654400000, "ratings": { "focus": 8, "body": 6, "metta": 9, "outOf": 10 }, "ratedAt": 1745654460000 }],
+  "sessions": [{ "date": "2026-04-26", "duration": 10, "timestamp": 1745654400000, "ratings": { "focus": 4, "body": 3, "metta": 5 }, "ratedAt": 1745654460000 }],
   "streak": { "current": 5, "longest": 12 }
 }
 ```
