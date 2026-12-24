@@ -12,6 +12,7 @@ import RecentSessionsCard from '../components/RecentSessionsCard';
 import ScoresSection from '../components/ScoresSection';
 import useAppStore from '../store/useAppStore';
 import { formatMins, getReview } from '../utils/insights';
+import { getPatterns } from '../utils/patterns';
 import { todayLocalISO } from '../utils/date';
 
 function StreakChip({ days }) {
@@ -34,6 +35,7 @@ export default function StatsScreen({ navigation }) {
   const streak = useAppStore((s) => s.streak);
   const today = todayLocalISO();
   const review = useMemo(() => getReview(period, sessions, today), [period, sessions, today]);
+  const patterns = useMemo(() => getPatterns(sessions, today), [sessions, today]);
 
   return (
     <SafeAreaView className="flex-1 bg-cream" edges={['bottom']}>
@@ -66,7 +68,7 @@ export default function StatsScreen({ navigation }) {
         </StatsCard>
 
         <StatTiles stats={review.stats} />
-        <InsightsCard insights={review.insights} />
+        <InsightsCard insights={review.insights} patterns={patterns} />
         <RecentSessionsCard
           sessions={sessions}
           onSeeAll={() => navigation.navigate('Sessions')}
