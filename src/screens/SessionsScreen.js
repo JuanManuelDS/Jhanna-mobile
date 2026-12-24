@@ -11,7 +11,7 @@ export default function SessionsScreen({ navigation }) {
   const sections = useMemo(() => groupByMonth(sessions), [sessions]);
 
   return (
-    <SafeAreaView className="flex-1 bg-cream" edges={['bottom']}>
+    <SafeAreaView className="flex-1 bg-cream" edges={['top', 'bottom']}>
       <SectionList
         sections={sections}
         initialNumToRender={20}

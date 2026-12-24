@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, within } from '@testing-library/react-native';
 import StatsScreen from '../src/screens/StatsScreen';
 import SessionsScreen from '../src/screens/SessionsScreen';
 import useAppStore from '../src/store/useAppStore';
@@ -114,6 +114,43 @@ describe('StatsScreen', () => {
     expect(getAllByTestId('previous-bar')[0].props.fill).toBe(TERRACOTTA);
     fireEvent.press(getByLabelText('Year'));
     expect(getAllByTestId('month-bar').map((b) => b.props.fill)).toEqual([TERRACOTTA, TERRACOTTA, BROWN]);
+  });
+
+  it('moves the highlight to the month you tap, and back when tapped again', () => {
+    const { getByLabelText, getByTestId, getAllByTestId, queryByLabelText } = renderStats();
+    fireEvent.press(getByLabelText('Year'));
+    const fills = () => getAllByTestId('month-bar').map((b) => b.props.fill);
+    expect(getByTestId('month-value')).toHaveTextContent('3h');
+
+    fireEvent.press(getByLabelText('October, 1h 30m'));
+    expect(fills()).toEqual([BROWN, TERRACOTTA, TERRACOTTA]);
+    expect(getByTestId('month-value')).toHaveTextContent('1h');
+
+    fireEvent.press(getByLabelText('November, 30 min'));
+    expect(fills()).toEqual([TERRACOTTA, BROWN, TERRACOTTA]);
+    expect(getByTestId('month-value')).toHaveTextContent('30m');
+
+    fireEvent.press(getByLabelText('November, 30 min'));
+    expect(fills()).toEqual([TERRACOTTA, TERRACOTTA, BROWN]);
+    // A month without sessions can't be tapped.
+    expect(queryByLabelText(/^March/)).toBeNull();
+  });
+
+  it('fades the other days and shows both weeks for the day you tap', () => {
+    const { getByLabelText, getByTestId } = renderStats();
+    fireEvent.press(getByLabelText('Week'));
+    // Last week's 50 minutes are only written out once Wednesday is tapped.
+    expect(within(getByTestId('day-2')).queryByText('50')).toBeNull();
+
+    const wednesday = getByLabelText('Wed, 45 min this week, 50 min last week');
+    fireEvent.press(wednesday);
+    expect(getByTestId('day-2').props.opacity).toBe(1);
+    expect(getByTestId('day-0').props.opacity).toBeLessThan(1);
+    expect(within(getByTestId('day-2')).getByText('45')).toBeTruthy();
+    expect(within(getByTestId('day-2')).getByText('50')).toBeTruthy();
+
+    fireEvent.press(wednesday);
+    expect(getByTestId('day-0').props.opacity).toBe(1);
   });
 
   it('shows three recent sessions with their start time and links to all of them', () => {

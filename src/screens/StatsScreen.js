@@ -19,10 +19,10 @@ function StreakChip({ days }) {
     <View
       accessible
       accessibilityLabel={`Current streak: ${text}`}
-      className="flex-row items-center gap-1.5 rounded-[20px] border border-sand/50 bg-sand/20 py-1.5 pl-2 pr-3"
+      className="flex-row items-center gap-1.5 rounded-[22px] border border-sand/50 bg-sand/20 py-2 pl-2.5 pr-3.5"
     >
-      <MaterialCommunityIcons name="fire" size={18} color="#E8936A" />
-      <Text className="font-sans-semibold text-sm text-ink">{text}</Text>
+      <MaterialCommunityIcons name="fire" size={22} color="#E8936A" />
+      <Text className="font-sans-semibold text-[17px] leading-[22px] text-ink">{text}</Text>
     </View>
   );
 }
@@ -35,7 +35,7 @@ export default function StatsScreen({ navigation }) {
   const review = useMemo(() => getReview(period, sessions, today), [period, sessions, today]);
 
   return (
-    <SafeAreaView className="flex-1 bg-cream" edges={['bottom']}>
+    <SafeAreaView className="flex-1 bg-cream" edges={['top', 'bottom']}>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}

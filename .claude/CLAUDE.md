@@ -54,6 +54,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 ### Statistics
 - Today only counts in comparisons once it has a session
 - Charts share one color pair: brown for the current period (or the fullest month), terracotta for the rest
+- Tapping a month moves the highlight to it; tapping a day fades the others and shows both weeks' minutes. Tapping again undoes it
 - Insights are left out when there is too little data
 
 ## Data Model (AsyncStorage)
