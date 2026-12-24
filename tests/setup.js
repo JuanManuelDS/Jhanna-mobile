@@ -99,7 +99,7 @@ jest.mock('@notifee/react-native', () => {
 // expo-file-system in-memory mock
 // Source imports from 'expo-file-system/legacy' (SDK 54 moved these APIs there),
 // so mock that path and alias the bare specifier to it for existing test imports.
-const _fsFiles = {}; // uri -> { size }
+const _fsFiles = {}; // uri -> { size, text? }
 jest.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///doc/',
   getInfoAsync: jest.fn((uri) =>
@@ -110,6 +110,15 @@ jest.mock('expo-file-system/legacy', () => ({
     )
   ),
   makeDirectoryAsync: jest.fn(() => Promise.resolve()),
+  readAsStringAsync: jest.fn((uri) =>
+    _fsFiles[uri]
+      ? Promise.resolve(_fsFiles[uri].text ?? '')
+      : Promise.reject(new Error(`no such file: ${uri}`))
+  ),
+  writeAsStringAsync: jest.fn((uri, text) => {
+    _fsFiles[uri] = { size: text.length, text };
+    return Promise.resolve();
+  }),
   deleteAsync: jest.fn((uri) => {
     delete _fsFiles[uri];
     return Promise.resolve();

@@ -28,7 +28,8 @@
     },
     "plugins": [
       "expo-font",
-      "./plugins/withForegroundService"
+      "./plugins/withForegroundService",
+      "./plugins/withHistoryBackup"
     ],
     "extra": {
       "eas": {

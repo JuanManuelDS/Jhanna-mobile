@@ -1,21 +1,26 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  recordCompletedSession,
+  createSession,
+  saveSessions,
   loadStorageData,
   saveSettings,
   saveSessionDefaults,
   DEFAULT_SETTINGS,
 } from '../src/utils/session';
+import * as FileSystem from 'expo-file-system/legacy';
 import { DEFAULT_START_BELL, DEFAULT_END_BELL } from '../src/utils/bells';
 
 beforeEach(() => {
+  FileSystem.__testHelpers__.clearFiles();
   AsyncStorage.clear();
   jest.clearAllMocks();
 });
 
-describe('recordCompletedSession', () => {
+const recordCompletedSession = ({ durationMinutes }) => saveSessions([createSession(durationMinutes)]);
+
+describe('saving a completed session', () => {
   it('writes a session entry to empty storage', async () => {
-    const result = await recordCompletedSession({ durationMinutes: 10 });
+    await recordCompletedSession({ durationMinutes: 10 });
 
     expect(AsyncStorage.setItem).toHaveBeenCalled();
     const rawSessions = JSON.parse(AsyncStorage.setItem.mock.calls.find(([k]) => k === 'sessions')[1]);

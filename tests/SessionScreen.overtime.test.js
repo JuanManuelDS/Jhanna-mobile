@@ -7,8 +7,10 @@ const mockNavigation = {
 };
 
 const mockCommitCompletedSession = jest.fn(() =>
-  Promise.resolve({ duration: 1, streak: { current: 1, longest: 1 } })
+  Promise.resolve({ saved: true, streak: { current: 1, longest: 1 } })
 );
+
+const mockRetrySaveSessions = jest.fn();
 
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: jest.fn(),
@@ -17,7 +19,10 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('../src/store/useAppStore', () => ({
   __esModule: true,
   default: jest.fn((selector) =>
-    selector({ commitCompletedSession: mockCommitCompletedSession })
+    selector({
+      commitCompletedSession: mockCommitCompletedSession,
+      retrySaveSessions: mockRetrySaveSessions,
+    })
   ),
 }));
 
@@ -75,7 +80,7 @@ beforeEach(() => {
   const { useSessionClock } = require('../src/hooks/useSessionClock');
   useSessionClock.mockImplementation(() => mockElapsedSec);
   mockCommitCompletedSession.mockResolvedValue({
-    duration: 1,
+    saved: true,
     streak: { current: 1, longest: 1 },
   });
 });
