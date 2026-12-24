@@ -11,6 +11,7 @@ module.exports = {
         terracotta: '#E8936A',
         coral: '#D4796A',
         brown: '#A0654A',
+        ink: '#7A4632',
         offwhite: '#FFF8F0',
         card: '#EDD9C0',
       },

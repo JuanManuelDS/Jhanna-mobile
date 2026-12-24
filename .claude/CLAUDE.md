@@ -46,10 +46,12 @@ A personal mobile meditation timer app built for daily use. No authentication, n
 - Two buttons: "Return Home" and "View Statistics"
 
 ### 4. Statistics / History
-- Three stat cards: Current Streak, Longest Streak, Total Sessions
-- Bar chart (Victory Native): daily meditation minutes for last 14 days
-- Scrollable list of past sessions (date + duration)
-- Back arrow to return home
+- Header with back arrow and the current streak
+- Week / Month / Year tabs (Month first). Each shows the total so far, a comparison, a chart, three stat tiles and up to three written insights
+- Charts (react-native-svg) share one color pair: warm brown for the current period (or the fullest month), terracotta for the rest
+- Today only counts in comparisons once it has a session
+- Insights are worked out in `src/utils/insights.js` from the saved sessions and are left out when there is too little data
+- Last three sessions, with "See all" opening the full history grouped by month (`SessionsScreen`)
 
 ## Data Model (AsyncStorage)
 
