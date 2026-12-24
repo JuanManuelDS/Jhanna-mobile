@@ -6,7 +6,7 @@
 
 import { RATING_QUESTIONS, getScore } from './ratings';
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -20,7 +20,7 @@ const MIN_MONTH_DAYS_FOR_WEEKDAY = 14;
 const MIN_PRACTISED_FOR_WEEKDAY = 4;
 const LENGTH_MARGIN_MINS = 2;
 
-const DAY_PARTS = {
+export const DAY_PARTS = {
   morning: { title: 'Mornings are your anchor', when: 'in the morning', icon: 'weather-sunny' },
   afternoon: { title: 'Afternoons are your anchor', when: 'in the afternoon', icon: 'weather-partly-cloudy' },
   evening: { title: 'Evenings are your anchor', when: 'in the evening', icon: 'weather-sunset' },
@@ -51,13 +51,13 @@ export function sessionStartDay(session) {
   return toISO(sessionStart(session));
 }
 
-function plural(n, word) {
+export function plural(n, word) {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
 // --- Dates ---
 
-function parseISO(iso) {
+export function parseISO(iso) {
   return new Date(iso + 'T00:00:00');
 }
 
@@ -67,7 +67,7 @@ function toISO(d) {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-function addDays(iso, days) {
+export function addDays(iso, days) {
   const d = parseISO(iso);
   d.setDate(d.getDate() + days);
   return toISO(d);
@@ -77,14 +77,14 @@ function daysInMonth(year, month) {
   return new Date(year, month + 1, 0).getDate();
 }
 
-function mondayOf(iso) {
+export function mondayOf(iso) {
   return addDays(iso, -((parseISO(iso).getDay() + 6) % 7));
 }
 
 // --- Sums ---
 
 const totalOf = (sessions) => sessions.reduce((sum, s) => sum + s.duration, 0);
-const averageOf = (sessions) =>
+export const averageOf = (sessions) =>
   sessions.length ? Math.round(totalOf(sessions) / sessions.length) : 0;
 const between = (sessions, from, to) => sessions.filter((s) => s.date >= from && s.date <= to);
 const daysPractised = (sessions) => new Set(sessions.map((s) => s.date)).size;
@@ -126,14 +126,14 @@ function baseStats(sessions, countedDays) {
 
 // --- Insights. Each returns null when there is not enough to say. ---
 
-function dayPartOf(session) {
+export function dayPartOf(session) {
   const h = sessionStart(session).getHours();
   if (h < 4) return 'night';
   if (h < 12) return 'morning';
   return h < 17 ? 'afternoon' : 'evening';
 }
 
-function mainDayPart(sessions) {
+export function mainDayPart(sessions) {
   for (const part of Object.keys(DAY_PARTS)) {
     const count = sessions.filter((s) => dayPartOf(s) === part).length;
     if (count > sessions.length / 2) return { part, count };

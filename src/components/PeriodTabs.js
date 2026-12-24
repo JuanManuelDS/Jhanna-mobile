@@ -6,10 +6,10 @@ const PERIODS = [
   { label: 'Year', value: 'year' },
 ];
 
-export default function PeriodTabs({ value, onChange }) {
+export default function PeriodTabs({ options = PERIODS, value, onChange }) {
   return (
     <View className="flex-row rounded-[14px] bg-brown/10 p-1">
-      {PERIODS.map((period) => {
+      {options.map((period) => {
         const active = period.value === value;
         return (
           <Pressable

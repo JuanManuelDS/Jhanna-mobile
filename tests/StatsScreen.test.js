@@ -212,6 +212,35 @@ describe('StatsScreen', () => {
     expect(getAllByTestId('score-day')).toHaveLength(31);
   });
 
+  it('says how many scored sits the patterns still need', () => {
+    const { getByText, queryByTestId } = renderStats();
+    expect(getByText(/^After 10 more scored sits/)).toBeTruthy();
+    expect(queryByTestId('patterns-section')).toBeNull();
+  });
+
+  it('shows the patterns of the chosen score below the calendar', () => {
+    const sessions = Array.from({ length: 23 }, (_, i) => {
+      const morning = i % 2 === 0;
+      return {
+        ...session(`2026-12-${String(i + 1).padStart(2, '0')}`, morning ? 40 : 20, morning ? 7 : 20),
+        ratings: { focus: morning ? 5 : 2, body: 3, metta: 4 },
+        ratedAt: 1,
+      };
+    });
+    setStore({ sessions });
+    const { getByText, getByLabelText, getByTestId, queryByText } = renderStats();
+    expect(getByText('From all your 23 scored sits')).toBeTruthy();
+    expect(getByText('Focus comes easier in the morning')).toBeTruthy();
+    expect(getByLabelText('Morning, 5.0, 12 sits')).toBeTruthy();
+    expect(getByTestId('trend-chart').props.accessibilityLabel).toMatch(/Dec 21/);
+    expect(getByTestId('patterns-to-come')).toHaveTextContent(/Regularity, Day of the week, Body and focus\./);
+
+    fireEvent.press(getByLabelText('Body'));
+    expect(queryByText('Focus comes easier in the morning')).toBeNull();
+    expect(getByText('Time of day makes no clear difference to your body score')).toBeTruthy();
+    expect(getByLabelText('Body, average 3.0, 23 sessions').props.accessibilityState.selected).toBe(true);
+  });
+
   it('pressing back arrow calls navigation.goBack', () => {
     const { getByLabelText } = renderStats();
     fireEvent.press(getByLabelText('Back'));

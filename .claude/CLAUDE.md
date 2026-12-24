@@ -62,6 +62,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - Charts share one color pair: brown for the current period (or the fullest month), terracotta for the rest
 - Insights are left out when there is too little data
 - "How it felt", at the end, opens on the current month's ratings, whichever period is chosen. Its arrows go back to the month of the first rating. Its calendar is the exception to the color pair: one hue from light (1) to dark (5)
+- "Patterns", below that calendar, uses every rated session and waits for 10 of them (`src/utils/patterns.js`). A difference is only called a pattern when it is big enough for the number of sessions behind it. Otherwise the card says there is no clear difference, and cards that can't compare anything yet are listed under "Still to come"
 
 ## Data Model (AsyncStorage)
 

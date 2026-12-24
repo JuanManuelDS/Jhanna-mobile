@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import PatternsSection from './PatternsSection';
 import StatsCard from './StatsCard';
 import { getMonthScores, monthsOfScores } from '../utils/insights';
 import { RATING_VALUES } from '../utils/ratings';
@@ -192,6 +193,12 @@ export default function ScoresSection({ sessions, today }) {
         monthsBack={monthsBack}
         oldest={oldest}
         onMove={setMonthsBack}
+      />
+      <PatternsSection
+        sessions={sessions}
+        today={today}
+        scoreId={selectedId}
+        onScoreChange={setSelectedId}
       />
     </View>
   );
