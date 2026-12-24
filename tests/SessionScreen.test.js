@@ -187,7 +187,7 @@ describe('SessionScreen', () => {
 
   it('warns when the session could not be saved, and Try again saves it', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    mockCommitCompletedSession.mockResolvedValue({ saved: false, streak: { current: 1, longest: 1 } });
+    mockCommitCompletedSession.mockResolvedValue({ saved: false, timestamp: 123, streak: { current: 1, longest: 1 } });
     mockRetrySaveSessions.mockResolvedValue({ saved: true, streak: { current: 4, longest: 4 } });
     mockElapsedSec = 5;
     const { getByLabelText } = render(
