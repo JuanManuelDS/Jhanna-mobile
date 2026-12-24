@@ -318,7 +318,7 @@ test('ten years of daily sessions stay complete and tiny next to the 25 MB backu
     date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
     duration: 60,
     timestamp: 1767225600000 + i * 86400000,
-    ratings: { focus: 4, body: 3, metta: 5 },
+    ratings: { focus: 10, body: 10, metta: 10, outOf: 10 },
     ratedAt: 1767225660000 + i * 86400000,
   }));
   disk.store.sessions = JSON.stringify(many);
@@ -330,7 +330,7 @@ test('ten years of daily sessions stay complete and tiny next to the 25 MB backu
 
 describe('ratings', () => {
   const ratingsOf = (store) => store.getState().sessions.map((s) => s.ratings);
-  const RATED = { focus: 4, body: 3, metta: 5 };
+  const RATED = { focus: 8, body: 6, metta: 10, outOf: 10 };
   const LAST = OLD[2].timestamp;
 
   beforeEach(seedOldVersion);
@@ -345,6 +345,20 @@ describe('ratings', () => {
     expect(JSON.parse(disk.files[FILE]).sessions).toEqual(inMemory);
     expect(inMemory.slice(0, 3)).toEqual(OLD);
     for (let i = 0; i < 3; i++) expect((await openApp()).getState().sessions).toEqual(inMemory);
+  });
+
+  test('from the 1 to 5 version are never rewritten, and rating again replaces them whole', async () => {
+    const old = [...OLD.slice(0, 1), ...OLD.slice(1).map((s) => ({ ...s, ratings: { focus: 4, body: 2 }, ratedAt: 1 }))];
+    disk.store.sessions = JSON.stringify(old);
+    let store = await openApp();
+    await store.getState().commitCompletedSession({ durationMinutes: 20 });
+    store = await openApp();
+    expect(store.getState().sessions.slice(0, 3)).toEqual(old);
+    await store.getState().rateSession(LAST, { focus: 7 });
+    store = await openApp();
+    expect(minutes(store)).toEqual([11, 12, 13, 20]);
+    expect(ratingsOf(store).slice(0, 3)).toEqual([undefined, { focus: 4, body: 2 }, { focus: 7, outOf: 10 }]);
+    expect(JSON.parse(disk.store.sessions)).toEqual(JSON.parse(disk.files[FILE]).sessions);
   });
 
   test('tapped quickly one after another are all kept', async () => {
@@ -369,7 +383,7 @@ describe('ratings', () => {
       faults = {};
       const reopened = await openApp();
       expect(minutes(reopened)).toEqual([11, 12, 13]);
-      expect(ratingsOf(reopened)[2]).toEqual({ focus: 1 });
+      expect(ratingsOf(reopened)[2]).toEqual({ focus: 1, outOf: 10 });
       expect(JSON.parse(disk.store.sessions)).toEqual(JSON.parse(disk.files[FILE]).sessions);
     }
   );

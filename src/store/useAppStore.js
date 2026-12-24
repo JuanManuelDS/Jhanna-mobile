@@ -10,6 +10,7 @@ import {
   DEFAULT_SESSION_DEFAULTS,
 } from '../utils/session';
 import { mergeSessions } from '../utils/history';
+import { RATING_MAX } from '../utils/ratings';
 import { checkAllPresent, downloadMissing } from '../utils/audioDownloader';
 
 const useAppStore = create((set, get) => ({
@@ -88,12 +89,17 @@ const useAppStore = create((set, get) => ({
     return { ...result, timestamp: session.timestamp };
   },
 
-  // `ratings` replaces the session's earlier ones, e.g. { focus: 4, metta: 2 }.
+  // `ratings` replaces the session's earlier ones, e.g. { focus: 8, metta: 4 }.
+  // The scale is saved with them, so they stay readable if it ever changes.
   rateSession: async (timestamp, ratings) => {
     set({
       sessions: get().sessions.map((s) =>
         s.timestamp === timestamp
-          ? { ...s, ratings, ratedAt: Math.max(Date.now(), (s.ratedAt ?? 0) + 1) }
+          ? {
+              ...s,
+              ratings: { ...ratings, outOf: RATING_MAX },
+              ratedAt: Math.max(Date.now(), (s.ratedAt ?? 0) + 1),
+            }
           : s
       ),
     });

@@ -312,7 +312,11 @@ describe('axisTicks', () => {
 });
 
 describe('getMonthScores', () => {
-  const rated = (date, ratings, hour) => ({ ...session(date, 30, hour), ratings, ratedAt: 1 });
+  const rated = (date, ratings, hour) => ({
+    ...session(date, 30, hour),
+    ratings: { ...ratings, outOf: 10 },
+    ratedAt: 1,
+  });
   const byId = ({ questions }, id) => questions.find((q) => q.id === id);
 
   it('averages each question over the sessions that answered it', () => {
@@ -324,6 +328,15 @@ describe('getMonthScores', () => {
     expect(byId(scores, 'focus')).toMatchObject({ average: '3.5', detail: '2 sessions' });
     expect(byId(scores, 'body')).toMatchObject({ average: '3.0', detail: '1 session' });
     expect(byId(scores, 'metta')).toMatchObject({ average: '–', detail: 'No scores yet' });
+  });
+
+  it('doubles the scores given on the first 1 to 5 scale, and leaves the rest alone', () => {
+    const firstScale = { ...session('2026-12-01', 30), ratings: { focus: 4, body: 5 }, ratedAt: 1 };
+    const scores = getMonthScores([firstScale, rated('2026-12-02', { focus: 5 })], TODAY);
+    expect(scores.days[0].scores).toEqual({ focus: 8, body: 10, metta: null });
+    expect(scores.days[1].scores.focus).toBe(5);
+    expect(byId(scores, 'focus').average).toBe('6.5');
+    expect(byId(scores, 'body').average).toBe('10.0');
   });
 
   it('compares with the month before, also across a new year', () => {
