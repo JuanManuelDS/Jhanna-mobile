@@ -2,16 +2,16 @@
 // sessions were, and says them in one sentence each. Works offline, only reads
 // sessions, and uses every rated one, whichever period the screen shows.
 
+import { getStrings } from '../i18n';
 import {
-  DAY_PARTS,
-  WEEKDAYS,
+  DAY_PART_ICONS,
   addDays,
   averageOf,
   dayPartOf,
   mondayOf,
   parseISO,
 } from './insights';
-import { RATING_QUESTIONS, getScore } from './ratings';
+import { RATING_IDS as IDS, getScore } from './ratings';
 
 export const MIN_SCORED = 5;
 const MIN_GROUP = 3;
@@ -20,8 +20,6 @@ const MIN_WEEKDAYS = 5;
 const HIGH = 4;
 
 const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
-const IDS = RATING_QUESTIONS.map(({ id }) => id);
-const NAMES = Object.fromEntries(RATING_QUESTIONS.map(({ id, name }) => [id, name]));
 
 // --- What counts as a pattern ---
 
@@ -102,17 +100,6 @@ export function compareGroups(groups, { scale = SCORES, minGroups = 2, looks = 1
 
 // --- Statistics that look at focus, body and metta side by side ---
 
-const HIGHER = {
-  focus: (when) => `You’re more focused ${when}`,
-  body: (when) => `You feel your body more ${when}`,
-  metta: (when) => `Metta is easier ${when}`,
-};
-const LOWER = {
-  focus: (when) => `You’re less focused ${when}`,
-  body: (when) => `You feel your body less ${when}`,
-  metta: (when) => `Metta is harder ${when}`,
-};
-
 // `groupsOf(rated)` splits the sessions into { when, at, rest, test }: `when`
 // ends the title, and `at` and `rest` follow the averages of the group and of
 // all the others. Without `rest`, or with only one other group, that one's `at`
@@ -138,46 +125,49 @@ function compareScores(rated, groupsOf, options) {
 
 // "Focus 4.1 in the morning, 2.8 in the evening. Metta 4.3 and 3.5."
 function describe(clear) {
+  const { format, ratings, patterns: t } = getStrings();
   const [first] = clear;
   return clear
     .map(({ id, average, restAverage, at, restAt, higher }) => {
-      const [one, other] = [average, restAverage].map((v) => v.toFixed(1));
+      const [one, other] = [average, restAverage].map(format.score);
       const asFirst = at === first.at && restAt === first.restAt && higher === first.higher;
       return id !== first.id && asFirst
-        ? `${NAMES[id]} ${one} and ${other}.`
-        : `${NAMES[id]} ${one} ${at}, ${other} ${restAt}.`;
+        ? t.averagesAgain(ratings[id].name, one, other)
+        : t.averages(ratings[id].name, one, at, other, restAt);
     })
     .join(' ');
 }
 
-// `texts` has the line for each verdict without a pattern: `same`, `unsure`, and
-// `needs` when there was nothing to compare.
-const withoutPattern = (name, verdict, texts) => ({ name, detail: texts[verdict ?? 'needs'] });
+// `texts` has the statistic's name and the line for each verdict without a pattern:
+// `same`, `unsure`, and `needs` when there was nothing to compare.
+const withoutPattern = (texts, verdict) => ({
+  name: texts.name,
+  detail: texts[verdict ?? 'needs'],
+});
 
-function sideBySide(name, { verdict, clear }, texts) {
-  if (!clear.length) return withoutPattern(name, verdict, texts);
+function sideBySide(texts, { verdict, clear }, icon) {
+  if (!clear.length) return withoutPattern(texts, verdict);
   const { id, group, higher } = clear[0];
+  const { patterns } = getStrings();
   return {
-    name,
-    icon: group.icon ?? texts.icon,
-    title: (higher ? HIGHER : LOWER)[id](group.when),
+    name: texts.name,
+    icon: group.icon ?? icon,
+    title: (higher ? patterns.higher : patterns.lower)[id](group.when),
     detail: describe(clear),
   };
 }
 
 function timeOfDay(rated) {
-  const parts = Object.entries(DAY_PARTS).map(([part, { when, icon }]) => ({
-    when,
-    at: when,
-    rest: 'at other times',
+  const { dayParts, patterns } = getStrings();
+  const t = patterns.timeOfDay;
+  const parts = Object.entries(DAY_PART_ICONS).map(([part, icon]) => ({
+    when: dayParts[part].when,
+    at: dayParts[part].when,
+    rest: t.rest,
     icon,
     test: (s) => dayPartOf(s) === part,
   }));
-  return sideBySide('Time of day', compareScores(rated, () => parts), {
-    same: 'Your scores are about the same at every time of day.',
-    unsure: 'Can’t tell yet whether the time of day matters.',
-    needs: 'Needs a few scored sits at two different times of day.',
-  });
+  return sideBySide(t, compareScores(rated, () => parts));
 }
 
 // Splits lengths at round 5-minute marks, into three groups if each can have
@@ -205,6 +195,7 @@ export function lengthMarks(durations) {
 }
 
 function sessionLength(rated) {
+  const t = getStrings().patterns.length;
   const groupsOf = (own) => {
     const marks = lengthMarks(own.map((s) => s.duration));
     if (!marks.length) return [];
@@ -212,37 +203,33 @@ function sessionLength(rated) {
     const high = marks[marks.length - 1];
     return [
       {
-        when: 'in shorter sits',
-        at: `under ${low} min`,
-        rest: `from ${low} min on`,
+        when: t.short.when,
+        at: t.short.at(low),
+        rest: t.short.rest(low),
         test: (s) => s.duration < low,
       },
       {
-        when: `in sits of ${low} to ${high - 1} min`,
-        at: `from ${low} to ${high - 1} min`,
-        rest: 'in other sits',
+        when: t.middle.when(low, high - 1),
+        at: t.middle.at(low, high - 1),
+        rest: t.middle.rest,
         test: (s) => s.duration >= low && s.duration < high,
       },
       {
-        when: 'in longer sits',
-        at: `from ${high} min on`,
-        rest: `under ${high} min`,
+        when: t.long.when,
+        at: t.long.at(high),
+        rest: t.long.rest(high),
         test: (s) => s.duration >= high,
       },
     ];
   };
-  return sideBySide('Session length', compareScores(rated, groupsOf), {
-    icon: 'clock-outline',
-    same: 'Your scores are about the same in shorter and longer sits.',
-    unsure: 'Can’t tell yet whether the length matters.',
-    needs: 'Needs a few more scored sits of different lengths.',
-  });
+  return sideBySide(t, compareScores(rated, groupsOf), 'clock-outline');
 }
 
 // Any session the day before counts, rated or not. Only the first sit of a day is
 // compared, because a second one doesn't come right after a day off. The first
 // day of practice has no day before it, so it is in neither group.
 function regularity(rated, sessions) {
+  const t = getStrings().patterns.regularity;
   const practised = new Set(sessions.map((s) => s.date));
   const firstDate = [...practised].sort()[0];
   const firstSits = new Map();
@@ -253,52 +240,42 @@ function regularity(rated, sessions) {
   const openers = rated.filter((s) => firstSits.get(s.date) === s && s.date !== firstDate);
   const satBefore = (s) => practised.has(addDays(s.date, -1));
   const groups = [
-    { when: 'when you sat the day before', at: 'after sitting the day before', test: satBefore },
-    { when: 'after a day off', at: 'after a day off', test: (s) => !satBefore(s) },
+    { ...t.satBefore, test: satBefore },
+    { ...t.dayOff, test: (s) => !satBefore(s) },
   ];
-  return sideBySide('Regularity', compareScores(openers, () => groups), {
-    icon: 'calendar-check-outline',
-    same: 'Your scores are about the same whether or not you sat the day before.',
-    unsure: 'Can’t tell yet whether a day off matters.',
-    needs: 'Needs a few scored sits after a day off, and a few without one.',
-  });
+  return sideBySide(t, compareScores(openers, () => groups), 'calendar-check-outline');
 }
 
 function dayOfWeek(rated) {
-  const groups = WEEKDAYS.map((name, day) => ({
-    when: `on ${name}s`,
-    at: `on ${name}s`,
-    rest: 'on other days',
+  const t = getStrings().patterns.dayOfWeek;
+  const groups = Array.from({ length: 7 }, (_, day) => ({
+    when: t.on(day),
+    at: t.on(day),
+    rest: t.rest,
     test: (s) => parseISO(s.date).getDay() === day,
   }));
-  return sideBySide('Day of the week', compareScores(rated, () => groups, { minGroups: MIN_WEEKDAYS }), {
-    icon: 'calendar-week',
-    same: 'Your scores are about the same on every day.',
-    unsure: 'Can’t tell yet whether the day matters.',
-    needs: 'Needs a few weeks of scored sits.',
-  });
+  const results = compareScores(rated, () => groups, { minGroups: MIN_WEEKDAYS });
+  return sideBySide(t, results, 'calendar-week');
 }
-
-const RISING = { focus: 'Your focus is rising', body: 'You feel your body more lately', metta: 'Metta is getting easier' };
-const FALLING = { focus: 'Your focus is lower lately', body: 'You feel your body less lately', metta: 'Metta is harder lately' };
 
 // Compares the later half of the last weeks with the earlier one,
 // starting from the first rated week.
 function compareWeeks(rated, monday, { weeks: maxWeeks, scale }) {
+  const t = getStrings().patterns.trend;
   const weekOf = (s) => Math.round((parseISO(monday) - parseISO(mondayOf(s.date))) / (7 * 86400000));
   const inWindow = rated.filter((s) => weekOf(s) < maxWeeks);
   const weeks = Math.max(...inWindow.map(weekOf), 0) + 1;
   const recentWeeks = Math.floor(weeks / 2);
-  const at = recentWeeks === 1 ? 'this week' : `in the last ${recentWeeks} weeks`;
+  const at = recentWeeks === 1 ? t.thisWeek : t.lastWeeks(recentWeeks);
   const groups = [
     { recent: true, at, test: (s) => weekOf(s) < recentWeeks },
-    { recent: false, at: 'before', test: (s) => weekOf(s) >= recentWeeks },
+    { recent: false, at: t.before, test: (s) => weekOf(s) >= recentWeeks },
   ];
   return compareScores(inWindow, () => groups, { scale, looks: TREND_LOOKS.length });
 }
 
 function trend(rated, todayISO) {
-  const name = 'Trend';
+  const t = getStrings().patterns.trend;
   const looks = TREND_LOOKS.map((look) => compareWeeks(rated, mondayOf(todayISO), look));
   // A recent change says more about now than a slow one.
   const found = looks.flatMap((look) => look.clear);
@@ -306,17 +283,13 @@ function trend(rated, todayISO) {
   if (!clear.length) {
     const verdicts = looks.map((look) => look.verdict).filter(Boolean);
     const verdict = !verdicts.length ? null : verdicts.every((v) => v === 'same') ? 'same' : 'unsure';
-    return withoutPattern(name, verdict, {
-      same: 'Your scores have been steady over the last weeks.',
-      unsure: 'Can’t tell yet whether your scores are changing.',
-      needs: 'Needs a few scored sits in two different weeks.',
-    });
+    return withoutPattern(t, verdict);
   }
   const { id, group } = clear[0];
   return {
-    name,
+    name: t.name,
     icon: group.recent ? 'trending-up' : 'trending-down',
-    title: (group.recent ? RISING : FALLING)[id],
+    title: (group.recent ? t.rising : t.falling)[id],
     detail: describe(clear),
   };
 }
@@ -324,43 +297,38 @@ function trend(rated, todayISO) {
 // --- Statistics between scores ---
 
 // Does a high `by` go with a higher `of`?
-function link(name, rated, by, of, texts) {
+function link(texts, rated, by, of, icon) {
   const both = rated.filter((s) => getScore(s, by) && getScore(s, of));
   const values = (test) => both.filter((s) => test(getScore(s, by))).map((s) => getScore(s, of));
   const result = compareGroups([
     { high: true, values: values((v) => v >= HIGH) },
     { high: false, values: values((v) => v < HIGH) },
   ]);
-  if (result?.verdict !== 'clear') {
-    return withoutPattern(name, result?.verdict, {
-      ...texts,
-      unsure: `Can’t tell yet whether ${by} and ${of} go together.`,
-      needs: `Needs a few scored sits with a high ${by} and a few with a low one.`,
-    });
-  }
+  if (result?.verdict !== 'clear') return withoutPattern(texts, result?.verdict);
   const together = result.group.high;
-  const averages = [result.average, result.restAverage].map((v) => v.toFixed(1));
+  const averages = [result.average, result.restAverage].map(getStrings().format.score);
   const [whenHigh, whenLow] = together ? averages : averages.reverse();
   return {
-    name,
-    icon: texts.icon,
+    name: texts.name,
+    icon,
     title: together ? texts.together : texts.opposite,
-    detail: `${NAMES[of]} ${whenHigh} when ${by} is 4 or 5, ${whenLow} when it is lower.`,
+    detail: texts.detail(whenHigh, whenLow),
   };
 }
 
 // The sessions that scored 4 or 5 on everything, and what sets them apart from
 // the rest: a time of day, or their length.
 function bestSits(rated) {
-  const name = 'Your best sits';
+  const { dayParts, patterns } = getStrings();
+  const t = patterns.best;
+  const { name } = t;
   const complete = rated.filter((s) => IDS.every((id) => getScore(s, id)));
-  if (complete.length < MIN_SCORED) return { name, detail: 'Needs a few more sits with all three scores.' };
+  if (complete.length < MIN_SCORED) return { name, detail: t.needs };
   const isBest = (s) => IDS.every((id) => getScore(s, id) >= HIGH);
   const best = complete.filter(isBest);
   const rest = complete.filter((s) => !isBest(s));
-  if (!best.length) return { name, detail: 'No sit has scored 4 or 5 on everything yet.' };
+  if (!best.length) return { name, detail: t.none };
 
-  const scored = `${best.length} of ${complete.length} sits scored 4 or 5 on everything`;
   const differ = (value, scale) => {
     const groups = [
       { best: true, values: best.map(value) },
@@ -369,15 +337,15 @@ function bestSits(rated) {
     const result = compareGroups(groups, { scale });
     return result?.verdict === 'clear' ? result.group : null;
   };
-  for (const [part, { when }] of Object.entries(DAY_PARTS)) {
+  for (const part of Object.keys(DAY_PART_ICONS)) {
     const inPart = best.filter((s) => dayPartOf(s) === part).length;
     if (inPart > best.length / 2 && differ((s) => Number(dayPartOf(s) === part), SHARES)?.best) {
-      const count = inPart === best.length ? 'all of them' : `${inPart} of those ${best.length}`;
+      const { when } = dayParts[part];
       return {
         name,
         icon: 'star-outline',
-        title: `Your best sits are mostly ${when}`,
-        detail: `${scored}, ${count} ${when}.`,
+        title: t.mostly(when),
+        detail: t.mostlyDetail(best.length, complete.length, inPart, when),
       };
     }
   }
@@ -386,37 +354,30 @@ function bestSits(rated) {
     return {
       name,
       icon: 'star-outline',
-      title: `Your best sits are the ${longer.best ? 'longer' : 'shorter'} ones`,
-      detail: `${scored}. They last ${averageOf(best)} min on average, the others ${averageOf(rest)}.`,
+      title: longer.best ? t.longer : t.shorter,
+      detail: t.lengthDetail(best.length, complete.length, averageOf(best), averageOf(rest)),
     };
   }
-  return { name, detail: `${scored}. Nothing clear sets them apart yet.` };
+  return { name, detail: t.nothing(best.length, complete.length) };
 }
 
 // How much each score moves from one rated session to the next.
 function steadiness(rated) {
-  const name = 'Steadiness';
+  const { format, patterns } = getStrings();
+  const t = patterns.steadiness;
   const result = compareGroups(
     IDS.map((id) => {
       const scores = rated.map((s) => getScore(s, id)).filter(Boolean);
       return { id, values: scores.slice(1).map((v, i) => Math.abs(v - scores[i])) };
     })
   );
-  if (result?.verdict !== 'clear') {
-    return withoutPattern(name, result?.verdict, {
-      same: 'Your scores change about as much as each other from sit to sit.',
-      unsure: 'Can’t tell yet whether one score changes more than the others.',
-      needs: 'Needs a few more scored sits.',
-    });
-  }
+  if (result?.verdict !== 'clear') return withoutPattern(t, result?.verdict);
   const { group, average, restAverage, higher } = result;
   return {
-    name,
+    name: t.name,
     icon: 'pulse',
-    title: higher
-      ? `${NAMES[group.id]} changes most from sit to sit`
-      : `${NAMES[group.id]} is your steadiest score`,
-    detail: `It moves ${average.toFixed(1)} points on average from one sit to the next, the others ${restAverage.toFixed(1)}.`,
+    title: (higher ? t.changesMost : t.steadiest)[group.id],
+    detail: t.detail(format.score(average), format.score(restAverage)),
   };
 }
 
@@ -432,25 +393,16 @@ export function getPatterns(sessions, todayISO) {
   const missing = Math.max(MIN_SCORED - rated.length, 0);
   if (missing) return { missing, clear: [], unclear: [] };
 
+  const t = getStrings().patterns;
   const all = [
     timeOfDay(rated),
     sessionLength(rated),
-    link('Focus and metta', rated, 'focus', 'metta', {
-      icon: 'heart-outline',
-      together: 'Metta is easier when you’re focused',
-      opposite: 'Metta is easier when focus is hard',
-      same: 'Your metta is about the same whether or not you were focused.',
-    }),
+    link(t.focusAndMetta, rated, 'focus', 'metta', 'heart-outline'),
     bestSits(rated),
     trend(rated, todayISO),
     regularity(rated, sessions),
     dayOfWeek(rated),
-    link('Body and focus', rated, 'body', 'focus', {
-      icon: 'meditation',
-      together: 'You’re more focused when you feel your body',
-      opposite: 'You’re more focused when you feel your body less',
-      same: 'Your focus is about the same whether you feel your body a lot or a little.',
-    }),
+    link(t.bodyAndFocus, rated, 'body', 'focus', 'meditation'),
     steadiness(rated),
   ];
   return { missing, clear: all.filter((p) => p.title), unclear: all.filter((p) => !p.title) };

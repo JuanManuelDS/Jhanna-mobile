@@ -2,7 +2,7 @@ import { Alert, ScrollView, TextInput } from 'react-native';
 import { render, fireEvent, act, within } from '@testing-library/react-native';
 import HomeScreen from '../src/screens/HomeScreen';
 import { SavedTimerTile } from '../src/components/TimerTile';
-import { getGreeting } from '../src/utils/greeting';
+import { getStrings } from '../src/i18n';
 
 jest.mock('../src/utils/predefinedMeditations', () => {
   const actual = jest.requireActual('../src/utils/predefinedMeditations');
@@ -351,6 +351,8 @@ describe('HomeScreen', () => {
   });
 
   describe('greeting', () => {
+    const getGreeting = getStrings().home.greeting;
+
     it('returns morning before noon', () => {
       expect(getGreeting(8)).toBe('Good morning,');
       expect(getGreeting(0)).toBe('Good morning,');

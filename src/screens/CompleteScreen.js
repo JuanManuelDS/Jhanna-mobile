@@ -13,7 +13,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import RatingRow from '../components/RatingRow';
 import useAppStore from '../store/useAppStore';
-import { RATING_QUESTIONS } from '../utils/ratings';
+import { RATING_IDS } from '../utils/ratings';
+import { useStrings } from '../i18n';
 
 function LotusIcon({ size = 68, color = '#E8936A' }) {
   return (
@@ -155,6 +156,7 @@ function SecondaryButton({ label, onPress }) {
 }
 
 function Ratings({ sessionTimestamp }) {
+  const t = useStrings();
   const rateSession = useAppStore((s) => s.rateSession);
   const [ratings, setRatings] = useState({});
   const [saveFailed, setSaveFailed] = useState(false);
@@ -175,10 +177,10 @@ function Ratings({ sessionTimestamp }) {
 
   return (
     <View className="w-full" style={{ marginTop: 32, gap: 14 }}>
-      {RATING_QUESTIONS.map(({ id, ...question }) => (
+      {RATING_IDS.map((id) => (
         <RatingRow
           key={id}
-          {...question}
+          {...t.ratings[id]}
           value={ratings[id]}
           onChange={(value) => rate(id, value)}
         />
@@ -186,7 +188,7 @@ function Ratings({ sessionTimestamp }) {
       {saveFailed && (
         <Pressable onPress={() => save(ratings)} accessibilityRole="button" className="py-2">
           <Text className="text-center font-sans text-[13px] text-ink">
-            Your phone couldn't save these ratings. Free up some storage, then tap here to try again.
+            {t.complete.ratingsNotSaved}
           </Text>
         </Pressable>
       )}
@@ -195,11 +197,12 @@ function Ratings({ sessionTimestamp }) {
 }
 
 export default function CompleteScreen({ route, navigation }) {
+  const t = useStrings();
   // `addedFor` is only there for a session added by hand: when it took place.
   const { duration = 0, streakCount = 1, sessionTimestamp, addedFor } = route?.params ?? {};
 
   const formattedDuration = `${duration} min`;
-  const formattedStreak = `${streakCount} ${streakCount === 1 ? 'day' : 'days'}`;
+  const formattedStreak = t.format.days(streakCount);
 
   const handleReturnHome = useCallback(() => {
     navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
@@ -234,27 +237,27 @@ export default function CompleteScreen({ route, navigation }) {
           className="text-center font-serif text-[32px] leading-[38px] text-[#6B4A35]"
           style={{ marginTop: 30 }}
         >
-          {addedFor ? 'Meditation added' : 'Session Complete'}
+          {addedFor ? t.complete.addedTitle : t.complete.title}
         </Text>
         <Text
           className="text-center font-sans text-[15px] leading-[22px] text-brown opacity-85"
           style={{ marginTop: 10 }}
         >
-          {addedFor ?? 'Well done. Take this calm with you.'}
+          {addedFor ?? t.complete.text}
         </Text>
 
         <View className="w-full flex-row items-center" style={{ marginTop: 44 }}>
-          <Stat label="Duration" value={formattedDuration} valueTestID="duration-value" />
+          <Stat label={t.complete.duration} value={formattedDuration} valueTestID="duration-value" />
           <View style={styles.statDivider} />
-          <Stat label="Streak" value={formattedStreak} valueTestID="streak-value" />
+          <Stat label={t.complete.streak} value={formattedStreak} valueTestID="streak-value" />
         </View>
 
         {sessionTimestamp != null && <Ratings sessionTimestamp={sessionTimestamp} />}
       </ScrollView>
 
       <View className="px-6 pb-5 pt-3" style={{ gap: 12 }}>
-        <PrimaryButton label="Done" onPress={handleReturnHome} />
-        <SecondaryButton label="View Statistics" onPress={handleViewStats} />
+        <PrimaryButton label={t.common.done} onPress={handleReturnHome} />
+        <SecondaryButton label={t.complete.viewStatistics} onPress={handleViewStats} />
       </View>
     </SafeAreaView>
   );

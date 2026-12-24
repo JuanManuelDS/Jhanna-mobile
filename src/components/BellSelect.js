@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { View, Text, Pressable, Modal, FlatList } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BELL_NAMES, BELL_DISPLAY_NAMES } from '../utils/bells';
+import { BELL_NAMES } from '../utils/bells';
 import { playBellPreview, stopBellPreview } from '../hooks/useBells';
+import { useStrings } from '../i18n';
 
 export default function BellSelect({ label, value, onChange, options = BELL_NAMES }) {
+  const t = useStrings();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(value);
 
@@ -42,10 +44,10 @@ export default function BellSelect({ label, value, onChange, options = BELL_NAME
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${BELL_DISPLAY_NAMES[value] ?? value}`}
+        accessibilityLabel={`${label}: ${t.bells[value] ?? value}`}
         className="mt-1 flex-row items-center justify-between"
       >
-        <Text className="font-sans-medium text-xs text-brown">{BELL_DISPLAY_NAMES[value] ?? value}</Text>
+        <Text className="font-sans-medium text-xs text-brown">{t.bells[value] ?? value}</Text>
         <Ionicons name="chevron-down" size={12} color="#C8A96E" />
       </Pressable>
 
@@ -74,7 +76,7 @@ export default function BellSelect({ label, value, onChange, options = BELL_NAME
                     onPress={() => handleRowPress(item)}
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
-                    accessibilityLabel={BELL_DISPLAY_NAMES[item] ?? item}
+                    accessibilityLabel={t.bells[item] ?? item}
                     className="flex-row items-center gap-3 rounded-xl px-3 py-3"
                     style={selected ? { backgroundColor: 'rgba(232,147,106,0.12)' } : null}
                   >
@@ -89,7 +91,7 @@ export default function BellSelect({ label, value, onChange, options = BELL_NAME
                         />
                       ) : null}
                     </View>
-                    <Text className="font-sans-medium text-sm text-brown">{BELL_DISPLAY_NAMES[item] ?? item}</Text>
+                    <Text className="font-sans-medium text-sm text-brown">{t.bells[item] ?? item}</Text>
                   </Pressable>
                 );
               }}
@@ -98,19 +100,19 @@ export default function BellSelect({ label, value, onChange, options = BELL_NAME
               <Pressable
                 onPress={handleCancel}
                 accessibilityRole="button"
-                accessibilityLabel="Cancel"
+                accessibilityLabel={t.common.cancel}
                 className="rounded-xl px-4 py-2.5"
               >
-                <Text className="font-sans-medium text-sm text-sand">Cancel</Text>
+                <Text className="font-sans-medium text-sm text-sand">{t.common.cancel}</Text>
               </Pressable>
               <Pressable
                 onPress={handleSave}
                 accessibilityRole="button"
-                accessibilityLabel="Save"
+                accessibilityLabel={t.common.save}
                 className="rounded-xl px-4 py-2.5"
                 style={{ backgroundColor: '#E8936A' }}
               >
-                <Text className="font-sans-medium text-sm text-offwhite">Save</Text>
+                <Text className="font-sans-medium text-sm text-offwhite">{t.common.save}</Text>
               </Pressable>
             </View>
           </Pressable>

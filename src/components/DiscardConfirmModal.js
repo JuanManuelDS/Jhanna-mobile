@@ -8,8 +8,10 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { useEffect } from 'react';
+import { useStrings } from '../i18n';
 
 export default function DiscardConfirmModal({ visible, onConfirm, onCancel }) {
+  const t = useStrings();
   const backdropOpacity = useSharedValue(0);
   const cardOpacity = useSharedValue(0);
   const cardScale = useSharedValue(0.92);
@@ -73,11 +75,11 @@ export default function DiscardConfirmModal({ visible, onConfirm, onCancel }) {
               </View>
 
               <Text className="text-brown font-sans-semibold" style={styles.title}>
-                Discard session?
+                {t.session.discardTitle}
               </Text>
 
               <Text className="text-brown font-sans text-center mt-1.5 mb-3" style={styles.body}>
-                This session won't be saved. This can't be undone.
+                {t.session.discardText}
               </Text>
 
               <View className="w-full gap-2.5">
@@ -85,11 +87,11 @@ export default function DiscardConfirmModal({ visible, onConfirm, onCancel }) {
                   onPress={onConfirm}
                   style={({ pressed }) => [styles.confirmShadow, pressed && styles.pressed]}
                   accessibilityRole="button"
-                  accessibilityLabel="Discard"
+                  accessibilityLabel={t.session.discardConfirm}
                 >
                   <View className="bg-coral rounded-[14px] py-[13px] items-center w-full">
                     <Text className="text-cream font-sans-medium" style={styles.btnText}>
-                      Discard
+                      {t.session.discardConfirm}
                     </Text>
                   </View>
                 </Pressable>
@@ -98,14 +100,14 @@ export default function DiscardConfirmModal({ visible, onConfirm, onCancel }) {
                   onPress={onCancel}
                   style={({ pressed }) => [pressed && styles.pressed]}
                   accessibilityRole="button"
-                  accessibilityLabel="Keep it"
+                  accessibilityLabel={t.session.discardCancel}
                 >
                   <View
                     className="rounded-[14px] py-[13px] items-center w-full"
                     style={styles.cancelBorder}
                   >
                     <Text className="text-brown font-sans-medium" style={styles.btnText}>
-                      Keep it
+                      {t.session.discardCancel}
                     </Text>
                   </View>
                 </Pressable>

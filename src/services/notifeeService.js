@@ -6,6 +6,7 @@ import notifee, {
   TriggerType,
   EventType,
 } from '@notifee/react-native';
+import { getStrings } from '../i18n';
 import { wasInAppBellPlayed } from './bellRegistry';
 import { logBellEvent } from '../utils/bellLog';
 
@@ -27,11 +28,13 @@ function bellChannelId(bellName) {
   return `bell-${bellName.toLowerCase()}`;
 }
 
+// Calling it again only renames the channels, which Android shows in its settings.
 export async function setupChannels() {
+  const t = getStrings();
   // Silent low-importance channel for the sticky session notification
   await notifee.createChannel({
     id: FG_CHANNEL_ID,
-    name: 'Meditation Session',
+    name: t.notifications.sessionChannel,
     importance: AndroidImportance.LOW,
     vibration: false,
     sound: '',
@@ -39,7 +42,7 @@ export async function setupChannels() {
 
   await notifee.createChannel({
     id: REMINDER_CHANNEL_ID,
-    name: 'Streak reminder',
+    name: t.notifications.reminderChannel,
     importance: AndroidImportance.DEFAULT,
     sound: 'default',
   });
@@ -48,7 +51,7 @@ export async function setupChannels() {
   for (const [name, sound] of Object.entries(BELL_SOUND_MAP)) {
     await notifee.createChannel({
       id: bellChannelId(name),
-      name: `Bell – ${name}`,
+      name: t.notifications.bellChannel(t.bells[name]),
       importance: AndroidImportance.HIGH,
       sound,
       vibration: true,

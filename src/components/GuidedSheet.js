@@ -10,8 +10,10 @@ import {
   getPredefinedAudioDurationMs,
   computeAudioStartOffsetSec,
 } from '../utils/predefinedMeditations';
+import { useStrings } from '../i18n';
 
 export default function GuidedSheet({ selectedId, onSelect, onClose, onBegin }) {
+  const t = useStrings();
   const [instrAudioMsById, setInstrAudioMsById] = useState({});
   const beginningRef = useRef(false);
   const closedRef = useRef(false);
@@ -61,10 +63,7 @@ export default function GuidedSheet({ selectedId, onSelect, onClose, onBegin }) 
       // For Short Instructions the meditation length IS the audio length.
       // If we can't read it, don't silently start a 1-minute session.
       if (isShort && !audioMs) {
-        Alert.alert(
-          'Audio unavailable',
-          'Could not read the meditation audio duration. Please try again.'
-        );
+        Alert.alert(t.guided.errorTitle, t.guided.errorText);
         return;
       }
 
@@ -86,9 +85,15 @@ export default function GuidedSheet({ selectedId, onSelect, onClose, onBegin }) 
 
   return (
     <BottomSheet
-      title="Guided meditations"
+      title={t.guided.title}
       onClose={onClose}
-      footer={<BeginButton onPress={handleBegin} disabled={selectedId == null} />}
+      footer={
+        <BeginButton
+          label={t.guided.begin}
+          onPress={handleBegin}
+          disabled={selectedId == null}
+        />
+      }
     >
       {cards.map((m) => (
         <PredefinedMeditationCard

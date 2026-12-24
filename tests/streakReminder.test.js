@@ -1,13 +1,16 @@
 import {
-  ENCOURAGEMENT,
-  MILESTONE,
-  STREAK_REMINDER,
   fillPhrase,
   phrasesFor,
   pickPhrase,
   planReminder,
 } from '../src/utils/streakReminder';
 import { offsetDate } from '../src/utils/streak';
+import { getStrings } from '../src/i18n';
+
+const idsOf = (group) => getStrings().reminders[group].map((_, i) => `${group}.${i}`);
+const ENCOURAGEMENT = idsOf('encouragement');
+const STREAK_REMINDER = idsOf('streak');
+const MILESTONE = idsOf('milestone');
 
 const run = (days, lastDate) =>
   Array.from({ length: days }, (_, i) => ({ date: offsetDate(lastDate, -i), duration: 10 }));

@@ -1,5 +1,6 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import Svg, { Rect, Path } from 'react-native-svg';
+import { useStrings } from '../i18n';
 
 function PauseGlyph() {
   return (
@@ -30,6 +31,7 @@ function StopGlyph() {
 }
 
 export default function SessionControls({ isRunning, onPauseResume, onStop, bottomOffset = 100 }) {
+  const t = useStrings();
   return (
     <View style={[styles.wrapper, { bottom: bottomOffset }]}>
       <View style={styles.row}>
@@ -38,13 +40,13 @@ export default function SessionControls({ isRunning, onPauseResume, onStop, bott
             onPress={onPauseResume}
             style={({ pressed }) => [styles.mainShadow, pressed && styles.pressed]}
             accessibilityRole="button"
-            accessibilityLabel={isRunning ? 'Pause' : 'Resume'}
+            accessibilityLabel={isRunning ? t.session.pause : t.session.resume}
           >
             <View style={styles.mainButton} testID="pause-button-inner">
               {isRunning ? <PauseGlyph /> : <PlayGlyph />}
             </View>
           </Pressable>
-          <Text style={styles.mainLabel}>{isRunning ? 'Pause' : 'Resume'}</Text>
+          <Text style={styles.mainLabel}>{isRunning ? t.session.pause : t.session.resume}</Text>
         </View>
 
         <View style={styles.col}>
@@ -52,13 +54,13 @@ export default function SessionControls({ isRunning, onPauseResume, onStop, bott
             onPress={onStop}
             style={({ pressed }) => [pressed && styles.pressed]}
             accessibilityRole="button"
-            accessibilityLabel="Stop"
+            accessibilityLabel={t.session.stop}
           >
             <View style={styles.sideButton} testID="stop-button-inner">
               <StopGlyph />
             </View>
           </Pressable>
-          <Text style={styles.mainLabel}>Stop</Text>
+          <Text style={styles.mainLabel}>{t.session.stop}</Text>
         </View>
       </View>
     </View>

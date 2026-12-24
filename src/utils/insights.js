@@ -4,13 +4,8 @@
 // Sessions store the time they ended, so the start is worked out from the
 // duration (time spent paused is not known).
 
-import { RATING_QUESTIONS, getScore } from './ratings';
-
-export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
+import { getStrings } from '../i18n';
+import { RATING_IDS, getScore } from './ratings';
 
 const PACE_WEEKS = 8;
 const PACE_MARGIN = 0.1;
@@ -20,25 +15,15 @@ const MIN_MONTH_DAYS_FOR_WEEKDAY = 14;
 const MIN_PRACTISED_FOR_WEEKDAY = 4;
 const LENGTH_MARGIN_MINS = 2;
 
-export const DAY_PARTS = {
-  morning: { title: 'Mornings are your anchor', when: 'in the morning', icon: 'weather-sunny' },
-  afternoon: { title: 'Afternoons are your anchor', when: 'in the afternoon', icon: 'weather-partly-cloudy' },
-  evening: { title: 'Evenings are your anchor', when: 'in the evening', icon: 'weather-sunset' },
-  night: { title: 'Late nights are your anchor', when: 'after midnight', icon: 'weather-night' },
+export const DAY_PART_ICONS = {
+  morning: 'weather-sunny',
+  afternoon: 'weather-partly-cloudy',
+  evening: 'weather-sunset',
+  night: 'weather-night',
 };
 
-// --- Formatting ---
-
-export function formatMins(mins) {
-  if (mins < 60) return `${mins} min`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m > 0 ? `${h}h ${m}m` : `${h}h`;
-}
-
 export function formatDay(iso) {
-  const d = parseISO(iso);
-  return `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+  return getStrings().format.day(parseISO(iso));
 }
 
 export function sessionStart(session) {
@@ -49,10 +34,6 @@ export function sessionStart(session) {
 // was saved, which is the one that counts for totals and streaks.
 export function sessionStartDay(session) {
   return toISO(sessionStart(session));
-}
-
-function plural(n, word) {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
 // --- Dates ---
@@ -76,6 +57,9 @@ export function addDays(iso, days) {
 function daysInMonth(year, month) {
   return new Date(year, month + 1, 0).getDate();
 }
+
+// For a list that starts on Sunday, as Date.getDay() does.
+export const mondayFirst = (days) => [...days.slice(1), days[0]];
 
 export function mondayOf(iso) {
   return addDays(iso, -((parseISO(iso).getDay() + 6) % 7));
@@ -111,16 +95,21 @@ function clearWinner(entries) {
 }
 
 function difference(current, previous, reference) {
+  const { format, review } = getStrings();
   const diff = current - previous;
-  if (diff === 0) return `The same as ${reference}`;
-  return `${formatMins(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than ${reference}`;
+  if (diff === 0) return review.same(reference);
+  return (diff > 0 ? review.more : review.less)(format.mins(Math.abs(diff)), reference);
 }
 
 function baseStats(sessions, countedDays) {
+  const t = getStrings().review;
   return [
-    { value: `${daysPractised(sessions)} of ${Math.max(countedDays, 1)}`, label: 'days practised' },
-    { value: `${averageOf(sessions)} min`, label: 'average session' },
-    { value: `${longestOf(sessions)?.duration ?? 0} min`, label: 'longest session' },
+    {
+      value: t.daysPractised(daysPractised(sessions), Math.max(countedDays, 1)),
+      label: t.daysPractisedLabel,
+    },
+    { value: `${averageOf(sessions)} min`, label: t.averageLabel },
+    { value: `${longestOf(sessions)?.duration ?? 0} min`, label: t.longestLabel },
   ];
 }
 
@@ -134,7 +123,7 @@ export function dayPartOf(session) {
 }
 
 function mainDayPart(sessions) {
-  for (const part of Object.keys(DAY_PARTS)) {
+  for (const part of Object.keys(DAY_PART_ICONS)) {
     const count = sessions.filter((s) => dayPartOf(s) === part).length;
     if (count > sessions.length / 2) return { part, count };
   }
@@ -145,21 +134,27 @@ function anchorInsight(sessions) {
   if (sessions.length < MIN_SESSIONS_FOR_TREND) return null;
   const main = mainDayPart(sessions);
   if (!main) return null;
-  const { title, when, icon } = DAY_PARTS[main.part];
-  return { icon, title, detail: `${main.count} of ${sessions.length} sessions started ${when}.` };
+  const t = getStrings();
+  const { anchor, when } = t.dayParts[main.part];
+  return {
+    icon: DAY_PART_ICONS[main.part],
+    title: anchor,
+    detail: `${t.insights.started(main.count, sessions.length, when)}.`,
+  };
 }
 
 function lengthInsight(current, previous, describe) {
   if (Math.min(current.length, previous.length) < MIN_SESSIONS_FOR_TREND) return null;
+  const t = getStrings().insights;
   const now = averageOf(current);
   const before = averageOf(previous);
   const diff = now - before;
   if (Math.abs(diff) < LENGTH_MARGIN_MINS) {
-    return { icon: 'equal', title: 'Your session length is steady', detail: describe(now, before) };
+    return { icon: 'equal', title: t.steady, detail: describe(now, before) };
   }
   return diff > 0
-    ? { icon: 'trending-up', title: 'Your sessions are getting longer', detail: describe(now, before) }
-    : { icon: 'trending-down', title: 'Your sessions are shorter lately', detail: describe(now, before) };
+    ? { icon: 'trending-up', title: t.longer, detail: describe(now, before) }
+    : { icon: 'trending-down', title: t.shorter, detail: describe(now, before) };
 }
 
 function paceInsight(sessions, monday, daysIn, weekday) {
@@ -175,14 +170,15 @@ function paceInsight(sessions, monday, daysIn, weekday) {
   const usual = Math.round(totals.reduce((a, b) => a + b, 0) / totals.length);
   if (usual === 0) return null;
   const now = totalOf(between(sessions, monday, addDays(monday, daysIn - 1)));
-  const detail = `You usually reach ${formatMins(usual)} by ${weekday}.`;
+  const { format, insights: t } = getStrings();
+  const detail = t.usualPace(format.mins(usual), weekday);
   if (now > usual * (1 + PACE_MARGIN)) {
-    return { icon: 'trending-up', title: 'Ahead of your usual pace', detail };
+    return { icon: 'trending-up', title: t.ahead, detail };
   }
   if (now < usual * (1 - PACE_MARGIN)) {
-    return { icon: 'trending-down', title: 'A quieter week than usual', detail };
+    return { icon: 'trending-down', title: t.behind, detail };
   }
-  return { icon: 'equal', title: 'Right on your usual pace', detail };
+  return { icon: 'equal', title: t.onPace, detail };
 }
 
 // Longest run of consecutive days that touches from..to. A run that began
@@ -204,12 +200,13 @@ function longestRun(sessions, from, to) {
 // --- Periods ---
 
 function weekReview(sessions, todayISO) {
+  const t = getStrings();
   const monday = mondayOf(todayISO);
   const lastMonday = addDays(monday, -7);
   // Before Monday's session nothing counts yet: this is Sunday and 0 days in.
   const countedDay = lastCountedDay(sessions, todayISO);
   const daysIn = countedDay < monday ? 0 : ((parseISO(countedDay).getDay() + 6) % 7) + 1;
-  const weekday = WEEKDAYS[parseISO(countedDay).getDay()];
+  const weekday = parseISO(countedDay).getDay();
   const current = between(sessions, monday, todayISO);
   const lastWeek = between(sessions, lastMonday, addDays(monday, -1));
   const lastWeekSoFar = between(sessions, lastMonday, addDays(countedDay, -7));
@@ -219,7 +216,7 @@ function weekReview(sessions, todayISO) {
     const date = addDays(monday, i);
     return {
       date,
-      label: WEEKDAYS[(i + 1) % 7].slice(0, 3),
+      label: t.format.weekdaysShort[(i + 1) % 7],
       mins: date <= todayISO ? byDate[date] || 0 : 0,
       previousMins: byDate[addDays(lastMonday, i)] || 0,
       isToday: date === todayISO,
@@ -231,36 +228,37 @@ function weekReview(sessions, todayISO) {
   const fullest = daysPractised(current) > 1 ? clearWinner(days) : null;
   if (fullest) {
     const count = current.filter((s) => s.date === fullest.date).length;
-    const name = WEEKDAYS[parseISO(fullest.date).getDay()];
     insights.push({
       icon: 'calendar-blank-outline',
-      title: fullest.isToday ? 'Today is your fullest day' : `${name} was your fullest day`,
-      detail: `${fullest.mins} min across ${plural(count, 'session')}.`,
+      title: fullest.isToday
+        ? t.insights.todayFullest
+        : t.insights.wasFullest(parseISO(fullest.date).getDay()),
+      detail: t.insights.minsAcross(fullest.mins, count),
     });
   }
   const main = current.length > 1 ? mainDayPart(current) : null;
   if (main) {
     const before = lastWeek.filter((s) => dayPartOf(s) === main.part).length;
     insights.push({
-      icon: DAY_PARTS[main.part].icon,
-      title: `${main.count} of ${current.length} sessions started ${DAY_PARTS[main.part].when}`,
+      icon: DAY_PART_ICONS[main.part],
+      title: t.insights.started(main.count, current.length, t.dayParts[main.part].when),
       detail: lastWeek.length
-        ? `Last week it was ${before} of ${lastWeek.length}.`
-        : 'Last week had no sessions.',
+        ? t.insights.lastWeekWas(before, lastWeek.length)
+        : t.insights.lastWeekEmpty,
     });
   }
 
   return {
-    heading: 'This week so far',
+    heading: t.review.week,
     total: totalOf(current),
-    emptyText: 'No sessions yet this week',
+    emptyText: t.review.emptyWeek,
     comparison: difference(
       totalOf(current),
       totalOf(lastWeekSoFar),
-      daysIn === 7 ? 'last week' : `by ${weekday} last week`
+      daysIn === 7 ? t.review.lastWeek : t.review.lastWeekUntil(weekday)
     ),
     hasEarlier: sessions.some((s) => s.date < monday),
-    firstText: 'Your first week of practice',
+    firstText: t.review.firstWeek,
     chart: { type: 'week', days, hasPrevious: lastWeek.length > 0 },
     stats: baseStats(current, daysIn),
     insights,
@@ -268,6 +266,7 @@ function weekReview(sessions, todayISO) {
 }
 
 function monthReview(sessions, todayISO) {
+  const t = getStrings();
   const today = parseISO(todayISO);
   const year = today.getFullYear();
   const month = today.getMonth();
@@ -276,7 +275,7 @@ function monthReview(sessions, todayISO) {
   const prevFirst = new Date(year, month - 1, 1);
   const prevLength = daysInMonth(prevFirst.getFullYear(), prevFirst.getMonth());
   const prevStart = toISO(prevFirst);
-  const prevName = MONTHS[prevFirst.getMonth()];
+  const prevMonth = prevFirst.getMonth();
   const current = between(sessions, firstDay, todayISO);
   const previous = between(sessions, prevStart, addDays(prevStart, prevLength - 1));
   const countedDays = lastCountedDay(sessions, todayISO) === todayISO ? day : day - 1;
@@ -290,20 +289,15 @@ function monthReview(sessions, todayISO) {
 
   const insights = [
     anchorInsight(current),
-    lengthInsight(
-      current,
-      previous,
-      (now, before) =>
-        now === before
-          ? `${now} min on average, the same as in ${prevName}.`
-          : `${now} min on average, ${now > before ? 'up' : 'down'} from ${before} in ${prevName}.`
+    lengthInsight(current, previous, (now, before) =>
+      t.insights.lengthByMonth(now, before, prevMonth)
     ),
   ];
   if (
     day >= MIN_MONTH_DAYS_FOR_WEEKDAY &&
     daysPractised(current) >= MIN_PRACTISED_FOR_WEEKDAY
   ) {
-    const totals = WEEKDAYS.map((name) => ({ name, sum: 0, count: 0 }));
+    const totals = Array.from({ length: 7 }, (_, weekday) => ({ weekday, sum: 0, count: 0 }));
     for (let i = 0; i < countedDays; i++) {
       const date = addDays(firstDay, i);
       const entry = totals[parseISO(date).getDay()];
@@ -311,32 +305,32 @@ function monthReview(sessions, todayISO) {
       entry.count += 1;
     }
     const fullest = clearWinner(
-      totals.map(({ name, sum, count }) => ({ name, mins: Math.round(sum / count) }))
+      totals.map(({ weekday, sum, count }) => ({ weekday, mins: Math.round(sum / count) }))
     );
     if (fullest) {
       insights.push({
         icon: 'calendar-blank-outline',
-        title: `${fullest.name} is your fullest day`,
-        detail: `${fullest.mins} min on a typical ${fullest.name}.`,
+        title: t.insights.isFullest(fullest.weekday),
+        detail: t.insights.typicalDay(fullest.mins, fullest.weekday),
       });
     }
   }
 
   return {
-    heading: `${MONTHS[month]} so far`,
+    heading: t.review.month(month),
     total: totalOf(current),
-    emptyText: `No sessions yet in ${MONTHS[month]}`,
+    emptyText: t.review.emptyMonth(month),
     comparison: difference(
       totalOf(current),
       totalOf(previousSoFar),
-      countedDays >= prevLength ? `in ${prevName}` : `by this point in ${prevName}`
+      countedDays >= prevLength ? t.review.inMonth(prevMonth) : t.review.monthUntilNow(prevMonth)
     ),
     hasEarlier: sessions.some((s) => s.date < firstDay),
-    firstText: 'Your first month of practice',
+    firstText: t.review.firstMonth,
     chart: {
       type: 'month',
-      name: MONTHS[month],
-      previousName: prevName,
+      name: t.format.month(month),
+      previousName: t.format.month(prevMonth),
       length: Math.max(daysInMonth(year, month), prevLength),
       current: runningTotal(firstDay, Math.max(countedDays, 1)),
       previous: previous.length ? runningTotal(prevStart, prevLength) : [],
@@ -347,6 +341,7 @@ function monthReview(sessions, todayISO) {
 }
 
 function yearReview(sessions, todayISO) {
+  const t = getStrings();
   const year = parseISO(todayISO).getFullYear();
   const currentMonth = parseISO(todayISO).getMonth();
   const firstDay = `${year}-01-01`;
@@ -357,9 +352,9 @@ function yearReview(sessions, todayISO) {
       return m >= from && m <= to;
     });
 
-  const months = MONTHS.map((name, i) => ({
-    name,
-    label: name[0],
+  const months = Array.from({ length: 12 }, (_, i) => ({
+    name: t.format.month(i),
+    label: t.format.month(i)[0],
     mins: totalOf(inMonths(i, i)),
     isCurrent: i === currentMonth,
   }));
@@ -377,7 +372,7 @@ function yearReview(sessions, todayISO) {
           inMonths(recentFrom, currentMonth),
           inMonths(firstMonth, firstMonth + 2),
           (now, before) =>
-            `${now} min on average since ${MONTHS[recentFrom]}, ${before} from ${MONTHS[firstMonth]} to ${MONTHS[firstMonth + 2]}.`
+            t.insights.lengthByYear(now, before, recentFrom, firstMonth, firstMonth + 2)
         )
       : null;
 
@@ -385,41 +380,48 @@ function yearReview(sessions, todayISO) {
   if (run && run.days > 1) {
     insights.push({
       icon: 'trophy-outline',
-      title: `${run.days} days in a row`,
-      detail: `Longest streak, ${formatDay(run.start)} to ${formatDay(run.end)}.`,
+      title: t.insights.daysInARow(run.days),
+      detail: t.insights.longestStreak(formatDay(run.start), formatDay(run.end)),
     });
   }
   if (current.length > 1) {
     insights.push({
       icon: 'clock-outline',
-      title: `Longest session: ${longest.duration} min`,
-      detail: `${WEEKDAYS[sessionStart(longest).getDay()]}, ${formatDay(sessionStartDay(longest))}.`,
+      title: t.insights.longestSession(longest.duration),
+      detail: t.insights.longestSessionDay(
+        sessionStart(longest).getDay(),
+        formatDay(sessionStartDay(longest))
+      ),
     });
   }
 
-  let highlight = plural(practised.length, 'month') + ' of practice';
+  let highlight = t.review.monthsOfPractice(practised.length);
   if (practised.length > 1 && fullest) {
-    highlight = `${fullest.name} ${fullest.isCurrent ? 'is' : 'was'} your fullest month, ${formatMins(fullest.mins)}`;
+    highlight = t.review.fullestMonth(
+      months.indexOf(fullest),
+      fullest.isCurrent,
+      t.format.mins(fullest.mins)
+    );
   }
 
   const countedDay = lastCountedDay(sessions, todayISO);
   const lastYearSoFar = between(sessions, `${year - 1}-01-01`, `${year - 1}${countedDay.slice(4)}`);
   const comparison = lastYearSoFar.length
-    ? difference(totalOf(current), totalOf(lastYearSoFar), `by this point in ${year - 1}`)
+    ? difference(totalOf(current), totalOf(lastYearSoFar), t.review.yearUntilNow(year - 1))
     : null;
 
   return {
-    heading: `${year} so far`,
+    heading: t.review.year(year),
     total: totalOf(current),
-    emptyText: `No sessions yet in ${year}`,
+    emptyText: t.review.emptyYear(year),
     comparison: comparison ?? highlight,
     note: comparison && current.length ? highlight : null,
     hasEarlier: true,
     chart: { type: 'year', year, months, fullest: fullest ? months.indexOf(fullest) : -1 },
     stats: [
-      { value: String(daysPractised(current)), label: 'days practised' },
-      { value: `${averageOf(current)} min`, label: 'average session' },
-      { value: plural(run?.days ?? 0, 'day'), label: 'longest streak' },
+      { value: String(daysPractised(current)), label: t.review.daysPractisedLabel },
+      { value: `${averageOf(current)} min`, label: t.review.averageLabel },
+      { value: t.format.days(run?.days ?? 0), label: t.review.streakLabel },
     ],
     insights,
   };
@@ -447,6 +449,7 @@ function averageScore(sessions, id) {
 // Several sessions on one day are averaged. A day's score is null when it had
 // no session, or none that answered the question; `practised` tells them apart.
 export function getMonthScores(sessions, todayISO, monthsBack = 0) {
+  const t = getStrings();
   const today = parseISO(todayISO);
   const first = new Date(today.getFullYear(), today.getMonth() - monthsBack, 1);
   const year = first.getFullYear();
@@ -456,22 +459,24 @@ export function getMonthScores(sessions, todayISO, monthsBack = 0) {
   const lastDay = addDays(firstDay, daysInMonth(year, month) - 1);
   const current = between(sessions, firstDay, monthsBack ? lastDay : todayISO);
   const previous = between(sessions, toISO(prevFirst), addDays(firstDay, -1));
-  const prevName = MONTHS[prevFirst.getMonth()].slice(0, 3);
 
-  const questions = RATING_QUESTIONS.map(({ id, name, low, high }) => {
+  const questions = RATING_IDS.map((id) => {
+    const { name, low, high } = t.ratings[id];
     const average = averageScore(current, id);
     const before = averageScore(previous, id);
     const count = current.filter((s) => getScore(s, id)).length;
-    let detail = count ? plural(count, 'session') : 'No scores yet';
-    if (before !== null) detail = `${before.toFixed(1)} in ${prevName}`;
-    return { id, name, low, high, average: average === null ? '–' : average.toFixed(1), detail };
+    let detail = count ? t.review.sessions(count) : t.review.noScores;
+    if (before !== null) {
+      detail = t.review.scoreInMonth(t.format.score(before), prevFirst.getMonth());
+    }
+    return { id, name, low, high, average: average === null ? '–' : t.format.score(average), detail };
   });
 
   const days = Array.from({ length: daysInMonth(year, month) }, (_, i) => {
     const date = addDays(firstDay, i);
     const onDay = current.filter((s) => s.date === date);
     const scores = {};
-    for (const { id } of RATING_QUESTIONS) {
+    for (const id of RATING_IDS) {
       const score = averageScore(onDay, id);
       scores[id] = score === null ? null : Math.round(score);
     }
@@ -479,8 +484,8 @@ export function getMonthScores(sessions, todayISO, monthsBack = 0) {
   });
 
   return {
-    month: MONTHS[month],
-    title: year === today.getFullYear() ? MONTHS[month] : `${MONTHS[month]} ${year}`,
+    month: t.format.month(month),
+    title: year === today.getFullYear() ? t.format.month(month) : t.format.monthYear(month, year),
     // Empty cells before the 1st, in weeks that start on Monday.
     offset: (parseISO(firstDay).getDay() + 6) % 7,
     questions,
@@ -490,7 +495,7 @@ export function getMonthScores(sessions, todayISO, monthsBack = 0) {
 
 // How many months back the first rated session is, or 0 when there is none.
 export function monthsOfScores(sessions, todayISO) {
-  const rated = sessions.filter((s) => RATING_QUESTIONS.some(({ id }) => getScore(s, id)));
+  const rated = sessions.filter((s) => RATING_IDS.some((id) => getScore(s, id)));
   if (!rated.length) return 0;
   const first = parseISO(rated.reduce((min, s) => (s.date < min ? s.date : min), rated[0].date));
   const today = parseISO(todayISO);
@@ -507,7 +512,7 @@ export function groupByMonth(sessions) {
     let group = groups[groups.length - 1];
     if (group?.key !== key) {
       const d = parseISO(s.date);
-      group = { key, title: `${MONTHS[d.getMonth()]} ${d.getFullYear()}`, mins: 0, data: [] };
+      group = { key, title: getStrings().format.monthYear(d.getMonth(), d.getFullYear()), mins: 0, data: [] };
       groups.push(group);
     }
     group.mins += s.duration;
