@@ -9,6 +9,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_SESSION_DEFAULTS,
 } from '../utils/session';
+import { mergeSessions } from '../utils/history';
 import { checkAllPresent, downloadMissing } from '../utils/audioDownloader';
 
 const useAppStore = create((set, get) => ({
@@ -81,13 +82,28 @@ const useAppStore = create((set, get) => ({
   // Resolves with `saved: false` if the session could not be written to the phone.
   // It stays in memory, so retrySaveSessions (or the next session) saves it too.
   commitCompletedSession: async ({ durationMinutes }) => {
-    set({ sessions: [...get().sessions, createSession(durationMinutes)] });
+    const session = createSession(durationMinutes);
+    set({ sessions: [...get().sessions, session] });
+    const result = await get().retrySaveSessions();
+    return { ...result, timestamp: session.timestamp };
+  },
+
+  // `ratings` replaces the session's earlier ones, e.g. { focus: 4, metta: 2 }.
+  rateSession: async (timestamp, ratings) => {
+    set({
+      sessions: get().sessions.map((s) =>
+        s.timestamp === timestamp
+          ? { ...s, ratings, ratedAt: Math.max(Date.now(), (s.ratedAt ?? 0) + 1) }
+          : s
+      ),
+    });
     return get().retrySaveSessions();
   },
 
   retrySaveSessions: async () => {
     const { saved, sessions, streak } = await saveSessions(get().sessions);
-    set({ sessions, streak });
+    // Merge, because a rating may have been tapped while this save was running.
+    set({ sessions: mergeSessions(sessions, get().sessions), streak });
     return { saved, streak };
   },
 

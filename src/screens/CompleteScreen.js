@@ -1,5 +1,5 @@
-import { useCallback, useEffect } from 'react';
-import { View, Text, Pressable, BackHandler, StyleSheet } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { View, Text, Pressable, ScrollView, BackHandler, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Svg, { Path, Circle } from 'react-native-svg';
@@ -11,6 +11,9 @@ import Animated, {
   withDelay,
   Easing,
 } from 'react-native-reanimated';
+import RatingRow from '../components/RatingRow';
+import useAppStore from '../store/useAppStore';
+import { RATING_QUESTIONS } from '../utils/ratings';
 
 function LotusIcon({ size = 68, color = '#E8936A' }) {
   return (
@@ -151,8 +154,48 @@ function SecondaryButton({ label, onPress }) {
   );
 }
 
+function Ratings({ sessionTimestamp }) {
+  const rateSession = useAppStore((s) => s.rateSession);
+  const [ratings, setRatings] = useState({});
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  // Called on every tap, so nothing is lost if the app is closed from here.
+  const save = async (next) => {
+    const { saved } = await rateSession(sessionTimestamp, next);
+    setSaveFailed(!saved);
+  };
+
+  const rate = (id, value) => {
+    const next = { ...ratings };
+    if (value == null) delete next[id];
+    else next[id] = value;
+    setRatings(next);
+    save(next);
+  };
+
+  return (
+    <View className="w-full" style={{ marginTop: 32, gap: 14 }}>
+      {RATING_QUESTIONS.map(({ id, ...question }) => (
+        <RatingRow
+          key={id}
+          {...question}
+          value={ratings[id]}
+          onChange={(value) => rate(id, value)}
+        />
+      ))}
+      {saveFailed && (
+        <Pressable onPress={() => save(ratings)} accessibilityRole="button" className="py-2">
+          <Text className="text-center font-sans text-[13px] text-ink">
+            Your phone couldn't save these ratings. Free up some storage, then tap here to try again.
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 export default function CompleteScreen({ route, navigation }) {
-  const { duration = 0, streakCount = 1 } = route?.params ?? {};
+  const { duration = 0, streakCount = 1, sessionTimestamp } = route?.params ?? {};
 
   const formattedDuration = `${duration} min`;
   const formattedStreak = `${streakCount} ${streakCount === 1 ? 'day' : 'days'}`;
@@ -177,7 +220,11 @@ export default function CompleteScreen({ route, navigation }) {
 
   return (
     <SafeAreaView className="flex-1 bg-cream" edges={['top', 'bottom']}>
-      <View className="flex-1 items-center justify-center px-7">
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <BreathRing>
           <LotusIcon size={64} color="#E8936A" />
         </BreathRing>
@@ -200,10 +247,12 @@ export default function CompleteScreen({ route, navigation }) {
           <View style={styles.statDivider} />
           <Stat label="Streak" value={formattedStreak} valueTestID="streak-value" />
         </View>
-      </View>
 
-      <View className="px-6 pb-5" style={{ gap: 12 }}>
-        <PrimaryButton label="Return Home" onPress={handleReturnHome} />
+        {sessionTimestamp != null && <Ratings sessionTimestamp={sessionTimestamp} />}
+      </ScrollView>
+
+      <View className="px-6 pb-5 pt-3" style={{ gap: 12 }}>
+        <PrimaryButton label="Done" onPress={handleReturnHome} />
         <SecondaryButton label="View Statistics" onPress={handleViewStats} />
       </View>
     </SafeAreaView>
@@ -211,6 +260,13 @@ export default function CompleteScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
+  content: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+    paddingVertical: 16,
+  },
   ringOuter: {
     width: 190,
     height: 190,

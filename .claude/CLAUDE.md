@@ -37,6 +37,11 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - Discarding, or stopping during preparation, saves nothing. Otherwise any meditation of 1 second or more is saved
 - `duration` is meditation time only, in whole minutes rounded down (27:59 saves as 27), with a minimum of 1
 
+### Ratings
+- After a saved session, the complete screen asks for optional 1–5 ratings: focus, body and metta (the loving-kindness practice at the end). 5 is always the "more" end
+- The session is saved first, and every tap then saves the ratings onto it. When the two history copies differ, the latest `ratedAt` wins
+- `ratings` only holds the answered questions, and is missing on sessions that were never rated
+
 ### Bells
 - The start and end bells are chosen per timer from `src/utils/bells.js`, or "None". Stored names are Spanish (`Aguda`), shown names are English ("Sharp"). Don't rename the stored ones
 - The in-app bell plays first. A scheduled notification rings 1.5 seconds later only if it didn't, for example with the screen off (`src/services/sessionService.js`)
@@ -72,7 +77,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
       "endBell": "Grave"
     }
   ],
-  "sessions": [{ "date": "2026-04-26", "duration": 10, "timestamp": 1745654400000 }],
+  "sessions": [{ "date": "2026-04-26", "duration": 10, "timestamp": 1745654400000, "ratings": { "focus": 4, "body": 3, "metta": 5 }, "ratedAt": 1745654460000 }],
   "streak": { "current": 5, "longest": 12 }
 }
 ```

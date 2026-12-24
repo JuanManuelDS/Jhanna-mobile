@@ -233,11 +233,13 @@ export default function SessionScreen({ route, navigation }) {
 
     if (meditatedSec > 0) {
       const durationMinutes = Math.max(1, Math.floor(meditatedSec / 60));
+      let sessionTimestamp;
       const showComplete = (result) => {
         navigation.replace('Complete', {
           duration: durationMinutes,
           streakCount: result.streak.current,
           date: new Date().toISOString(),
+          sessionTimestamp,
         });
       };
       const handleSaveResult = (result) => {
@@ -255,7 +257,10 @@ export default function SessionScreen({ route, navigation }) {
           { cancelable: false }
         );
       };
-      commitCompletedSession({ durationMinutes }).then(handleSaveResult);
+      commitCompletedSession({ durationMinutes }).then((result) => {
+        sessionTimestamp = result.timestamp;
+        handleSaveResult(result);
+      });
       return;
     }
 
