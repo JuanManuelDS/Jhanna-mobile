@@ -4,7 +4,7 @@
 // Sessions store the time they ended, so the start is worked out from the
 // duration (time spent paused is not known).
 
-import { RATING_QUESTIONS } from './ratings';
+import { RATING_QUESTIONS, getScore } from './ratings';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = [
@@ -438,7 +438,7 @@ export function getReview(period, sessions, todayISO) {
 
 // The average answer to one rating question, or null when nobody answered it.
 function averageScore(sessions, id) {
-  const scores = sessions.map((s) => s.ratings?.[id]).filter(Boolean);
+  const scores = sessions.map((s) => getScore(s, id)).filter(Boolean);
   return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
 }
 
@@ -461,7 +461,7 @@ export function getMonthScores(sessions, todayISO, monthsBack = 0) {
   const questions = RATING_QUESTIONS.map(({ id, name, low, high }) => {
     const average = averageScore(current, id);
     const before = averageScore(previous, id);
-    const count = current.filter((s) => s.ratings?.[id]).length;
+    const count = current.filter((s) => getScore(s, id)).length;
     let detail = count ? plural(count, 'session') : 'No scores yet';
     if (before !== null) detail = `${before.toFixed(1)} in ${prevName}`;
     return { id, name, low, high, average: average === null ? '–' : average.toFixed(1), detail };
@@ -490,7 +490,7 @@ export function getMonthScores(sessions, todayISO, monthsBack = 0) {
 
 // How many months back the first rated session is, or 0 when there is none.
 export function monthsOfScores(sessions, todayISO) {
-  const rated = sessions.filter((s) => RATING_QUESTIONS.some(({ id }) => s.ratings?.[id]));
+  const rated = sessions.filter((s) => RATING_QUESTIONS.some(({ id }) => getScore(s, id)));
   if (!rated.length) return 0;
   const first = parseISO(rated.reduce((min, s) => (s.date < min ? s.date : min), rated[0].date));
   const today = parseISO(todayISO);
