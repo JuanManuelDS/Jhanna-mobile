@@ -162,6 +162,56 @@ describe('StatsScreen', () => {
     expect(queryByText(/See all/)).toBeNull();
   });
 
+  it('shows this month\'s scores in a calendar that follows the chosen question', () => {
+    const [first, ...others] = SESSIONS.slice(-3);
+    setStore({ sessions: [...SESSIONS.slice(0, 3), { ...first, ratings: { focus: 4, metta: 2 }, ratedAt: 1 }, ...others] });
+    const { getByLabelText, getAllByTestId, getByText } = renderStats();
+    expect(getByText('How it felt')).toBeTruthy();
+    expect(getAllByTestId('score-day')).toHaveLength(31);
+    expect(getByLabelText('Focus, average 4.0, 1 session').props.accessibilityState.selected).toBe(true);
+    expect(getByLabelText('December 21, 4 of 5')).toBeTruthy();
+    expect(getByLabelText('December 22, not scored')).toBeTruthy();
+    expect(getByLabelText('December 20, no session')).toBeTruthy();
+
+    fireEvent.press(getByLabelText('Metta, average 2.0, 1 session'));
+    expect(getByLabelText('December 21, 2 of 5')).toBeTruthy();
+
+    fireEvent.press(getByLabelText('Body, average none, No scores yet'));
+    expect(getByLabelText('December 21, not scored')).toBeTruthy();
+    expect(getByText('Barely')).toBeTruthy();
+  });
+
+  it('moves the scores between months, back to the first rating', () => {
+    const rate = (s, focus) => ({ ...s, ratings: { focus }, ratedAt: 1 });
+    const [october, november, ...december] = SESSIONS;
+    setStore({ sessions: [october, rate(november, 2), ...december.map((s) => rate(s, 4))] });
+    const { getByLabelText, getByText } = renderStats();
+    expect(getByLabelText('Next month').props.accessibilityState.disabled).toBe(true);
+
+    fireEvent.press(getByLabelText('Previous month'));
+    expect(getByText('November, from the scores you give after each sit')).toBeTruthy();
+    expect(getByLabelText('November 10, 2 of 5')).toBeTruthy();
+    expect(getByLabelText('Focus, average 2.0, 1 session')).toBeTruthy();
+    expect(getByText('December so far')).toBeTruthy();
+    expect(getByLabelText('Previous month').props.accessibilityState.disabled).toBe(true);
+
+    fireEvent.press(getByLabelText('Next month'));
+    expect(getByLabelText('December 21, 4 of 5')).toBeTruthy();
+  });
+
+  it('has no month arrows until an earlier month has ratings', () => {
+    const { queryByLabelText } = renderStats();
+    expect(queryByLabelText('Previous month')).toBeNull();
+    expect(queryByLabelText('Next month')).toBeNull();
+  });
+
+  it('keeps the scores on the current month when the period changes', () => {
+    const { getByLabelText, getByText, getAllByTestId } = renderStats();
+    fireEvent.press(getByLabelText('Year'));
+    expect(getByText('December, from the scores you give after each sit')).toBeTruthy();
+    expect(getAllByTestId('score-day')).toHaveLength(31);
+  });
+
   it('pressing back arrow calls navigation.goBack', () => {
     const { getByLabelText } = renderStats();
     fireEvent.press(getByLabelText('Back'));
