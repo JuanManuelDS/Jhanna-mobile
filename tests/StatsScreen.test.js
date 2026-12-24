@@ -87,7 +87,7 @@ describe('StatsScreen', () => {
   it('keeps the header clear of the status bar', () => {
     setStore({});
     const { getByTestId } = renderStats();
-    expect(StyleSheet.flatten(getByTestId('screen-header').props.style).paddingTop).toBeGreaterThanOrEqual(48 + 20);
+    expect(StyleSheet.flatten(getByTestId('screen-header').props.style).paddingTop).toBeGreaterThan(48);
   });
 
   it('opens on the month with the streak, total and comparison', () => {
