@@ -1,7 +1,9 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Modal, Platform, StyleSheet } from 'react-native';
 import SessionScreen from '../src/screens/SessionScreen';
 import SessionControls from '../src/components/SessionControls';
+
+Platform.OS = 'android';
 
 const mockRoute = { params: { prepTime: 0, meditationTime: 10 } };
 
@@ -390,5 +392,56 @@ describe('SessionControls styling', () => {
     const stopInner = resolveStyle(getByTestId('stop-button-inner').props.style);
     expect(stopInner.borderRadius).toBe(32);
     expect(stopInner.borderColor).toBe('rgba(200,169,110,0.35)');
+  });
+});
+
+describe('switching between the stop and discard modals on iOS', () => {
+  beforeEach(() => {
+    Platform.OS = 'ios';
+    mockElapsedSec = 90;
+    jest.clearAllMocks();
+  });
+  afterEach(() => {
+    Platform.OS = 'android';
+  });
+
+  const openModals = (screen) =>
+    screen.UNSAFE_getAllByType(Modal).filter((m) => m.props.visible).length;
+  // iOS reports that the closing modal is gone.
+  const finishClosing = (screen) =>
+    act(() => screen.UNSAFE_getAllByType(Modal)[0].props.onDismiss());
+
+  it('opens each one only after the other is gone, and the session can still be saved', async () => {
+    const screen = render(<SessionScreen route={mockRoute} navigation={mockNavigation} />);
+    fireEvent.press(screen.getByLabelText('Stop'));
+    fireEvent.press(screen.getByLabelText('Discard Session'));
+    expect(openModals(screen)).toBe(0);
+    finishClosing(screen);
+    expect(screen.getByText('Discard session?')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Keep it'));
+    expect(openModals(screen)).toBe(0);
+    finishClosing(screen);
+    fireEvent.press(screen.getByLabelText('Save Session'));
+    await act(async () => {});
+    expect(mockCommitCompletedSession).toHaveBeenCalledWith({ durationMinutes: 1 });
+  });
+
+  it('Continue closes the modal and opens nothing', () => {
+    const screen = render(<SessionScreen route={mockRoute} navigation={mockNavigation} />);
+    fireEvent.press(screen.getByLabelText('Stop'));
+    fireEvent.press(screen.getByLabelText('Continue'));
+    finishClosing(screen);
+    expect(openModals(screen)).toBe(0);
+  });
+
+  it('Stop still opens its modal if iOS never reports the previous one closed', () => {
+    const screen = render(<SessionScreen route={mockRoute} navigation={mockNavigation} />);
+    fireEvent.press(screen.getByLabelText('Stop'));
+    fireEvent.press(screen.getByLabelText('Discard Session'));
+    fireEvent.press(screen.getByLabelText('Stop'));
+    expect(screen.getByText('End Session?')).toBeTruthy();
+    finishClosing(screen);
+    expect(openModals(screen)).toBe(1);
   });
 });

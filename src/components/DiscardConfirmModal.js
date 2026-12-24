@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useEffect } from 'react';
 
-export default function DiscardConfirmModal({ visible, onConfirm, onCancel }) {
+export default function DiscardConfirmModal({ visible, onConfirm, onCancel, onDismiss }) {
   const backdropOpacity = useSharedValue(0);
   const cardOpacity = useSharedValue(0);
   const cardScale = useSharedValue(0.92);
@@ -44,6 +44,7 @@ export default function DiscardConfirmModal({ visible, onConfirm, onCancel }) {
       transparent
       animationType="none"
       onRequestClose={onCancel}
+      onDismiss={onDismiss}
       statusBarTranslucent
     >
       <Animated.View

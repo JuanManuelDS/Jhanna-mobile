@@ -25,7 +25,7 @@ Keep track of your mediation habits with the stadistics. Also, predefined medita
 - **Audio:** expo-av
 - **Charts:** Victory Native + Skia
 - **Animation:** react-native-reanimated, react-native-svg
-- **Background work:** @notifee/react-native foreground service (Android)
+- **Background work:** @notifee/react-native foreground service (Android), silent audio track (iOS)
 
 ## Project Structure
 
@@ -60,7 +60,7 @@ npm start
 Run on a device or simulator:
 
 ```bash
-npm run ios       # iOS simulator
+npm run ios       # iOS simulator (add -- --device for a connected iPhone)
 npm run android   # Android emulator / device
 npm run web       # Web (limited support)
 ```
