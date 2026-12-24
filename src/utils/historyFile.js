@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 
 // Second copy of the meditation history, kept outside AsyncStorage: on Android,
@@ -13,9 +14,15 @@ export async function readHistoryFile() {
   return FileSystem.readAsStringAsync(HISTORY_FILE);
 }
 
-// Writes to a temp file and renames it, so a crash never leaves a half-written copy.
+// A crash must never leave a half-written copy or none. On Android, a temp file is
+// renamed over the old one. On iOS moveAsync deletes the old one first, but
+// writeAsStringAsync itself replaces the file in one step.
 export async function writeHistoryFile(text) {
   await FileSystem.makeDirectoryAsync(HISTORY_DIR, { intermediates: true });
+  if (Platform.OS === 'ios') {
+    await FileSystem.writeAsStringAsync(HISTORY_FILE, text);
+    return;
+  }
   const tmp = `${HISTORY_FILE}.tmp`;
   await FileSystem.writeAsStringAsync(tmp, text);
   await FileSystem.moveAsync({ from: tmp, to: HISTORY_FILE });

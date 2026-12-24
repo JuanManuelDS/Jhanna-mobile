@@ -13,7 +13,12 @@
       "backgroundColor": "#F5E6D3"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.juanmanuelds.jhannamobile",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"],
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -29,7 +34,8 @@
     "plugins": [
       "expo-font",
       "./plugins/withForegroundService",
-      "./plugins/withHistoryBackup"
+      "./plugins/withHistoryBackup",
+      "./plugins/withIosBells"
     ],
     "extra": {
       "eas": {

@@ -3,6 +3,7 @@ import * as notifeeService from './notifeeService';
 import { computeBellTimestamps } from '../utils/sessionClock';
 import { NONE_BELL } from '../utils/bells';
 import { resetBells, unmarkInAppBellPlayed } from './bellRegistry';
+import { startKeepAlive, stopKeepAlive } from './keepAlive';
 import { runReliabilityChecks } from './reliabilityCheck';
 import { logBellEvent } from '../utils/bellLog';
 
@@ -64,8 +65,8 @@ async function cancelBells() {
 }
 
 /**
- * Call on session mount. Records start time in the store, starts the Android
- * foreground-service notification, and schedules bell alarms.
+ * Call on session mount. Records start time in the store, keeps the app
+ * running (Android foreground service, iOS silent track), and schedules bell alarms.
  */
 export async function start({ prepSec, medSec, bellSound, isPredefined }) {
   const startedAt = Date.now();
@@ -73,6 +74,7 @@ export async function start({ prepSec, medSec, bellSound, isPredefined }) {
 
   resetBells();
   getStore().beginSession({ id, startedAt, prepSec, medSec, isPredefined, bellSound: bellSound ?? null });
+  startKeepAlive().catch((e) => console.warn('startKeepAlive failed:', e));
 
   await notifeeService.requestPermission().catch(() => {});
   runReliabilityChecks().catch(() => {});
@@ -126,10 +128,11 @@ export function updatePhase() {
 }
 
 /**
- * Call on session stop or completion. Cancels alarms, stops the foreground
- * service, and clears the active session from the store.
+ * Call on session stop or completion. Cancels alarms, lets the app
+ * sleep again, and clears the active session from the store.
  */
 export async function stop() {
+  stopKeepAlive();
   await cancelBells();
   await notifeeService.stopForeground().catch(() => {});
   getStore().clearSession();
