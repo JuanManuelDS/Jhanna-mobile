@@ -252,7 +252,7 @@ export default function CompleteScreen({ route, navigation }) {
       </ScrollView>
 
       <View className="px-6 pb-5 pt-3" style={{ gap: 12 }}>
-        <PrimaryButton label="Return Home" onPress={handleReturnHome} />
+        <PrimaryButton label="Done" onPress={handleReturnHome} />
         <SecondaryButton label="View Statistics" onPress={handleViewStats} />
       </View>
     </SafeAreaView>

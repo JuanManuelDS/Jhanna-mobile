@@ -66,12 +66,12 @@ describe('CompleteScreen', () => {
     expect(getByText('1 day')).toBeTruthy();
   });
 
-  it('Return Home resets the nav stack to Home', () => {
+  it('Done resets the nav stack to Home', () => {
     const nav = makeNav();
     const { getByLabelText } = render(
       <CompleteScreen navigation={nav} route={makeRoute(validParams)} />
     );
-    fireEvent.press(getByLabelText('Return Home'));
+    fireEvent.press(getByLabelText('Done'));
     expect(nav.reset).toHaveBeenCalledWith({
       index: 0,
       routes: [{ name: 'Home' }],
@@ -129,7 +129,7 @@ describe('ratings', () => {
 
   it('can be skipped', () => {
     const nav = makeNav();
-    fireEvent.press(open(nav).getByLabelText('Return Home'));
+    fireEvent.press(open(nav).getByLabelText('Done'));
     expect(nav.reset).toHaveBeenCalled();
     expect(rateSession).not.toHaveBeenCalled();
   });
