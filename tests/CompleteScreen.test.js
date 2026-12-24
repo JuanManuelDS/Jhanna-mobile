@@ -42,6 +42,14 @@ describe('CompleteScreen', () => {
     expect(getByText('10 min')).toBeTruthy();
   });
 
+  it('says when a session added by hand took place', () => {
+    const route = makeRoute({ ...validParams, addedFor: 'Wednesday, December 23, 7:30 PM' });
+    const { getByText, queryByText } = render(<CompleteScreen navigation={makeNav()} route={route} />);
+    expect(getByText('Meditation added')).toBeTruthy();
+    expect(getByText('Wednesday, December 23, 7:30 PM')).toBeTruthy();
+    expect(queryByText('Session Complete')).toBeNull();
+  });
+
   it('renders the subtitle', () => {
     const { getByText } = render(
       <CompleteScreen navigation={makeNav()} route={makeRoute(validParams)} />

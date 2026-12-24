@@ -3,8 +3,9 @@ import { readHistoryFile, writeHistoryFile } from './historyFile';
 
 // The history lives in two places: AsyncStorage (`sessions`, `streak`) and a file.
 // Reading merges both, and saving writes the merged result to both, so a session
-// is only lost if both copies are lost. Nothing in the app removes sessions, which
-// is what makes merging safe.
+// is only lost if both copies are lost. Nothing in the app takes sessions out of
+// the lists, which is what makes merging safe: one deleted by the user stays, marked
+// with `deletedAt`, or the other copy would bring it back.
 
 const SESSIONS_KEY = 'sessions';
 const STREAK_KEY = 'streak';
@@ -20,6 +21,11 @@ export function runExclusive(task) {
 
 function isSession(s) {
   return s != null && typeof s.date === 'string' && typeof s.duration === 'number';
+}
+
+// Only sessions added by hand can be deleted. A mark on any other is ignored.
+export function isDeleted(s) {
+  return s.manual === true && Number.isFinite(s.deletedAt);
 }
 
 function sessionKey(s) {
@@ -42,6 +48,18 @@ function withLatestRatings(sessions, lists) {
   });
 }
 
+// Once any copy marks a session as deleted, it stays deleted.
+function withDeletions(sessions, lists) {
+  const deletedAt = new Map();
+  for (const s of lists.flat()) if (isDeleted(s)) deletedAt.set(sessionKey(s), s.deletedAt);
+  if (deletedAt.size === 0) return sessions;
+  return sessions.map((s) =>
+    s.manual && !isDeleted(s) && deletedAt.has(sessionKey(s))
+      ? { ...s, deletedAt: deletedAt.get(sessionKey(s)) }
+      : s
+  );
+}
+
 export function mergeSessions(...lists) {
   let merged = [];
   let added = false;
@@ -51,7 +69,7 @@ export function mergeSessions(...lists) {
     if (merged.length > 0 && extra.length > 0) added = true;
     merged = [...merged, ...extra];
   }
-  merged = withLatestRatings(merged, lists);
+  merged = withDeletions(withLatestRatings(merged, lists), lists);
   if (!added) return merged;
   return merged.sort(
     (a, b) => a.date.localeCompare(b.date) || (a.timestamp ?? 0) - (b.timestamp ?? 0)

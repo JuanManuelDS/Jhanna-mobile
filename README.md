@@ -8,6 +8,7 @@ Keep track of your mediation habits with the stadistics. Also, predefined medita
 - Configurable preparation and meditation phases with bell transitions
 - Saved, named timers (such as a 60 minute morning) alongside custom sessions
 - Guided meditations with audio
+- Past meditations added by hand, such as a weekly group sit
 - Animated circular countdown timer
 - Streak tracking (current and longest), with partial sessions still counting
 - Evening reminder at 8 PM when a streak of 6 or more days is about to end

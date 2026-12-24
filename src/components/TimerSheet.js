@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Pressable, Alert } from 'react-native';
+import { View, TextInput, Alert } from 'react-native';
 import BottomSheet from './BottomSheet';
 import EditableTimePickerCard from './EditableTimePickerCard';
 import BellSelect from './BellSelect';
+import SheetButton from './SheetButton';
 import {
   PREP_MIN,
   PREP_MAX,
@@ -14,26 +15,6 @@ import {
 } from '../utils/savedTimers';
 
 const TITLES = { custom: 'Custom timer', new: 'New timer', edit: 'Edit timer' };
-
-function SheetButton({ label, onPress, primary = false, disabled = false }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      className={`h-12 flex-1 items-center justify-center rounded-2xl border-[1.5px] ${
-        primary ? 'border-terracotta bg-terracotta' : 'border-brown/30'
-      }`}
-      style={disabled ? { opacity: 0.5 } : null}
-    >
-      <Text className={`font-sans-medium text-[15px] ${primary ? 'text-offwhite' : 'text-brown'}`}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
 
 // mode: 'custom' (run once, or keep it), 'new' or 'edit' (named timer).
 export default function TimerSheet({ mode: initialMode, initial, onClose, onBegin, onSave, onDelete }) {

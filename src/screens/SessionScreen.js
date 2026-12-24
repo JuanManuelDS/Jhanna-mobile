@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Alert, View, StyleSheet, BackHandler } from 'react-native';
+import { View, StyleSheet, BackHandler } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { phaseAt } from '../utils/timer';
@@ -17,6 +17,7 @@ import SessionControls from '../components/SessionControls';
 import StopConfirmModal from '../components/StopConfirmModal';
 import DiscardConfirmModal from '../components/DiscardConfirmModal';
 import useAppStore from '../store/useAppStore';
+import { whenSaved } from '../utils/saveAlert';
 
 export default function SessionScreen({ route, navigation }) {
   const {
@@ -242,24 +243,9 @@ export default function SessionScreen({ route, navigation }) {
           sessionTimestamp,
         });
       };
-      const handleSaveResult = (result) => {
-        if (result.saved) {
-          showComplete(result);
-          return;
-        }
-        Alert.alert(
-          'Session not saved',
-          "Your phone couldn't save this session. Free up some storage and try again before closing the app.",
-          [
-            { text: 'Continue', style: 'cancel', onPress: () => showComplete(result) },
-            { text: 'Try again', onPress: () => retrySaveSessions().then(handleSaveResult) },
-          ],
-          { cancelable: false }
-        );
-      };
       commitCompletedSession({ durationMinutes }).then((result) => {
         sessionTimestamp = result.timestamp;
-        handleSaveResult(result);
+        whenSaved(result, retrySaveSessions, showComplete);
       });
       return;
     }

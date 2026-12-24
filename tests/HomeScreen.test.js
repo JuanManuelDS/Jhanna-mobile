@@ -39,6 +39,7 @@ const mockUpdateSettings = jest.fn();
 const mockUpdateSessionDefaults = jest.fn();
 
 const mockAddTimer = jest.fn();
+const mockAddSession = jest.fn();
 const mockUpdateTimer = jest.fn();
 const mockDeleteTimer = jest.fn();
 
@@ -81,6 +82,7 @@ jest.mock('../src/store/useAppStore', () => {
     updateTimer: (...args) => mockUpdateTimer(...args),
     deleteTimer: (...args) => mockDeleteTimer(...args),
     commitCompletedSession: jest.fn(),
+    addSession: (...args) => mockAddSession(...args),
   };
   return {
     __esModule: true,
@@ -121,6 +123,22 @@ describe('HomeScreen', () => {
     const btn = getByLabelText('Statistics');
     expect(btn).toBeTruthy();
     fireEvent.press(btn);
+  });
+
+  it('adds a past meditation and shows the complete screen for it', async () => {
+    mockAddSession.mockResolvedValue({ saved: true, streak: { current: 15 }, timestamp: 123 });
+    const { getByLabelText, queryByText } = render(<HomeScreen navigation={mockNavigation} />);
+    fireEvent.press(getByLabelText('Add a past meditation'));
+    fireEvent.press(getByLabelText('Yesterday'));
+    await act(async () => {
+      fireEvent.press(getByLabelText('Add'));
+    });
+    expect(mockAddSession).toHaveBeenCalledWith(expect.objectContaining({ duration: 30 }));
+    expect(mockNavigation.navigate).toHaveBeenCalledWith(
+      'Complete',
+      expect.objectContaining({ duration: 30, streakCount: 15, sessionTimestamp: 123 })
+    );
+    expect(queryByText('Add a meditation')).toBeNull();
   });
 
   describe('saved timers', () => {
