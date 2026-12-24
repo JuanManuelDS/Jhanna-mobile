@@ -1,6 +1,7 @@
 import {
   axisTicks,
   formatMins,
+  getMonthScores,
   getReview,
   groupByMonth,
   sessionStart,
@@ -306,5 +307,70 @@ describe('axisTicks', () => {
     expect(axisTicks(0).map((t) => t.mins)).toEqual([0, 5]);
     const ticks = axisTicks(50000);
     expect(ticks[ticks.length - 1].mins).toBeGreaterThanOrEqual(50000);
+  });
+});
+
+describe('getMonthScores', () => {
+  const rated = (date, ratings, hour) => ({ ...session(date, 30, hour), ratings, ratedAt: 1 });
+  const byId = ({ questions }, id) => questions.find((q) => q.id === id);
+
+  it('averages each question over the sessions that answered it', () => {
+    const scores = getMonthScores(
+      [rated('2026-12-01', { focus: 4, body: 3 }), rated('2026-12-02', { focus: 3 }), session('2026-12-03', 30)],
+      TODAY
+    );
+    expect(scores.month).toBe('December');
+    expect(byId(scores, 'focus')).toMatchObject({ average: '3.5', detail: '2 sessions' });
+    expect(byId(scores, 'body')).toMatchObject({ average: '3.0', detail: '1 session' });
+    expect(byId(scores, 'metta')).toMatchObject({ average: '–', detail: 'No scores yet' });
+  });
+
+  it('compares with the month before, also across a new year', () => {
+    const sessions = [
+      rated('2026-10-31', { focus: 1 }),
+      rated('2026-11-01', { focus: 2 }),
+      rated('2026-11-30', { focus: 3 }),
+      rated('2026-12-31', { focus: 5 }),
+    ];
+    expect(byId(getMonthScores(sessions, '2026-12-31'), 'focus')).toMatchObject({ average: '5.0', detail: '2.5 in Nov' });
+    expect(byId(getMonthScores(sessions, '2027-01-01'), 'focus')).toMatchObject({ average: '–', detail: '5.0 in Dec' });
+  });
+
+  it('tells scored, unscored and missed days apart', () => {
+    const { days } = getMonthScores(
+      [rated('2026-12-01', { focus: 4 }), session('2026-12-02', 30), rated('2026-12-04', {})],
+      TODAY
+    );
+    expect(days).toHaveLength(31);
+    expect(days[0]).toMatchObject({ day: 1, practised: true, scores: { focus: 4, body: null } });
+    expect(days[1]).toMatchObject({ practised: true, scores: { focus: null } });
+    expect(days[2]).toMatchObject({ practised: false, scores: { focus: null } });
+    expect(days[3]).toMatchObject({ practised: true, scores: { focus: null } });
+  });
+
+  it('averages several sessions on one day, ignoring the unscored ones', () => {
+    const { days } = getMonthScores(
+      [rated('2026-12-05', { focus: 2 }, 7), rated('2026-12-05', { focus: 5 }, 20), session('2026-12-05', 10, 22)],
+      TODAY
+    );
+    expect(days[4].scores.focus).toBe(4);
+  });
+
+  it.each([
+    ['2026-12-23', 1, 31], // starts on a Tuesday
+    ['2027-02-10', 0, 28], // Monday
+    ['2028-02-10', 1, 29], // leap year
+    ['2026-11-10', 6, 30], // Sunday
+  ])('lays out the month of %s from Monday', (today, offset, length) => {
+    const scores = getMonthScores([], today);
+    expect(scores.offset).toBe(offset);
+    expect(scores.days).toHaveLength(length);
+  });
+
+  it('does not change the sessions it reads', () => {
+    const sessions = [rated('2026-12-01', { focus: 4 }), session('2026-12-02', 30)];
+    const before = JSON.stringify(sessions);
+    getMonthScores(sessions, TODAY);
+    expect(JSON.stringify(sessions)).toBe(before);
   });
 });

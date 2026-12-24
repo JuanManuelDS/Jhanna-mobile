@@ -4,6 +4,8 @@
 // Sessions store the time they ended, so the start is worked out from the
 // duration (time spent paused is not known).
 
+import { RATING_QUESTIONS } from './ratings';
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -432,6 +434,54 @@ export function getReview(period, sessions, todayISO) {
   if (review.total === 0) summary = emptyText;
   else if (!hasEarlier) summary = firstText;
   return { ...review, summary, insights: insights.filter(Boolean) };
+}
+
+// The average answer to one rating question, or null when nobody answered it.
+function averageScore(sessions, id) {
+  const scores = sessions.map((s) => s.ratings?.[id]).filter(Boolean);
+  return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+}
+
+// This month's ratings: an average per question, and a score for every day.
+// Several sessions on one day are averaged. A day's score is null when it had
+// no session, or none that answered the question; `practised` tells them apart.
+export function getMonthScores(sessions, todayISO) {
+  const today = parseISO(todayISO);
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const firstDay = toISO(new Date(year, month, 1));
+  const prevFirst = new Date(year, month - 1, 1);
+  const current = between(sessions, firstDay, todayISO);
+  const previous = between(sessions, toISO(prevFirst), addDays(firstDay, -1));
+  const prevName = MONTHS[prevFirst.getMonth()].slice(0, 3);
+
+  const questions = RATING_QUESTIONS.map(({ id, name, low, high }) => {
+    const average = averageScore(current, id);
+    const before = averageScore(previous, id);
+    const count = current.filter((s) => s.ratings?.[id]).length;
+    let detail = count ? plural(count, 'session') : 'No scores yet';
+    if (before !== null) detail = `${before.toFixed(1)} in ${prevName}`;
+    return { id, name, low, high, average: average === null ? '–' : average.toFixed(1), detail };
+  });
+
+  const days = Array.from({ length: daysInMonth(year, month) }, (_, i) => {
+    const date = addDays(firstDay, i);
+    const onDay = current.filter((s) => s.date === date);
+    const scores = {};
+    for (const { id } of RATING_QUESTIONS) {
+      const score = averageScore(onDay, id);
+      scores[id] = score === null ? null : Math.round(score);
+    }
+    return { date, day: i + 1, practised: onDay.length > 0, scores };
+  });
+
+  return {
+    month: MONTHS[month],
+    // Empty cells before the 1st, in weeks that start on Monday.
+    offset: (parseISO(firstDay).getDay() + 6) % 7,
+    questions,
+    days,
+  };
 }
 
 // Newest first, grouped by month, for the full history.

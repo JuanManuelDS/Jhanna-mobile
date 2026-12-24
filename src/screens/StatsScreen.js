@@ -9,6 +9,7 @@ import ReviewChart from '../components/ReviewChart';
 import StatTiles from '../components/StatTiles';
 import InsightsCard from '../components/InsightsCard';
 import RecentSessionsCard from '../components/RecentSessionsCard';
+import ScoresSection from '../components/ScoresSection';
 import useAppStore from '../store/useAppStore';
 import { formatMins, getReview } from '../utils/insights';
 import { todayLocalISO } from '../utils/date';
@@ -70,6 +71,7 @@ export default function StatsScreen({ navigation }) {
           sessions={sessions}
           onSeeAll={() => navigation.navigate('Sessions')}
         />
+        <ScoresSection sessions={sessions} today={today} />
       </ScrollView>
     </SafeAreaView>
   );
