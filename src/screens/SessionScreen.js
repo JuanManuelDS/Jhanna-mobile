@@ -80,7 +80,7 @@ export default function SessionScreen({ route, navigation }) {
     sessionStartedRef.current = true;
 
     sessionService
-      .start({ prepSec, medSec, bellSound: endBell, isPredefined })
+      .start({ prepSec, medSec, startBell, endBell, isPredefined })
       .catch((e) => console.warn('sessionService.start failed:', e));
 
     // A prep=0 session never goes through a preparation→meditation phase

@@ -9,7 +9,7 @@ import { useBells } from '../src/hooks/useBells';
 import { HISTORY_FILE, readHistoryFile, writeHistoryFile } from '../src/utils/historyFile';
 
 const originalOS = Platform.OS;
-const SESSION = { prepSec: 60, medSec: 600, bellSound: 'Grave', isPredefined: false };
+const SESSION = { prepSec: 60, medSec: 600, startBell: 'Aguda', endBell: 'Grave', isPredefined: false };
 
 let sounds;
 let appStateListeners;
@@ -91,9 +91,11 @@ describe('on iOS', () => {
 
   test('backup bells use the chosen sound', async () => {
     await sessionService.start(SESSION);
-    for (const [notification] of notifee.createTriggerNotification.mock.calls) {
-      expect(notification.ios.sound).toBe('grave.wav');
-    }
+    const sounds = notifee.createTriggerNotification.mock.calls.map(([n]) => [n.id, n.ios.sound]);
+    expect(sounds).toEqual([
+      ['bell-prep', 'aguda.wav'],
+      ['bell-end', 'grave.wav'],
+    ]);
   });
 
   test('the backup bell is cancelled once the in-app bell played, and only then', async () => {

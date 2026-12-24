@@ -31,11 +31,11 @@ const useAppStore = create((set, get) => ({
   meditationsError: null,
 
   // Transient active-session state (not persisted). Shape when non-null:
-  // { id, startedAt, prepSec, medSec, isPredefined, bellSound,
+  // { id, startedAt, prepSec, medSec, isPredefined, startBell, endBell,
   //   pausedAccumMs, pauseStartedAt }
   activeSession: null,
 
-  beginSession: ({ id, startedAt, prepSec, medSec, isPredefined, bellSound }) =>
+  beginSession: ({ id, startedAt, prepSec, medSec, isPredefined, startBell, endBell }) =>
     set({
       activeSession: {
         id,
@@ -43,7 +43,8 @@ const useAppStore = create((set, get) => ({
         prepSec,
         medSec,
         isPredefined,
-        bellSound,
+        startBell,
+        endBell,
         pausedAccumMs: 0,
         pauseStartedAt: null,
       },

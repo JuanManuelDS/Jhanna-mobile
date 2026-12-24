@@ -105,6 +105,15 @@ describe('SessionScreen', () => {
     );
   });
 
+  it('passes both chosen bells to sessionService.start', async () => {
+    const route = { params: { ...mockRoute.params, startBell: 'None', endBell: 'Grave' } };
+    render(<SessionScreen route={route} navigation={mockNavigation} />);
+    await act(async () => {});
+    expect(mockSessionStart).toHaveBeenCalledWith(
+      expect.objectContaining({ startBell: 'None', endBell: 'Grave' })
+    );
+  });
+
   it('Pause button toggles label between Pause and Resume', () => {
     const { getByLabelText } = render(
       <SessionScreen route={mockRoute} navigation={mockNavigation} />
