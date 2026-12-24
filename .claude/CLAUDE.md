@@ -1,66 +1,67 @@
 # Meditation Timer App
 
-## Project Overview
-A personal mobile meditation timer app built for daily use. No authentication, no backend — all data stored on-device.
+A personal meditation timer for daily use, mainly on Android. No accounts and no backend: all data stays on the phone. The only download is the guided audio, fetched from this repository's GitHub release on first open.
+
+It should feel calm, warm and minimal. Prefer simplicity over features.
+
+## Never lose sessions
+Losing sessions is the one unacceptable bug in this app.
+
+- The history is stored twice: in AsyncStorage and in `meditation-history/history.json` in the document directory (`src/utils/history.js`). Always save through `saveSessions`.
+- Android's backup only includes what `plugins/withHistoryBackup.js` lists. Keep it far below 25 MB, because above that Android stops backing up the app.
+- Any change that touches saved data or backup needs thorough tests.
+- Never uninstall the app from a phone or clear its data, not even to get past an install or signature error.
+
+## Commands
+- `npm install`, then `npm test` (Jest, setup in `tests/setup.js`). One file: `npx jest tests/streak.test.js`
+- `npx expo run:android --device` builds and installs on a connected phone. Expo Go won't work, because Notifee needs a native build.
+- `android/` and `ios/` are generated and gitignored. Changes in `plugins/` or to native settings in `app.json` only reach the app once `android/` is regenerated.
+- Before `npx expo prebuild --clean`, check `android.package` in `app.json`. `com.anonymous.Jhannamobiledev` and `com.anonymous.Jhannamobile` are two separate apps on the phone, each with its own history, and the command switches the build to whichever id is there.
 
 ## Tech Stack
-- **Framework:** React Native + Expo (managed workflow)
-- **Styling:** NativeWind (Tailwind CSS for React Native)
-- **State Management:** Zustand
-- **Navigation:** React Navigation (stack navigator)
-- **Local Storage:** AsyncStorage
-- **Audio:** expo-av
-- **Charts:** Victory Native
-- **Icons:** @expo/vector-icons
-- **Animations:** react-native-reanimated + react-native-svg
+React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStorage, expo-av (sound), react-native-svg (icons, timer and charts), react-native-reanimated, Notifee (notifications and Android foreground service).
 
-## Color Palette
-| Name       | Hex       | Usage                          |
-|------------|-----------|--------------------------------|
-| Cream      | `#F5E6D3` | Backgrounds                    |
-| Tan/Sand   | `#C8A96E` | Cards, secondary elements      |
-| Warm Gold  | `#D4B856` | Accents, progress arcs, chart lines |
-| Terracotta | `#E8936A` | Primary buttons, chart bars    |
-| Muted Coral| `#D4796A` | Secondary buttons, highlights  |
-| Warm Brown | `#A0654A` | Text, icons, outlines          |
+- Import `expo-file-system` from `expo-file-system/legacy`. The default export no longer has `documentDirectory` or the `*Async` helpers.
 
-## App Screens (4 total)
+## Code Style
+- Functional components only
+- Style with NativeWind classes. Use `StyleSheet.create` only for what they don't cover well, such as shadows and animated layers
+- Color names are in `tailwind.config.js`. Cream is the background, terracotta the primary buttons, coral the stop and discard actions, brown and ink the text
+- One file per screen in `src/screens/`, shared components in `src/components/`, logic without UI in `src/utils/`, notifications and session lifecycle in `src/services/`
 
-### 1. Home / Timer Setup
-- Streak counter (consecutive days) with flame icon at top
-- "Your timers" panel: a tile per saved, named timer (tap to select, pencil to edit or delete) and a "New" button
-- "Custom" tile opens a sheet with the preparation and meditation time pickers and the bells: begin once, or save as a named timer
-- "Guided" tile opens a sheet with the audio meditations
-- Large "Begin" button in terracotta that names the selected timer; the last selected timer is remembered, and with none selected it uses the last custom times
-- Small icon to navigate to Statistics screen
+## Behavior that isn't obvious from the code
 
-### 2. Active Session
-- Full-screen, deep warm brown background
-- Large circular countdown timer with animated arc (react-native-svg + reanimated)
-- Phase label: "Preparation" or "Meditation"
-- Bell sound plays at phase transition (prep → meditation) and at session end (expo-av)
-- Pause/resume and stop buttons only — no distractions
+### Sessions
+- A session doesn't end by itself. At the end of the set time the bell rings and the timer keeps counting extra time until the user stops it
+- Stop pauses and asks: save, discard or continue. From 1 minute of extra time, the user can save with or without it
+- Discarding, or stopping during preparation, saves nothing. Otherwise any meditation of 1 second or more is saved
+- `duration` is meditation time only, in whole minutes rounded down (27:59 saves as 27), with a minimum of 1
 
-### 3. Session Complete
-- Card showing: checkmark/lotus icon, "Session Complete", duration, date, updated streak
-- Two buttons: "Return Home" and "View Statistics"
+### Bells
+- The start and end bells are chosen per timer from `src/utils/bells.js`, or "None". Stored names are Spanish (`Aguda`), shown names are English ("Sharp"). Don't rename the stored ones
+- The in-app bell plays first. A scheduled notification rings 1.5 seconds later only if it didn't, for example with the screen off (`src/services/sessionService.js`)
+- Guided meditations play no bells
 
-### 4. Statistics / History
-- Header with back arrow and the current streak
-- Week / Month / Year tabs (Month first). Each shows the total so far, a comparison, a chart, three stat tiles and up to three written insights
-- Charts (react-native-svg) share one color pair: warm brown for the current period (or the fullest month), terracotta for the rest
+### Streak
+- A day counts if it has at least one saved session, complete or partial
+- The current streak stays alive through today until a full calendar day is missed. Then it is 0 until the next session
+
+### Evening reminder
+- One notification at 8 PM local time, only on a day without a session and with a streak of 6+ days. Never during a session
+- 6–14 days: encouragement. 15+: encouragement and streak reminders alternate daily. The day before 30, 50, 100 or 365: milestone phrase
+- It only reads sessions; it must never write them
+
+### Statistics
 - Today only counts in comparisons once it has a session
-- Insights are worked out in `src/utils/insights.js` from the saved sessions and are left out when there is too little data
-- Last three sessions, with "See all" opening the full history grouped by month (`SessionsScreen`)
+- Charts share one color pair: brown for the current period (or the fullest month), terracotta for the rest
+- Insights are left out when there is too little data
 
 ## Data Model (AsyncStorage)
 
 ```json
 {
-  "settings": {
-    "prepTime": 1,
-    "meditationTime": 10
-  },
+  "settings": { "prepSeconds": 60, "meditationTime": 10, "startBell": "Aguda", "endBell": "Grave" },
+  "sessionDefaults": { "lastPredefinedId": null, "lastTimerId": "timer-1745654400000" },
   "savedTimers": [
     {
       "id": "timer-1745654400000",
@@ -71,65 +72,9 @@ A personal mobile meditation timer app built for daily use. No authentication, n
       "endBell": "Grave"
     }
   ],
-  "sessions": [
-    {
-      "date": "2026-04-26",
-      "duration": 10,
-      "timestamp": 1745654400000
-    }
-  ],
-  "streak": {
-    "current": 5,
-    "longest": 12
-  }
+  "sessions": [{ "date": "2026-04-26", "duration": 10, "timestamp": 1745654400000 }],
+  "streak": { "current": 5, "longest": 12 }
 }
 ```
 
-Sessions include both fully completed and early-ended (partial) sessions. `duration` always represents meditation time only — preparation time is never counted. A partial session is saved when the user confirms "End Session" via the stop confirmation modal; it is only saved if at least 1 second of meditation has elapsed (i.e. stopping during preparation saves nothing). Durations are rounded down to whole minutes (27:59 saves as 27); sub-minute meditations count as 1 minute.
-
-Losing sessions is the one unacceptable bug in this app, so the history is stored twice: in AsyncStorage and in `meditation-history/history.json` in the document directory (`src/utils/history.js`). Always save through `saveSessions`. Android's backup only includes what `plugins/withHistoryBackup.js` lists; keep it far below 25 MB, because above that Android stops backing up the app.
-
-## Streak Logic
-- A day counts if at least one completed or partial session exists for that date
-- Streak increments if the user meditated yesterday and today
-- Streak resets to 1 if the user missed a full calendar day
-- Longest streak updates whenever current streak surpasses it
-- Partial sessions (ended early via Stop confirmation) count toward the streak
-
-## Evening Streak Reminder
-- One notification at 8 PM local time, only on a day without a session and with a streak of 6+ days
-- Phrases and rules: `src/utils/streakReminder.js`; scheduling: `src/services/streakReminderService.js`
-- 6–14 days: encouragement. 15+: encouragement and streak reminders alternate daily. The day before 30, 50, 100 or 365: milestone phrase
-- Scheduled ahead for the evening after the last session, and replaced or cancelled when sessions change. Never fires during a session
-- It only reads sessions; it must never write them
-
-## Audio
-- Use two bell sound files: `bell_start.mp3` and `bell_end.mp3`
-- Bell plays once when preparation ends and meditation begins
-- Bell plays once when meditation ends
-- Load sounds with `Audio.Sound.createAsync()` from expo-av
-
-## Code Style
-- Functional components only, no classes
-- All styling with NativeWind classes (no StyleSheet.create unless NativeWind doesn't cover it)
-- Keep each screen in its own file under `src/screens/`
-- Zustand store in `src/store/`
-- Shared components in `src/components/`
-- Navigation config in `src/navigation/`
-
-## File Structure
-```
-src/
-├── components/       # Reusable components (TimePicker, StatCard, etc.)
-├── navigation/       # React Navigation stack config
-├── screens/          # HomeScreen, SessionScreen, CompleteScreen, StatsScreen
-├── store/            # Zustand store (useAppStore.js)
-├── assets/           # Bell sound files
-└── utils/            # Streak calculation, date helpers
-```
-
-## Important Notes
-- This is a personal project — no auth, no API, no backend
-- All persistence is local via AsyncStorage
-- The app should feel calm, warm, and minimal at all times
-- Prefer simplicity over features — no overengineering
+`prepSeconds` is in seconds, `meditationTime` and `duration` in minutes. `settings` holds the last custom times.
