@@ -60,7 +60,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - Today only counts in comparisons once it has a session
 - Charts share one color pair: brown for the current period (or the fullest month), terracotta for the rest
 - Insights are left out when there is too little data
-- "How it felt", at the end, always shows the current month's ratings, whichever period is chosen. Its calendar is the exception to the color pair: one hue from light (1) to dark (5)
+- "How it felt", at the end, opens on the current month's ratings, whichever period is chosen. Its arrows go back to the month of the first rating. Its calendar is the exception to the color pair: one hue from light (1) to dark (5)
 
 ## Data Model (AsyncStorage)
 

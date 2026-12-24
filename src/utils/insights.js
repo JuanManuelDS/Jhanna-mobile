@@ -442,16 +442,19 @@ function averageScore(sessions, id) {
   return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
 }
 
-// This month's ratings: an average per question, and a score for every day.
+// One month's ratings: an average per question, and a score for every day.
+// `monthsBack` is 0 for the current month, 1 for the one before, and so on.
 // Several sessions on one day are averaged. A day's score is null when it had
 // no session, or none that answered the question; `practised` tells them apart.
-export function getMonthScores(sessions, todayISO) {
+export function getMonthScores(sessions, todayISO, monthsBack = 0) {
   const today = parseISO(todayISO);
-  const year = today.getFullYear();
-  const month = today.getMonth();
+  const first = new Date(today.getFullYear(), today.getMonth() - monthsBack, 1);
+  const year = first.getFullYear();
+  const month = first.getMonth();
   const firstDay = toISO(new Date(year, month, 1));
   const prevFirst = new Date(year, month - 1, 1);
-  const current = between(sessions, firstDay, todayISO);
+  const lastDay = addDays(firstDay, daysInMonth(year, month) - 1);
+  const current = between(sessions, firstDay, monthsBack ? lastDay : todayISO);
   const previous = between(sessions, toISO(prevFirst), addDays(firstDay, -1));
   const prevName = MONTHS[prevFirst.getMonth()].slice(0, 3);
 
@@ -477,11 +480,23 @@ export function getMonthScores(sessions, todayISO) {
 
   return {
     month: MONTHS[month],
+    title: year === today.getFullYear() ? MONTHS[month] : `${MONTHS[month]} ${year}`,
     // Empty cells before the 1st, in weeks that start on Monday.
     offset: (parseISO(firstDay).getDay() + 6) % 7,
     questions,
     days,
   };
+}
+
+// How many months back the first rated session is, or 0 when there is none.
+export function monthsOfScores(sessions, todayISO) {
+  const rated = sessions.filter((s) => RATING_QUESTIONS.some(({ id }) => s.ratings?.[id]));
+  if (!rated.length) return 0;
+  const first = parseISO(rated.reduce((min, s) => (s.date < min ? s.date : min), rated[0].date));
+  const today = parseISO(todayISO);
+  const months =
+    (today.getFullYear() - first.getFullYear()) * 12 + today.getMonth() - first.getMonth();
+  return Math.max(months, 0);
 }
 
 // Newest first, grouped by month, for the full history.

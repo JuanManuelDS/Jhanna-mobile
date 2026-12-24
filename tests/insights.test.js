@@ -4,6 +4,7 @@ import {
   getMonthScores,
   getReview,
   groupByMonth,
+  monthsOfScores,
   sessionStart,
   sessionStartDay,
 } from '../src/utils/insights';
@@ -365,6 +366,30 @@ describe('getMonthScores', () => {
     const scores = getMonthScores([], today);
     expect(scores.offset).toBe(offset);
     expect(scores.days).toHaveLength(length);
+  });
+
+  it('shows an earlier month in full, with the year when it is another one', () => {
+    const sessions = [
+      rated('2026-11-30', { focus: 2 }),
+      rated('2026-12-01', { focus: 3 }),
+      rated('2026-12-31', { focus: 5 }),
+      rated('2027-01-01', { focus: 1 }),
+    ];
+    const december = getMonthScores(sessions, '2027-01-31', 1);
+    expect(december).toMatchObject({ month: 'December', title: 'December 2026', offset: 1 });
+    expect(december.days).toHaveLength(31);
+    expect(december.days[30].scores.focus).toBe(5);
+    expect(byId(december, 'focus')).toMatchObject({ average: '4.0', detail: '2.0 in Nov' });
+    expect(getMonthScores(sessions, '2027-03-31', 1)).toMatchObject({ title: 'February', offset: 0 });
+  });
+
+  it('goes back to the month of the first rating, not of the first session', () => {
+    expect(monthsOfScores([], TODAY)).toBe(0);
+    expect(monthsOfScores([session('2025-01-05', 30), rated('2025-02-01', {})], TODAY)).toBe(0);
+    expect(monthsOfScores([session('2025-01-05', 30), rated('2026-12-01', { body: 2 })], TODAY)).toBe(0);
+    const sessions = [rated('2026-12-05', { focus: 2 }), rated('2026-11-30', { metta: 5 })];
+    expect(monthsOfScores(sessions, '2026-12-31')).toBe(1);
+    expect(monthsOfScores(sessions, '2028-01-01')).toBe(14);
   });
 
   it('does not change the sessions it reads', () => {

@@ -181,6 +181,30 @@ describe('StatsScreen', () => {
     expect(getByText('Barely')).toBeTruthy();
   });
 
+  it('moves the scores between months, back to the first rating', () => {
+    const rate = (s, focus) => ({ ...s, ratings: { focus }, ratedAt: 1 });
+    const [october, november, ...december] = SESSIONS;
+    setStore({ sessions: [october, rate(november, 2), ...december.map((s) => rate(s, 4))] });
+    const { getByLabelText, getByText } = renderStats();
+    expect(getByLabelText('Next month').props.accessibilityState.disabled).toBe(true);
+
+    fireEvent.press(getByLabelText('Previous month'));
+    expect(getByText('November, from the scores you give after each sit')).toBeTruthy();
+    expect(getByLabelText('November 10, 2 of 5')).toBeTruthy();
+    expect(getByLabelText('Focus, average 2.0, 1 session')).toBeTruthy();
+    expect(getByText('December so far')).toBeTruthy();
+    expect(getByLabelText('Previous month').props.accessibilityState.disabled).toBe(true);
+
+    fireEvent.press(getByLabelText('Next month'));
+    expect(getByLabelText('December 21, 4 of 5')).toBeTruthy();
+  });
+
+  it('has no month arrows until an earlier month has ratings', () => {
+    const { queryByLabelText } = renderStats();
+    expect(queryByLabelText('Previous month')).toBeNull();
+    expect(queryByLabelText('Next month')).toBeNull();
+  });
+
   it('keeps the scores on the current month when the period changes', () => {
     const { getByLabelText, getByText, getAllByTestId } = renderStats();
     fireEvent.press(getByLabelText('Year'));

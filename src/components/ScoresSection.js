@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import StatsCard from './StatsCard';
-import { getMonthScores } from '../utils/insights';
+import { getMonthScores, monthsOfScores } from '../utils/insights';
 import { RATING_VALUES } from '../utils/ratings';
 
 // One hue from light (1) to dark (5).
@@ -59,7 +60,25 @@ function DayCell({ month, day, practised, score }) {
   );
 }
 
-function Calendar({ month, offset, days, question }) {
+function MonthArrow({ icon, label, disabled, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      className={`h-11 w-11 items-center justify-center rounded-xl bg-brown/10 ${
+        disabled ? 'opacity-40' : ''
+      }`}
+    >
+      <MaterialCommunityIcons name={icon} size={22} color="#A0654A" />
+    </Pressable>
+  );
+}
+
+function Calendar({ scores, question, monthsBack, oldest, onMove }) {
+  const { month, title, offset, days } = scores;
   const cells = [...Array(offset).fill(null), ...days];
   while (cells.length % 7) cells.push(null);
   const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
@@ -67,10 +86,33 @@ function Calendar({ month, offset, days, question }) {
   return (
     <StatsCard className="mt-3.5" testID="score-calendar">
       <View className="flex-row items-center justify-between">
-        <Text accessibilityRole="header" className="font-serif text-2xl text-brown">
-          {month}
-        </Text>
-        <Text className="font-sans-semibold text-sm text-ink">{question.name}</Text>
+        <View className="flex-1 pr-2">
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            className="font-serif text-2xl text-brown"
+          >
+            {title}
+          </Text>
+          <Text className="font-sans-semibold text-sm text-ink">{question.name}</Text>
+        </View>
+        {oldest > 0 && (
+          <View className="flex-row gap-2">
+            <MonthArrow
+              icon="chevron-left"
+              label="Previous month"
+              disabled={monthsBack >= oldest}
+              onPress={() => onMove(monthsBack + 1)}
+            />
+            <MonthArrow
+              icon="chevron-right"
+              label="Next month"
+              disabled={monthsBack === 0}
+              onPress={() => onMove(monthsBack - 1)}
+            />
+          </View>
+        )}
       </View>
 
       <View className="mt-3 flex-row">
@@ -110,13 +152,18 @@ function Calendar({ month, offset, days, question }) {
   );
 }
 
-// Always shows the current month, whichever period is chosen above.
+// Opens on the current month, whichever period is chosen above. The arrows go
+// back as far as the first rated session, and only show once there is one in an
+// earlier month.
 export default function ScoresSection({ sessions, today }) {
   const [selectedId, setSelectedId] = useState('focus');
-  const { month, offset, days, questions } = useMemo(
-    () => getMonthScores(sessions, today),
-    [sessions, today]
+  const [monthsBack, setMonthsBack] = useState(0);
+  const oldest = useMemo(() => monthsOfScores(sessions, today), [sessions, today]);
+  const scores = useMemo(
+    () => getMonthScores(sessions, today, monthsBack),
+    [sessions, today, monthsBack]
   );
+  const { title, questions } = scores;
   const selected = questions.find((q) => q.id === selectedId);
 
   return (
@@ -126,7 +173,7 @@ export default function ScoresSection({ sessions, today }) {
           How it felt
         </Text>
         <Text className="font-sans text-sm text-ink">
-          {month}, from the scores you give after each sit
+          {title}, from the scores you give after each sit
         </Text>
       </View>
       <View className="mt-3.5 flex-row gap-2.5">
@@ -139,7 +186,13 @@ export default function ScoresSection({ sessions, today }) {
           />
         ))}
       </View>
-      <Calendar month={month} offset={offset} days={days} question={selected} />
+      <Calendar
+        scores={scores}
+        question={selected}
+        monthsBack={monthsBack}
+        oldest={oldest}
+        onMove={setMonthsBack}
+      />
     </View>
   );
 }
