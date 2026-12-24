@@ -32,7 +32,7 @@ const useAppStore = create((set, get) => ({
   meditationsProgress: {},   // { [id]: 0..1 }
   meditationsCompletedCount: 0,
   meditationsTotalCount: 0,
-  meditationsError: null,
+  meditationsError: null,    // null | 'check' | 'all' | 'some', a text in src/i18n
 
   // Transient active-session state (not persisted). Shape when non-null:
   // { id, startedAt, prepSec, medSec, isPredefined, startBell, endBell,
@@ -216,7 +216,7 @@ const useAppStore = create((set, get) => ({
         meditationsReady: false,
         meditationsCheckDone: true,
         meditationsStatus: 'failed',
-        meditationsError: "Couldn't check your meditations",
+        meditationsError: 'check',
       });
     }
   },
@@ -252,7 +252,7 @@ const useAppStore = create((set, get) => ({
       console.warn('downloadMissingMeditations failed:', e);
       set({
         meditationsStatus: 'failed',
-        meditationsError: "Couldn't download your meditations",
+        meditationsError: 'all',
       });
       return;
     }
@@ -268,7 +268,7 @@ const useAppStore = create((set, get) => ({
         meditationsStatus: 'failed',
         meditationsFailedIds: failedIds,
         meditationsMissingIds: failedIds,
-        meditationsError: "Couldn't download some meditations",
+        meditationsError: 'some',
       });
     }
   },

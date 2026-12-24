@@ -12,16 +12,18 @@ import RecentSessionsCard from '../components/RecentSessionsCard';
 import ManualSessionSheet from '../components/ManualSessionSheet';
 import ScoresSection from '../components/ScoresSection';
 import useAppStore from '../store/useAppStore';
-import { formatMins, getReview } from '../utils/insights';
+import { getReview } from '../utils/insights';
 import { getPatterns } from '../utils/patterns';
 import { todayLocalISO } from '../utils/date';
+import { useStrings } from '../i18n';
 
 function StreakChip({ days }) {
-  const text = `${days} ${days === 1 ? 'day' : 'days'}`;
+  const t = useStrings();
+  const text = t.format.days(days);
   return (
     <View
       accessible
-      accessibilityLabel={`Current streak: ${text}`}
+      accessibilityLabel={t.stats.currentStreak(text)}
       className="flex-row items-center gap-1.5 rounded-[20px] border border-sand/50 bg-sand/20 py-1.5 pl-2 pr-3"
     >
       <MaterialCommunityIcons name="fire" size={18} color="#E8936A" />
@@ -31,13 +33,15 @@ function StreakChip({ days }) {
 }
 
 export default function StatsScreen({ navigation }) {
+  const t = useStrings();
   const [period, setPeriod] = useState('month');
   const [editing, setEditing] = useState(null);
   const sessions = useAppStore((s) => s.sessions);
   const streak = useAppStore((s) => s.streak);
   const today = todayLocalISO();
-  const review = useMemo(() => getReview(period, sessions, today), [period, sessions, today]);
-  const patterns = useMemo(() => getPatterns(sessions, today), [sessions, today]);
+  // `t` is there because both come with their texts written.
+  const review = useMemo(() => getReview(period, sessions, today), [period, sessions, today, t]);
+  const patterns = useMemo(() => getPatterns(sessions, today), [sessions, today, t]);
 
   return (
     <SafeAreaView className="flex-1 bg-cream" edges={['bottom']}>
@@ -45,7 +49,7 @@ export default function StatsScreen({ navigation }) {
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader title="Your Practice" onBack={() => navigation.goBack()}>
+        <ScreenHeader title={t.stats.title} onBack={() => navigation.goBack()}>
           <StreakChip days={streak.current} />
         </ScreenHeader>
 
@@ -54,7 +58,7 @@ export default function StatsScreen({ navigation }) {
         <StatsCard className="mt-3.5" testID="summary-card">
           <Text className="font-sans-medium text-sm text-ink">{review.heading}</Text>
           <Text testID="period-total" className="font-serif text-[44px] leading-[54px] text-brown">
-            {formatMins(review.total)}
+            {t.format.mins(review.total)}
           </Text>
           <Text testID="period-summary" className="font-sans-medium text-[15px] leading-5 text-ink">
             {review.summary}

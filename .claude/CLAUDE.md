@@ -28,9 +28,18 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - Functional components only
 - Style with NativeWind classes. Use `StyleSheet.create` only for what they don't cover well, such as shadows and animated layers
 - Color names are in `tailwind.config.js`. Cream is the background, terracotta the primary buttons, coral the stop and discard actions, brown and ink the text
+- Every text the user sees or hears lives in `src/i18n/en.js` and `src/i18n/es.js`, with the same keys. Never write one in a component
 - One file per screen in `src/screens/`, shared components in `src/components/`, logic without UI in `src/utils/`, notifications and session lifecycle in `src/services/`
 
 ## Behavior that isn't obvious from the code
+
+### Language
+- English and Spanish. The first open asks, before the audio download, starting on the phone's language. It asks until one is chosen, so phones that already had the app are asked once after the update. The globe on Home changes it later
+- It is stored alone, under `language`, and must never touch the sessions
+- Components read texts with `useStrings()`. Everything else calls `getStrings()` when it needs them, never when the file loads
+- Texts with numbers or names in them are whole sentences in each language, not joined pieces
+- Spanish speaks as "tú", avoids words that change with the user's gender, and uses 24-hour times and decimal commas
+- The guided recordings are not translated. Their instructions are in English
 
 ### Sessions
 - A session doesn't end by itself. At the end of the set time the bell rings and the timer keeps counting extra time until the user stops it
@@ -50,7 +59,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - For a short time ratings were 1–10, saved with `outOf: 10`. They stay stored as given and are halved when read, so always read scores through `getScore` (`src/utils/ratings.js`)
 
 ### Bells
-- The start and end bells are chosen per timer from `src/utils/bells.js`, or "None". Stored names are Spanish (`Aguda`), shown names are English ("Sharp"). Don't rename the stored ones
+- The start and end bells are chosen per timer from `src/utils/bells.js`, or "None". Stored names are Spanish (`Aguda`), shown names depend on the language ("Sharp"). Don't rename the stored ones
 - The in-app bell plays first. A scheduled notification rings 1.5 seconds later only if it didn't, for example with the screen off (`src/services/sessionService.js`)
 - Guided meditations play no bells
 
@@ -62,6 +71,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - One notification at 8 PM local time, only on a day without a session and with a streak of 6+ days. Never during a session
 - 6–14 days: encouragement. 15+: encouragement and streak reminders alternate daily. The day before 30, 50, 100 or 365: milestone phrase
 - It only reads sessions; it must never write them
+- The last phrase is stored as its id, such as `streak.2`, which is its position in `reminders`. The scheduled one is replaced when the language changes
 
 ### Statistics
 - Today only counts in comparisons once it has a session
@@ -74,6 +84,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 
 ```json
 {
+  "language": "es",
   "settings": { "prepSeconds": 60, "meditationTime": 10, "startBell": "Aguda", "endBell": "Grave" },
   "sessionDefaults": { "lastPredefinedId": null, "lastTimerId": "timer-1745654400000", "lastAdded": { "startMinutes": 1170, "duration": 45 } },
   "savedTimers": [
@@ -91,4 +102,4 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 }
 ```
 
-`prepSeconds` is in seconds, `meditationTime` and `duration` in minutes. `settings` holds the last custom times, and `lastAdded` the start (minutes from midnight) and length of the last session added by hand.
+`language` is plain text (`es` or `en`), and is missing until one is chosen. `prepSeconds` is in seconds, `meditationTime` and `duration` in minutes. `settings` holds the last custom times, and `lastAdded` the start (minutes from midnight) and length of the last session added by hand.

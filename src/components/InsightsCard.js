@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import StatsCard from './StatsCard';
+import { useStrings } from '../i18n';
 
 function InsightRow({ icon, title, detail, isFirst }) {
   return (
@@ -22,6 +23,7 @@ function InsightRow({ icon, title, detail, isFirst }) {
 }
 
 function UnclearPatterns({ patterns }) {
+  const t = useStrings();
   const [open, setOpen] = useState(false);
   return (
     <View className="mt-[18px] rounded-2xl border border-brown/40">
@@ -32,7 +34,7 @@ function UnclearPatterns({ patterns }) {
         className="min-h-[48px] flex-row items-center justify-between px-4 py-2.5"
       >
         <Text className="font-sans-medium text-sm text-ink">
-          No clear pattern yet ({patterns.length})
+          {t.stats.noPattern(patterns.length)}
         </Text>
         <MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={20} color="#A0654A" />
       </Pressable>
@@ -49,12 +51,13 @@ function UnclearPatterns({ patterns }) {
 
 // `insights` follow the chosen period. `patterns` come from every rated session.
 export default function InsightsCard({ insights, patterns }) {
+  const t = useStrings();
   const { missing, clear, unclear } = patterns;
   return (
-    <StatsCard title="What stands out" className="mt-3.5" testID="insights-card">
+    <StatsCard title={t.stats.standsOut} className="mt-3.5" testID="insights-card">
       {insights.length === 0 && (
         <Text className="mt-2 font-sans text-[13px] leading-[19px] text-ink">
-          Patterns in your practice will show up here after a few sessions.
+          {t.stats.noInsights}
         </Text>
       )}
       {insights.map((insight, i) => (
@@ -63,12 +66,11 @@ export default function InsightsCard({ insights, patterns }) {
 
       <View className="mt-[18px] border-t border-sand/25 pt-4" testID="score-patterns">
         <Text accessibilityRole="header" className="font-sans-semibold text-[13px] text-ink">
-          From all your scores
+          {t.stats.fromScores}
         </Text>
         {missing > 0 && (
           <Text className="mt-1 font-sans text-[13px] leading-[19px] text-ink">
-            After {missing} more scored {missing === 1 ? 'sit' : 'sits'}, the app will start looking
-            for what goes with a better focus, body and metta.
+            {t.stats.missingScores(missing)}
           </Text>
         )}
         {clear.map((pattern, i) => (

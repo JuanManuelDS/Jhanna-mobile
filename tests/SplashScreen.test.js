@@ -1,6 +1,7 @@
 import { render, act } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import SplashScreen from '../src/screens/SplashScreen';
+import { useLanguageStore } from '../src/i18n';
 
 const mockNavigation = {
   replace: jest.fn(),
@@ -32,6 +33,7 @@ beforeEach(() => {
   mockHydrated = true;
   mockMeditationsCheckDone = true;
   mockMeditationsReady = true;
+  useLanguageStore.setState({ language: 'en', chosen: true, loaded: true });
   jest.useRealTimers();
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   jest.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({ remove: jest.fn() });
@@ -189,4 +191,27 @@ test('calls checkMeditationFiles on mount', async () => {
   render(<SplashScreen navigation={mockNavigation} />);
   await act(async () => {});
   expect(mockCheckMeditationFiles).toHaveBeenCalledTimes(1);
+});
+
+// 10. The language question comes before the download, and before Home for whoever
+// already had the app
+test.each([true, false])('asks for the language if it was never chosen (files ready: %s)', async (ready) => {
+  jest.useFakeTimers();
+  mockMeditationsReady = ready;
+  useLanguageStore.setState({ chosen: false });
+  render(<SplashScreen navigation={mockNavigation} />);
+  await act(async () => { jest.advanceTimersByTime(3000); });
+  await act(async () => {});
+  expect(mockNavigation.replace.mock.calls).toEqual([['Language']]);
+});
+
+// 11. Without this it could ask someone who has already chosen
+test('waits until the saved language has been read', async () => {
+  jest.useFakeTimers();
+  useLanguageStore.setState({ chosen: false, loaded: false });
+  render(<SplashScreen navigation={mockNavigation} />);
+  await act(async () => { jest.advanceTimersByTime(5000); });
+  expect(mockNavigation.replace).not.toHaveBeenCalled();
+  await act(async () => { useLanguageStore.setState({ chosen: true, loaded: true }); });
+  expect(mockNavigation.replace.mock.calls).toEqual([['Home']]);
 });

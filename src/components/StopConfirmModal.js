@@ -8,6 +8,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { useEffect } from 'react';
+import { useStrings } from '../i18n';
 
 export default function StopConfirmModal({
   visible,
@@ -17,6 +18,7 @@ export default function StopConfirmModal({
   showExtraTimeSplit,
   onSaveWithoutExtra,
 }) {
+  const t = useStrings();
   const backdropOpacity = useSharedValue(0);
   const cardOpacity = useSharedValue(0);
   const cardScale = useSharedValue(0.92);
@@ -80,11 +82,11 @@ export default function StopConfirmModal({
               </View>
 
               <Text className="text-brown font-sans-semibold" style={styles.title}>
-                End Session?
+                {t.session.endTitle}
               </Text>
 
               <Text className="text-brown font-sans text-center mt-1.5 mb-3" style={styles.body}>
-                Your progress for this session will be saved.
+                {t.session.endText}
               </Text>
 
               <View className="w-full gap-2.5">
@@ -92,11 +94,11 @@ export default function StopConfirmModal({
                   onPress={onConfirm}
                   style={({ pressed }) => [styles.confirmShadow, pressed && styles.pressed]}
                   accessibilityRole="button"
-                  accessibilityLabel={showExtraTimeSplit ? 'Save with extra time' : 'Save Session'}
+                  accessibilityLabel={showExtraTimeSplit ? t.session.saveWithExtra : t.session.save}
                 >
                   <View className="bg-coral rounded-[14px] py-[13px] items-center w-full">
                     <Text className="text-cream font-sans-medium" style={styles.btnText}>
-                      {showExtraTimeSplit ? 'Save with extra time' : 'Save Session'}
+                      {showExtraTimeSplit ? t.session.saveWithExtra : t.session.save}
                     </Text>
                   </View>
                 </Pressable>
@@ -106,14 +108,14 @@ export default function StopConfirmModal({
                     onPress={onSaveWithoutExtra}
                     style={({ pressed }) => [pressed && styles.pressed]}
                     accessibilityRole="button"
-                    accessibilityLabel="Save without extra time"
+                    accessibilityLabel={t.session.saveWithoutExtra}
                   >
                     <View
                       className="rounded-[14px] py-[13px] items-center w-full"
                       style={styles.saveWithoutExtraBorder}
                     >
                       <Text className="text-coral font-sans-medium" style={styles.btnText}>
-                        Save without extra time
+                        {t.session.saveWithoutExtra}
                       </Text>
                     </View>
                   </Pressable>
@@ -123,14 +125,14 @@ export default function StopConfirmModal({
                   onPress={onDiscard}
                   style={({ pressed }) => [pressed && styles.pressed]}
                   accessibilityRole="button"
-                  accessibilityLabel="Discard Session"
+                  accessibilityLabel={t.session.discard}
                 >
                   <View
                     className="rounded-[14px] py-[13px] items-center w-full"
                     style={styles.discardBorder}
                   >
                     <Text className="text-coral font-sans-medium" style={styles.btnText}>
-                      Discard Session
+                      {t.session.discard}
                     </Text>
                   </View>
                 </Pressable>
@@ -139,14 +141,14 @@ export default function StopConfirmModal({
                   onPress={onCancel}
                   style={({ pressed }) => [pressed && styles.pressed]}
                   accessibilityRole="button"
-                  accessibilityLabel="Continue"
+                  accessibilityLabel={t.session.continue}
                 >
                   <View
                     className="rounded-[14px] py-[13px] items-center w-full"
                     style={styles.cancelBorder}
                   >
                     <Text className="text-brown font-sans-medium" style={styles.btnText}>
-                      Continue
+                      {t.session.continue}
                     </Text>
                   </View>
                 </Pressable>

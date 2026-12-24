@@ -41,7 +41,7 @@ test('renders downloading progress UI', async () => {
   });
   const { getByTestId } = render(<DownloadScreen navigation={mockNavigation} />);
   await act(async () => {});
-  expect(getByTestId('download-progress-text').props.children).toEqual([5, ' of ', 12]);
+  expect(getByTestId('download-progress-text').props.children).toBe('5 of 12');
   expect(getByTestId('progress-bar-fill')).toBeTruthy();
 });
 
@@ -49,12 +49,12 @@ test('renders error text and Retry button when status is failed', async () => {
   await act(async () => {
     useAppStore.setState({
       meditationsStatus: 'failed',
-      meditationsError: "Couldn't download some meditations",
+      meditationsError: 'some',
     });
   });
   const { getByTestId } = render(<DownloadScreen navigation={mockNavigation} />);
   await act(async () => {});
-  expect(getByTestId('download-error-text')).toBeTruthy();
+  expect(getByTestId('download-error-text').props.children).toBe("Couldn't download some meditations");
   expect(getByTestId('retry-button')).toBeTruthy();
 });
 
@@ -62,7 +62,7 @@ test('Retry button calls retryMeditationDownloads', async () => {
   await act(async () => {
     useAppStore.setState({
       meditationsStatus: 'failed',
-      meditationsError: "Couldn't download some meditations",
+      meditationsError: 'some',
     });
   });
   const { getByTestId } = render(<DownloadScreen navigation={mockNavigation} />);

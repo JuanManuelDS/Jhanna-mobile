@@ -2,23 +2,24 @@ import { useMemo, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import MonthArrow from './MonthArrow';
 import StatsCard from './StatsCard';
-import { getMonthScores, monthsOfScores } from '../utils/insights';
+import { getMonthScores, mondayFirst, monthsOfScores } from '../utils/insights';
 import { RATING_VALUES } from '../utils/ratings';
+import { useStrings } from '../i18n';
 
 // One hue from light (1) to dark (5).
 const SHADES = ['#F6DFCC', '#F0C4A3', '#E3A17C', '#A5623F', '#6E3D2B'];
 const DARK_TEXT = '#4A2A1D';
 const LIGHT_TEXT = '#FFF8F0';
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function ScoreTile({ question, selected, onPress }) {
+  const t = useStrings();
   const { name, average, detail } = question;
   const color = selected ? 'text-offwhite' : 'text-ink';
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, average ${average === '–' ? 'none' : average}, ${detail}`}
+      accessibilityLabel={t.stats.scoreTile(name, average === '–' ? null : average, detail)}
       accessibilityState={{ selected }}
       className={`flex-1 rounded-2xl border px-3 py-3.5 ${
         selected ? 'border-brown bg-brown' : 'border-sand/30 bg-offwhite/80'
@@ -32,15 +33,16 @@ function ScoreTile({ question, selected, onPress }) {
 }
 
 function DayCell({ month, day, practised, score }) {
-  let label = 'no session';
-  if (score) label = `${score} of 5`;
-  else if (practised) label = 'not scored';
+  const t = useStrings();
+  let label = t.stats.noSession;
+  if (score) label = t.ratings.outOfFive(score);
+  else if (practised) label = t.stats.notScored;
 
   return (
     <View
       testID="score-day"
       accessible
-      accessibilityLabel={`${month} ${day}, ${label}`}
+      accessibilityLabel={t.stats.scoreDay(month, day, label)}
       className="h-11 flex-1 items-center justify-center px-0.5"
     >
       <View
@@ -61,6 +63,7 @@ function DayCell({ month, day, practised, score }) {
 }
 
 function Calendar({ scores, question, monthsBack, oldest, onMove }) {
+  const t = useStrings();
   const { month, title, offset, days } = scores;
   const cells = [...Array(offset).fill(null), ...days];
   while (cells.length % 7) cells.push(null);
@@ -84,13 +87,13 @@ function Calendar({ scores, question, monthsBack, oldest, onMove }) {
           <View className="flex-row gap-2">
             <MonthArrow
               icon="chevron-left"
-              label="Previous month"
+              label={t.common.previousMonth}
               disabled={monthsBack >= oldest}
               onPress={() => onMove(monthsBack + 1)}
             />
             <MonthArrow
               icon="chevron-right"
-              label="Next month"
+              label={t.common.nextMonth}
               disabled={monthsBack === 0}
               onPress={() => onMove(monthsBack - 1)}
             />
@@ -99,7 +102,7 @@ function Calendar({ scores, question, monthsBack, oldest, onMove }) {
       </View>
 
       <View className="mt-3 flex-row">
-        {WEEKDAYS.map((name) => (
+        {mondayFirst(t.format.weekdaysShort).map((name) => (
           <Text key={name} className="flex-1 text-center font-sans-medium text-xs text-ink">
             {name}
           </Text>
@@ -129,7 +132,7 @@ function Calendar({ scores, question, monthsBack, oldest, onMove }) {
           <View key={n} className="h-4 w-4 rounded-full" style={{ backgroundColor: SHADES[n - 1] }} />
         ))}
         <Text className="font-sans text-xs text-ink">{question.high}</Text>
-        <Text className="ml-auto font-sans text-xs text-ink">Outline: not scored</Text>
+        <Text className="ml-auto font-sans text-xs text-ink">{t.stats.outline}</Text>
       </View>
     </StatsCard>
   );
@@ -139,12 +142,13 @@ function Calendar({ scores, question, monthsBack, oldest, onMove }) {
 // back as far as the first rated session, and only show once there is one in an
 // earlier month.
 export default function ScoresSection({ sessions, today }) {
+  const t = useStrings();
   const [selectedId, setSelectedId] = useState('focus');
   const [monthsBack, setMonthsBack] = useState(0);
   const oldest = useMemo(() => monthsOfScores(sessions, today), [sessions, today]);
   const scores = useMemo(
     () => getMonthScores(sessions, today, monthsBack),
-    [sessions, today, monthsBack]
+    [sessions, today, monthsBack, t]
   );
   const { title, questions } = scores;
   const selected = questions.find((q) => q.id === selectedId);
@@ -153,10 +157,10 @@ export default function ScoresSection({ sessions, today }) {
     <View testID="scores-section">
       <View className="mt-7 px-1">
         <Text accessibilityRole="header" className="font-serif text-2xl text-brown">
-          How it felt
+          {t.stats.howItFelt}
         </Text>
         <Text className="font-sans text-sm text-ink">
-          {title}, from the scores you give after each sit
+          {t.stats.howItFeltHint(title)}
         </Text>
       </View>
       <View className="mt-3.5 flex-row gap-2.5">

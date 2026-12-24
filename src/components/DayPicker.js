@@ -2,11 +2,8 @@ import { useMemo, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MonthArrow from './MonthArrow';
-import { addDays, parseISO, toISO } from '../utils/insights';
-
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-const format = (iso, options) => parseISO(iso).toLocaleDateString('en-US', options);
+import { addDays, mondayFirst, parseISO, toISO } from '../utils/insights';
+import { useStrings } from '../i18n';
 
 function monthsBetween(from, to) {
   const [a, b] = [parseISO(from), parseISO(to)];
@@ -35,16 +32,17 @@ function DayButton({ label, icon, selected, expanded, onPress }) {
 }
 
 function CalendarDay({ date, day, selected, practised, disabled, onPress }) {
+  const t = useStrings();
   let look = 'border-transparent';
   if (selected) look = 'border-brown bg-brown';
   else if (practised) look = 'border-brown/40';
-  const label = format(date, { weekday: 'long', month: 'long', day: 'numeric' });
+  const label = t.format.longDay(parseISO(date));
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={practised ? `${label}, has a session` : label}
+      accessibilityLabel={practised ? t.manual.hasSession(label) : label}
       accessibilityState={{ selected, disabled }}
       className={`h-11 flex-1 items-center justify-center px-0.5 ${disabled ? 'opacity-40' : ''}`}
     >
@@ -60,14 +58,15 @@ function CalendarDay({ date, day, selected, practised, disabled, onPress }) {
 }
 
 function Calendar({ value, today, practised, onChange }) {
+  const t = useStrings();
   const [monthsBack, setMonthsBack] = useState(() => Math.max(monthsBetween(value, today), 0));
   const now = parseISO(today);
   const first = new Date(now.getFullYear(), now.getMonth() - monthsBack, 1);
   const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  const title = format(toISO(first), {
-    month: 'long',
-    ...(first.getFullYear() !== now.getFullYear() && { year: 'numeric' }),
-  });
+  const title =
+    first.getFullYear() === now.getFullYear()
+      ? t.format.month(first.getMonth())
+      : t.format.monthYear(first.getMonth(), first.getFullYear());
   const cells = [
     ...Array((first.getDay() + 6) % 7).fill(null),
     ...Array.from({ length }, (_, i) => addDays(toISO(first), i)),
@@ -83,19 +82,19 @@ function Calendar({ value, today, practised, onChange }) {
         </Text>
         <MonthArrow
           icon="chevron-left"
-          label="Previous month"
+          label={t.common.previousMonth}
           disabled={false}
           onPress={() => setMonthsBack(monthsBack + 1)}
         />
         <MonthArrow
           icon="chevron-right"
-          label="Next month"
+          label={t.common.nextMonth}
           disabled={monthsBack === 0}
           onPress={() => setMonthsBack(monthsBack - 1)}
         />
       </View>
       <View className="mt-3 flex-row">
-        {WEEKDAYS.map((name) => (
+        {mondayFirst(t.format.weekdaysShort).map((name) => (
           <Text key={name} className="flex-1 text-center font-sans-medium text-xs text-ink">
             {name}
           </Text>
@@ -121,7 +120,7 @@ function Calendar({ value, today, practised, onChange }) {
         </View>
       ))}
       <Text className="mt-2 font-sans text-[13px] text-ink">
-        Outline: you already have a session that day
+        {t.manual.outline}
       </Text>
     </View>
   );
@@ -129,6 +128,7 @@ function Calendar({ value, today, practised, onChange }) {
 
 // Today and yesterday are one tap away, and a calendar opens for any other day.
 export default function DayPicker({ value, today, sessions, onChange }) {
+  const t = useStrings();
   const [open, setOpen] = useState(false);
   const practised = useMemo(() => new Set(sessions.map((s) => s.date)), [sessions]);
   const yesterday = addDays(today, -1);
@@ -141,12 +141,12 @@ export default function DayPicker({ value, today, sessions, onChange }) {
 
   return (
     <View className="rounded-2xl border border-sand/30 bg-offwhite/50 px-4 py-3">
-      <Text className="font-sans-medium text-sm text-ink">Day</Text>
+      <Text className="font-sans-medium text-sm text-ink">{t.manual.day}</Text>
       <View className="mt-2 flex-row gap-2">
-        <DayButton label="Today" selected={value === today} onPress={pick(today)} />
-        <DayButton label="Yesterday" selected={value === yesterday} onPress={pick(yesterday)} />
+        <DayButton label={t.manual.today} selected={value === today} onPress={pick(today)} />
+        <DayButton label={t.manual.yesterday} selected={value === yesterday} onPress={pick(yesterday)} />
         <DayButton
-          label={isOther ? format(value, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Other day'}
+          label={isOther ? t.format.weekdayDay(parseISO(value)) : t.manual.otherDay}
           icon="calendar-blank-outline"
           selected={isOther}
           expanded={open}

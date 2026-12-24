@@ -1,8 +1,10 @@
 import { View, Text, Pressable } from 'react-native';
 import { RATING_VALUES } from '../utils/ratings';
+import { useStrings } from '../i18n';
 
 // Tapping the selected value again clears it.
 export default function RatingRow({ question, low, high, value, onChange }) {
+  const t = useStrings();
   return (
     <View className="w-full items-center">
       <Text className="text-center font-sans-medium text-[15px] text-ink">{question}</Text>
@@ -15,7 +17,7 @@ export default function RatingRow({ question, low, high, value, onChange }) {
               key={n}
               onPress={() => onChange(selected ? null : n)}
               accessibilityRole="button"
-              accessibilityLabel={`${question} ${n} of 5`}
+              accessibilityLabel={`${question} ${t.ratings.outOfFive(n)}`}
               accessibilityState={{ selected }}
               className="h-12 w-11 items-center justify-center"
             >

@@ -1,6 +1,5 @@
 import {
   axisTicks,
-  formatMins,
   getMonthScores,
   getReview,
   groupByMonth,
@@ -8,6 +7,7 @@ import {
   sessionStart,
   sessionStartDay,
 } from '../src/utils/insights';
+import { getStrings } from '../src/i18n';
 
 // 2026-12-23 is a Wednesday, so its week began on Monday the 21st.
 const TODAY = '2026-12-23';
@@ -23,6 +23,7 @@ const titles = (review) => review.insights.map((i) => i.title);
 
 describe('formatMins', () => {
   it('formats minutes and hours', () => {
+    const formatMins = getStrings().format.mins;
     expect(formatMins(0)).toBe('0 min');
     expect(formatMins(45)).toBe('45 min');
     expect(formatMins(120)).toBe('2h');

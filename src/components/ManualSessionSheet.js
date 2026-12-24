@@ -21,9 +21,7 @@ import {
 import { todayLocalISO } from '../utils/date';
 import { whenSaved } from '../utils/saveAlert';
 import { clamp, parseNumeric } from '../utils/timeFormat';
-
-const formatTime = (date) =>
-  date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+import { useStrings } from '../i18n';
 
 function StepButton({ symbol, label, disabled, onPress }) {
   return (
@@ -59,6 +57,7 @@ function StepperRow({ label, detail, less, more, children }) {
 }
 
 function DurationInput({ value, onChange }) {
+  const t = useStrings();
   const [draft, setDraft] = useState(null);
   const change = (text) => {
     const digits = text.replace(/[^0-9]/g, '');
@@ -76,7 +75,7 @@ function DurationInput({ value, onChange }) {
       keyboardType="number-pad"
       maxLength={3}
       returnKeyType="done"
-      accessibilityLabel="Length in minutes"
+      accessibilityLabel={t.manual.lengthInMinutes}
       className="w-full text-center font-serif text-[28px] text-brown"
       style={{ padding: 0, height: 32, lineHeight: undefined, includeFontPadding: false }}
     />
@@ -86,6 +85,7 @@ function DurationInput({ value, onChange }) {
 // Adds a meditation done without the timer or, given a `session` that was added
 // this way, changes or deletes it. `onAdded` gets the params for the complete screen.
 export default function ManualSessionSheet({ session, onClose, onAdded }) {
+  const t = useStrings();
   const sessions = useAppStore((s) => s.sessions);
   const lastAdded = useAppStore((s) => s.sessionDefaults.lastAdded);
   const addSession = useAppStore((s) => s.addSession);
@@ -102,6 +102,7 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
   const setDuration = setValue('duration');
   const { startMinutes, duration } = values;
 
+  const formatTime = t.format.time;
   const start = startDate(values);
   const ends = formatTime(new Date(endTime(values)));
   const inFuture = endsInFuture(values);
@@ -109,22 +110,21 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
     values,
     sessions.filter((s) => s.timestamp !== session?.timestamp)
   );
+  // "7:30 PM" is shown in two lines. In 24 hours there is no second part.
   const [clock, half] = formatTime(start).split(/\s/);
 
   let message = null;
   if (inFuture) {
-    message = `That ends at ${ends}, which is still to come. Pick an earlier time or day.`;
+    message = t.manual.inFuture(ends);
   } else if (overlap) {
-    message =
-      `You already have a meditation at that time: ${formatTime(sessionStart(overlap))}, ` +
-      `${overlap.duration} min. You can still ${session ? 'save' : 'add'} this one.`;
+    message = t.manual.overlap(formatTime(sessionStart(overlap)), overlap.duration, !!session);
   }
 
   const openClock = () =>
     DateTimePickerAndroid.open({
       value: start,
       mode: 'time',
-      is24Hour: false,
+      is24Hour: t.format.is24Hour,
       onChange: (event, picked) => {
         if (event.type === 'set') setStart(picked.getHours() * 60 + picked.getMinutes());
       },
@@ -141,7 +141,7 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
   const handleSave = () => {
     if (endsInFuture(values)) return;
     if (!session) {
-      const day = start.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+      const day = t.format.longDay(start);
       saveWith(
         () => addSession(values),
         ({ streak, timestamp }) =>
@@ -160,10 +160,10 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
   };
 
   const confirmDelete = () => {
-    Alert.alert('Delete this meditation?', 'It will no longer count in your statistics or streak.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t.manual.deleteTitle, t.manual.deleteText, [
+      { text: t.common.cancel, style: 'cancel' },
       {
-        text: 'Delete',
+        text: t.common.delete,
         style: 'destructive',
         onPress: () => saveWith(() => deleteSession(session.timestamp), onClose),
       },
@@ -173,17 +173,17 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
   const footer = (
     <View className="flex-row gap-2.5">
       {session ? (
-        <SheetButton label="Delete" onPress={confirmDelete} />
+        <SheetButton label={t.common.delete} onPress={confirmDelete} />
       ) : (
-        <SheetButton label="Cancel" onPress={onClose} />
+        <SheetButton label={t.common.cancel} onPress={onClose} />
       )}
-      <SheetButton label={session ? 'Save' : 'Add'} primary disabled={inFuture} onPress={handleSave} />
+      <SheetButton label={session ? t.common.save : t.manual.add} primary disabled={inFuture} onPress={handleSave} />
     </View>
   );
 
   return (
     <BottomSheet
-      title={session ? 'Edit meditation' : 'Add a meditation'}
+      title={session ? t.manual.editTitle : t.manual.addTitle}
       onClose={onClose}
       footer={footer}
     >
@@ -194,15 +194,15 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
         onChange={setValue('date')}
       />
       <StepperRow
-        label="Started at"
-        detail={inFuture ? null : `Ended at ${ends}`}
+        label={t.manual.startedAt}
+        detail={inFuture ? null : t.manual.endedAt(ends)}
         less={{
-          label: '15 minutes earlier',
+          label: t.manual.earlier,
           disabled: startMinutes <= 0,
           onPress: () => setStart(stepStart(startMinutes, -1)),
         }}
         more={{
-          label: '15 minutes later',
+          label: t.manual.later,
           disabled: stepStart(startMinutes, 1) <= startMinutes,
           onPress: () => setStart(stepStart(startMinutes, 1)),
         }}
@@ -210,22 +210,22 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
         <Pressable
           onPress={openClock}
           accessibilityRole="button"
-          accessibilityLabel={`Start time, ${formatTime(start)}`}
+          accessibilityLabel={t.manual.startTime(formatTime(start))}
           className="h-full w-full items-center justify-center"
         >
           <Text className="font-serif text-[28px] leading-[32px] text-brown">{clock}</Text>
-          <Text className="font-sans text-xs text-brown">{half}</Text>
+          {half ? <Text className="font-sans text-xs text-brown">{half}</Text> : null}
         </Pressable>
       </StepperRow>
       <StepperRow
-        label="Length"
+        label={t.manual.length}
         less={{
-          label: `${DURATION_STEP} minutes shorter`,
+          label: t.manual.shorter(DURATION_STEP),
           disabled: duration <= DURATION_MIN,
           onPress: () => setDuration(clamp(duration - DURATION_STEP, DURATION_MIN, DURATION_MAX)),
         }}
         more={{
-          label: `${DURATION_STEP} minutes longer`,
+          label: t.manual.longer(DURATION_STEP),
           disabled: duration >= DURATION_MAX,
           onPress: () => setDuration(clamp(duration + DURATION_STEP, DURATION_MIN, DURATION_MAX)),
         }}

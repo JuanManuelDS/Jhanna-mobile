@@ -11,7 +11,6 @@ const DAY_TOTAL_SECONDS = 60 * 60;
 export const PREDEFINED_MEDITATIONS = [
   {
     id: 'short-instructions',
-    name: 'Short Instructions',
     kind: PREDEFINED_KIND.SHORT_INSTRUCTIONS,
     prepTime: PREP_SECONDS,
     meditationTime: null,
@@ -20,7 +19,6 @@ export const PREDEFINED_MEDITATIONS = [
   },
   {
     id: 'long-instructions',
-    name: 'Long Instructions',
     kind: PREDEFINED_KIND.SHORT_INSTRUCTIONS,
     prepTime: PREP_SECONDS,
     meditationTime: null,
@@ -29,7 +27,6 @@ export const PREDEFINED_MEDITATIONS = [
   },
   {
     id: 'day-1',
-    name: 'Day 1 Chantings',
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
@@ -38,7 +35,6 @@ export const PREDEFINED_MEDITATIONS = [
   },
   {
     id: 'day-2',
-    name: 'Day 2 Chantings',
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
@@ -47,7 +43,6 @@ export const PREDEFINED_MEDITATIONS = [
   },
   {
     id: 'day-3',
-    name: 'Day 3 Chantings',
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
@@ -56,7 +51,6 @@ export const PREDEFINED_MEDITATIONS = [
   },
   {
     id: 'day-4',
-    name: 'Day 4 Chantings',
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
@@ -65,7 +59,6 @@ export const PREDEFINED_MEDITATIONS = [
   },
   {
     id: 'day-5',
-    name: 'Day 5 Chantings',
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
@@ -74,7 +67,6 @@ export const PREDEFINED_MEDITATIONS = [
   },
   {
     id: 'day-6',
-    name: 'Day 6 Chantings',
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
@@ -83,7 +75,6 @@ export const PREDEFINED_MEDITATIONS = [
   },
   {
     id: 'day-7',
-    name: 'Day 7 Chantings',
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
@@ -92,7 +83,6 @@ export const PREDEFINED_MEDITATIONS = [
   },
   {
     id: 'day-8',
-    name: 'Day 8 Chantings',
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
@@ -101,7 +91,6 @@ export const PREDEFINED_MEDITATIONS = [
   },
   {
     id: 'day-9',
-    name: 'Day 9 Chantings',
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
@@ -110,7 +99,6 @@ export const PREDEFINED_MEDITATIONS = [
   },
   {
     id: 'day-10',
-    name: 'Day 10 Chantings',
     kind: PREDEFINED_KIND.DAY_CHANTING,
     prepTime: PREP_SECONDS,
     meditationTime: 60,
@@ -118,6 +106,13 @@ export const PREDEFINED_MEDITATIONS = [
     remoteUrl: buildAudioUrl('Day10_Morning_Chantings_Chanting_10day.mp3'),
   },
 ];
+
+// The name to show, given the texts in use.
+export function guidedName({ id }, t) {
+  if (id === 'short-instructions') return t.guided.shortInstructions;
+  if (id === 'long-instructions') return t.guided.longInstructions;
+  return t.guided.chanting(Number(id.replace('day-', '')));
+}
 
 export function getPredefinedById(id) {
   if (id == null) return null;
