@@ -51,7 +51,7 @@ export function sessionStartDay(session) {
   return toISO(sessionStart(session));
 }
 
-export function plural(n, word) {
+function plural(n, word) {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
@@ -133,7 +133,7 @@ export function dayPartOf(session) {
   return h < 17 ? 'afternoon' : 'evening';
 }
 
-export function mainDayPart(sessions) {
+function mainDayPart(sessions) {
   for (const part of Object.keys(DAY_PARTS)) {
     const count = sessions.filter((s) => dayPartOf(s) === part).length;
     if (count > sessions.length / 2) return { part, count };
