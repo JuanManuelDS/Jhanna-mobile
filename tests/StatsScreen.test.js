@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import StatsScreen from '../src/screens/StatsScreen';
 import SessionsScreen from '../src/screens/SessionsScreen';
 import useAppStore from '../src/store/useAppStore';
@@ -34,7 +35,7 @@ jest.mock('react-native-safe-area-context', () => {
       React.createElement(View, rest, children),
     SafeAreaProvider: ({ children }) =>
       React.createElement(React.Fragment, null, children),
-    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+    useSafeAreaInsets: () => ({ top: 48, bottom: 0, left: 0, right: 0 }),
   };
 });
 
@@ -81,6 +82,12 @@ describe('StatsScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setStore({ sessions: SESSIONS, streak: { current: 3, longest: 31 } });
+  });
+
+  it('keeps the header clear of the status bar', () => {
+    setStore({});
+    const { getByTestId } = renderStats();
+    expect(StyleSheet.flatten(getByTestId('screen-header').props.style).paddingTop).toBeGreaterThanOrEqual(48 + 20);
   });
 
   it('opens on the month with the streak, total and comparison', () => {

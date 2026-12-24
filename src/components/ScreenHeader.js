@@ -1,9 +1,16 @@
 import { View, Text, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function ScreenHeader({ title, onBack, children }) {
+  // The app draws behind the status bar, whose height depends on the phone.
+  const insets = useSafeAreaInsets();
   return (
-    <View className="flex-row items-center pb-5 pt-10">
+    <View
+      testID="screen-header"
+      className="flex-row items-center pb-5"
+      style={{ paddingTop: insets.top + 28 }}
+    >
       <Pressable
         onPress={onBack}
         accessibilityRole="button"
