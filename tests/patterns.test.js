@@ -30,26 +30,50 @@ const EVENING = { hour: 20 };
 describe('compareGroups', () => {
   const group = (name, ...values) => ({ name, values });
 
-  it('finds a big difference, and says which group is best and lowest', () => {
-    const result = compareGroups([group('a', 2, 2, 3, 2), group('b', 5, 4, 5, 5)]);
-    expect(result).toMatchObject({ clear: true, best: { name: 'b', average: 4.75 }, lowest: { name: 'a' } });
+  const many = (score, n) => Array(n).fill(score);
+  const verdict = (...groups) => compareGroups(groups)?.verdict;
+
+  it('finds a big difference', () => {
+    expect(compareGroups([group('a', 2, 2, 3, 2), group('b', 5, 4, 5, 5)])).toMatchObject({
+      verdict: 'clear',
+      group: { name: 'b' },
+      average: 4.75,
+      rest: { name: 'a' },
+      restAverage: 2.25,
+      higher: true,
+    });
   });
 
-  it('is not fooled by a small difference, however many sits show it', () => {
-    const many = (score, n) => Array(n).fill(score);
-    expect(
-      compareGroups([group('a', ...many(4, 400), ...many(5, 200)), group('b', ...many(4, 600))]).clear
-    ).toBe(false);
+  it('names the group that stands apart, not simply the highest', () => {
+    const groups = [group('a', ...many(4, 9), 5), group('b', ...many(4, 9), 5), group('c', ...many(2, 9), 3)];
+    const result = compareGroups(groups);
+    expect(result).toMatchObject({ verdict: 'clear', group: { name: 'c' }, rest: null, higher: false });
+    expect(result.average).toBeCloseTo(2.1);
+    expect(result.restAverage).toBeCloseTo(4.1);
   });
 
   it('is not fooled by a few odd sits, or by a few equal ones', () => {
-    expect(compareGroups([group('a', 5, 5, 1, 5), group('b', 1, 5, 2, 4)]).clear).toBe(false);
-    expect(compareGroups([group('a', 4, 4, 4), group('b', 3, 3, 3)]).clear).toBe(false);
+    expect(verdict(group('a', 5, 5, 1, 5), group('b', 1, 5, 2, 4))).toBe('unsure');
+    expect(verdict(group('a', 4, 4, 4), group('b', 3, 3, 3))).toBe('unsure');
   });
 
-  it('ignores groups with fewer than three sits', () => {
+  it('only says groups are the same with enough sits to be sure of it', () => {
+    // A gap of 1.2 that is not proven yet is not "about the same".
+    expect(verdict(group('a', 5, 5, 4, 5, 3), group('b', 2, 4, 3, 5, 2))).toBe('unsure');
+    // No gap at all, but few and very different scores.
+    expect(verdict(group('a', 1, 3, 5), group('b', 1, 3, 5))).toBe('unsure');
+    expect(verdict(group('a', ...many(3, 20), ...many(4, 20)), group('b', ...many(3, 22), ...many(4, 18)))).toBe('same');
+  });
+
+  it('does not name a small difference, however many sits show it', () => {
+    expect(verdict(group('a', ...many(4, 400), ...many(5, 200)), group('b', ...many(4, 600)))).toBe('same');
+  });
+
+  it('needs two groups of three sits, but counts smaller ones among the others', () => {
     expect(compareGroups([group('a', 5, 5, 5), group('b', 1, 1)])).toBeNull();
-    expect(compareGroups([group('a', 5, 5, 5), group('b', 1, 1), group('c', 5, 5, 5)]).groups).toBe(2);
+    const result = compareGroups([group('a', 5, 5, 5, 5), group('b', 1, 1), group('c', 2, 2, 2, 2)]);
+    expect(result).toMatchObject({ verdict: 'clear', group: { name: 'a' }, rest: null });
+    expect(result.restAverage).toBeCloseTo(10 / 6);
   });
 });
 
@@ -115,20 +139,44 @@ describe('getPatterns', () => {
     });
   });
 
+  it('says that evenings are harder when mornings and afternoons are alike', () => {
+    const sessions = daily(30, (i) => [{ focus: i % 3 === 2 ? 2 : 4 }, { hour: [7, 14, 20][i % 3] }]);
+    expect(clear(sessions, 'Time of day')).toMatchObject({
+      icon: 'weather-sunset',
+      title: 'You’re less focused in the evening',
+      detail: 'Focus 2.0 in the evening, 4.0 at other times.',
+    });
+  });
+
   it('says why a time of day is not shown', () => {
+    const halves = (count, scores) => daily(count, (i) => [{ focus: scores[i % scores.length] }, { hour: i % 2 ? 7 : 20 }]);
     expect(unclear(daily(12, () => [{ focus: 3 }]), 'Time of day')).toMatch(/^Needs/);
-    expect(unclear(daily(12, (i) => [{ focus: 3 }, { hour: i % 2 ? 7 : 20 }]), 'Time of day')).toMatch(/about the same/);
+    expect(unclear(halves(40, [3]), 'Time of day')).toMatch(/about the same/);
+    // Mornings average 4.4 and evenings 3.2, with five sits each.
+    expect(unclear(halves(10, [2, 5, 4, 5, 3, 4, 5, 5, 2, 3]), 'Time of day')).toMatch(/^Can’t tell yet/);
+  });
+
+  it('only calls it the same when that is sure for every score', () => {
+    const sessions = daily(40, (i) => [{ focus: 3, ...(i < 6 ? { body: 1 + (i % 5) } : {}) }, { hour: i % 2 ? 7 : 20 }]);
+    expect(unclear(sessions, 'Time of day')).toMatch(/^Can’t tell yet/);
   });
 
   it('compares lengths', () => {
     const lengths = [20, 27, 45];
-    const sessions = (best) => daily(18, (i) => [{ focus: i % 3 === best ? 5 : 2 + Number(i % 3 === 1) }, { duration: lengths[i % 3] }]);
-    expect(clear(sessions(2), 'Session length')).toMatchObject({
+    const sessions = (scores) => daily(30, (i) => [{ focus: scores[i % 3] }, { duration: lengths[i % 3] }]);
+    const length = (...scores) => clear(sessions(scores), 'Session length');
+    expect(length(2, 2, 5)).toMatchObject({
       title: 'You’re more focused in longer sits',
-      detail: 'Focus 5.0 from 30 min on, 2.0 under 25 min.',
+      detail: 'Focus 5.0 from 30 min on, 2.0 under 30 min.',
     });
-    expect(clear(sessions(1), 'Session length').title).toBe('You’re more focused in sits of 25 to 29 min');
-    expect(clear(sessions(0), 'Session length').title).toBe('You’re more focused in shorter sits');
+    expect(length(2, 5, 5)).toMatchObject({
+      title: 'You’re less focused in shorter sits',
+      detail: 'Focus 2.0 under 25 min, 5.0 from 25 min on.',
+    });
+    expect(length(2, 5, 2)).toMatchObject({
+      title: 'You’re more focused in sits of 25 to 29 min',
+      detail: 'Focus 5.0 from 25 to 29 min, 2.0 in other sits.',
+    });
   });
 
   it('compares sits after a sit the day before with sits after a break', () => {
@@ -143,13 +191,25 @@ describe('getPatterns', () => {
     expect(unclear(everyDay, 'Regularity')).toMatch(/^Needs/);
   });
 
+  it('does not count a second sit as one after a day off', () => {
+    // Every third day off. The day after it has a good first sit and a bad second one.
+    const days = Array.from({ length: 30 }, (_, i) => i).filter((i) => i % 3 !== 2);
+    const sessions = days.flatMap((i) =>
+      i % 3 ? [sit(i, { focus: 5 }), sit(i, { focus: 1 }, EVENING)] : [sit(i, { focus: 3 })]
+    );
+    expect(clear(sessions, 'Regularity')).toMatchObject({
+      title: 'You’re more focused after a day off',
+      detail: 'Focus 5.0 after a day off, 3.0 after sitting the day before.',
+    });
+  });
+
   it('compares weekdays once most of them have enough sits', () => {
-    // i % 7 === 4 is a Saturday, 2 a Monday.
-    const make = (i) => [{ metta: { 4: 5, 2: 1 }[i % 7] ?? 3 }];
+    // i % 7 === 4 is a Saturday.
+    const make = (i) => [{ metta: i % 7 === 4 ? 5 : 3 }];
     expect(unclear(daily(16, make), 'Day of the week')).toMatch(/^Needs/);
     expect(clear(daily(42, make), 'Day of the week')).toMatchObject({
       title: 'Metta is easier on Saturdays',
-      detail: 'Metta 5.0 on Saturdays, 1.0 on Mondays.',
+      detail: 'Metta 5.0 on Saturdays, 3.0 on other days.',
     });
   });
 
@@ -164,12 +224,31 @@ describe('getPatterns', () => {
       icon: 'trending-down',
       title: 'You feel your body less lately',
     });
-    expect(unclear(daily(30, () => [{ focus: 4 }]), 'Trend')).toMatch(/steady/);
+    expect(unclear(daily(60, () => [{ focus: 4 }]), 'Trend')).toMatch(/steady/);
+    expect(unclear(daily(30, (i) => [{ focus: 2 + (i % 4) }]), 'Trend')).toMatch(/^Can’t tell yet/);
     expect(unclear(Array.from({ length: 6 }, (_, i) => sit(0, { focus: 4 }, { hour: 6 + i })), 'Trend')).toMatch(/^Needs/);
   });
 
-  it('leaves out of the trend what is older than eight weeks', () => {
-    const sessions = Array.from({ length: 20 }, (_, i) => sit(i < 10 ? i : i + 90, { focus: i < 10 ? 5 : 1 }));
+  it('sees a slow rise that the last eight weeks alone would miss', () => {
+    // From 2 to 4 over six months, with scores a point up or down around it.
+    const sessions = daily(180, (i) => [{ focus: Math.round(4 - i / 90) + (i % 3) - 1 }]);
+    expect(clear(sessions, 'Trend')).toMatchObject({
+      title: 'Your focus is rising',
+      detail: expect.stringMatching(/^Focus 3\.\d in the last 13 weeks, 2\.\d before\.$/),
+    });
+  });
+
+  it('puts a recent change before an older one', () => {
+    // Better than long ago, but worse than a month ago.
+    const sessions = daily(180, (i) => [{ focus: i < 24 ? 3 : i < 90 ? 5 : 1 }]);
+    expect(clear(sessions, 'Trend')).toMatchObject({
+      title: 'Your focus is lower lately',
+      detail: 'Focus 5.0 before, 3.0 in the last 4 weeks.',
+    });
+  });
+
+  it('leaves out of the trend what is older than six months', () => {
+    const sessions = Array.from({ length: 20 }, (_, i) => sit(i < 10 ? i : i + 200, { focus: i < 10 ? 5 : 1 }));
     expect(clear(sessions, 'Trend')).toBeUndefined();
   });
 
@@ -203,17 +282,22 @@ describe('getPatterns', () => {
   it('does not credit the morning for the best sits when every sit is in the morning', () => {
     const sessions = daily(14, (i) => [{ focus: 4, body: 4, metta: i < 6 ? 5 : 2 }]);
     expect(unclear(sessions, 'Your best sits')).toBe(
-      '6 of 14 sits scored 4 or 5 on everything. Nothing else sets them apart yet.'
+      '6 of 14 sits scored 4 or 5 on everything. Nothing clear sets them apart yet.'
     );
     expect(unclear(daily(10, () => [{ focus: 1, body: 1, metta: 1 }]), 'Your best sits')).toMatch(/^No sit/);
     expect(unclear(daily(10, () => [{ focus: 5 }]), 'Your best sits')).toMatch(/^Needs/);
   });
 
-  it('finds the score that changes most from one sit to the next', () => {
-    const sessions = daily(12, (i) => [{ focus: 3, body: i % 2 ? 5 : 1, metta: i % 2 ? 4 : 3 }]);
-    expect(clear(sessions, 'Steadiness')).toMatchObject({
+  it('finds the score that changes unlike the others from one sit to the next', () => {
+    const swings = (body, metta) => daily(20, (i) => [{ focus: 3, body: i % 2 ? body : 1, metta: i % 2 ? metta : 1 }]);
+    expect(clear(swings(5, 1), 'Steadiness')).toMatchObject({
       title: 'Body changes most from sit to sit',
-      detail: 'By 4.0 points on average. Focus changes least, by 0.0.',
+      detail: 'It moves 4.0 points on average from one sit to the next, the others 0.0.',
+    });
+    // Body and metta change as much as each other, so neither is "most".
+    expect(clear(swings(4, 4), 'Steadiness')).toMatchObject({
+      title: 'Focus is your steadiest score',
+      detail: 'It moves 0.0 points on average from one sit to the next, the others 3.0.',
     });
   });
 

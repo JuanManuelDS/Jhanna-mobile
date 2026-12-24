@@ -67,8 +67,8 @@ export default function InsightsCard({ insights, patterns }) {
         </Text>
         {missing > 0 && (
           <Text className="mt-1 font-sans text-[13px] leading-[19px] text-ink">
-            After {missing} more scored {missing === 1 ? 'sit' : 'sits'}, you will see here what
-            goes with a better focus, body and metta.
+            After {missing} more scored {missing === 1 ? 'sit' : 'sits'}, the app will start looking
+            for what goes with a better focus, body and metta.
           </Text>
         )}
         {clear.map((pattern, i) => (
