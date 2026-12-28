@@ -1,4 +1,4 @@
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { render, fireEvent, act, within } from '@testing-library/react-native';
 import CompleteScreen from '../src/screens/CompleteScreen';
 import useAppStore from '../src/store/useAppStore';
 
@@ -96,58 +96,95 @@ describe('CompleteScreen', () => {
   });
 });
 
-describe('ratings', () => {
-  const FOCUS = 'How easy was it to stay focused?';
-  const BODY = 'How clearly did you feel your body?';
-  const METTA = 'How easy was the metta?';
-  const originalRateSession = useAppStore.getState().rateSession;
-  let rateSession;
+describe('the log', () => {
+  const originalRetry = useAppStore.getState().retrySaveSessions;
+  let retry;
+  const TIMESTAMP = new Date(2026, 11, 28, 7, 0).getTime();
+  const stored = () => useAppStore.getState().sessions[0];
 
   beforeEach(() => {
-    rateSession = jest.fn(() => Promise.resolve({ saved: true }));
-    useAppStore.setState({ rateSession });
+    retry = jest.fn(() => Promise.resolve({ saved: true }));
+    useAppStore.setState({
+      sessions: [{ date: '2026-12-28', duration: 60, timestamp: TIMESTAMP }],
+      retrySaveSessions: retry,
+    });
   });
-  afterEach(() => useAppStore.setState({ rateSession: originalRateSession }));
+  afterEach(() => useAppStore.setState({ retrySaveSessions: originalRetry, sessions: [] }));
 
   const open = (nav = makeNav()) =>
     render(
-      <CompleteScreen navigation={nav} route={makeRoute({ ...validParams, sessionTimestamp: 123 })} />
+      <CompleteScreen navigation={nav} route={makeRoute({ ...validParams, sessionTimestamp: TIMESTAMP })} />
     );
+  const press = (element) => act(async () => { fireEvent.press(element); });
 
-  it('saves every tap with all the answers so far', async () => {
+  it('saves every score as it is tapped, and clears one tapped again', async () => {
     const { getByLabelText } = open();
-    fireEvent.press(getByLabelText(`${FOCUS} 4 of 5`));
-    fireEvent.press(getByLabelText(`${BODY} 2 of 5`));
-    fireEvent.press(getByLabelText(`${METTA} 5 of 5`));
-    await waitFor(() => expect(rateSession).toHaveBeenCalledTimes(3));
-    expect(rateSession).toHaveBeenNthCalledWith(1, 123, { focus: 4 });
-    expect(rateSession).toHaveBeenLastCalledWith(123, { focus: 4, body: 2, metta: 5 });
-    expect(getByLabelText(`${BODY} 2 of 5`).props.accessibilityState.selected).toBe(true);
+    const equanimity = (n) => getByLabelText(`How equanimous were you with what came up? ${n} of 5`);
+    await press(equanimity(4));
+    expect(stored().ratings).toEqual({ equanimity: 4 });
+    await press(getByLabelText('How steady was your awareness? 2 of 5'));
+    await press(equanimity(3));
+    expect(stored().ratings).toEqual({ equanimity: 3, awareness: 2 });
+    await press(equanimity(3));
+    expect(stored().ratings).toEqual({ awareness: 2 });
+    expect(retry).toHaveBeenCalledTimes(4);
   });
 
-  it('changes a rating, and clears it when the same value is tapped again', async () => {
-    const { getByLabelText } = open();
-    fireEvent.press(getByLabelText(`${FOCUS} 4 of 5`));
-    fireEvent.press(getByLabelText(`${FOCUS} 3 of 5`));
-    expect(rateSession).toHaveBeenLastCalledWith(123, { focus: 3 });
-    fireEvent.press(getByLabelText(`${FOCUS} 3 of 5`));
-    expect(rateSession).toHaveBeenLastCalledWith(123, {});
-    await waitFor(() => expect(rateSession).toHaveBeenCalledTimes(3));
+  it('ranks up to three difficulties, each with what was done about it', async () => {
+    const { getByLabelText, getByTestId } = open();
+    for (const word of ['Pain', 'Doubt', 'Wandering']) await press(getByLabelText(word));
+    expect(getByLabelText('Doubt, number 2')).toBeTruthy();
+    expect(getByLabelText('Craving').props.accessibilityState.disabled).toBe(true);
+    await press(within(getByTestId('response-pain')).getByLabelText('Stayed with Vipassana'));
+    await press(within(getByTestId('response-wandering')).getByLabelText('Switched to Anapana'));
+    await press(getByLabelText('Doubt, number 2'));
+    expect(stored().log).toEqual({
+      difficulties: [{ id: 'pain', did: 'vipassana' }, { id: 'wandering', did: 'anapana' }],
+    });
+    await press(within(getByTestId('response-pain')).getByLabelText('Stayed with Vipassana'));
+    expect(stored().log.difficulties[0]).toEqual({ id: 'pain' });
+    await press(getByLabelText('None'));
+    expect(stored().log).toEqual({ difficulties: [{ id: 'none' }] });
+  });
+
+  it('keeps the mind before and after apart, and shows the words for that time of day', async () => {
+    const { getAllByLabelText, getByLabelText, queryByLabelText } = open();
+    await press(getAllByLabelText('Sleepy')[0]);
+    await press(getAllByLabelText('Calm')[1]);
+    await press(getByLabelText('Slept badly'));
+    expect(stored().log).toEqual({ before: ['sleepy'], after: ['calm'], context: ['sleptBadly'] });
+    expect(queryByLabelText('Worked a lot')).toBeNull();
+  });
+
+  it('saves the note once the typing pauses, or when the screen closes', async () => {
+    jest.useFakeTimers();
+    const view = open();
+    const note = view.getByLabelText('Note');
+    fireEvent.changeText(note, 'A lot of');
+    fireEvent.changeText(note, 'A lot of heat ');
+    expect(retry).not.toHaveBeenCalled();
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(stored().log.note).toBe('A lot of heat');
+    fireEvent.changeText(note, 'Changed');
+    await act(async () => { view.unmount(); });
+    expect(stored().log.note).toBe('Changed');
+    jest.useRealTimers();
   });
 
   it('can be skipped', () => {
     const nav = makeNav();
     fireEvent.press(open(nav).getByLabelText('Done'));
     expect(nav.reset).toHaveBeenCalled();
-    expect(rateSession).not.toHaveBeenCalled();
+    expect(retry).not.toHaveBeenCalled();
   });
 
-  it('says so when a rating could not be saved, and retries the same answers', async () => {
-    rateSession.mockResolvedValueOnce({ saved: false });
-    const { getByLabelText, findByText, queryByText } = open();
-    fireEvent.press(getByLabelText(`${FOCUS} 4 of 5`));
-    fireEvent.press(await findByText(/couldn't save these ratings/));
-    await waitFor(() => expect(queryByText(/couldn't save these ratings/)).toBeNull());
-    expect(rateSession).toHaveBeenLastCalledWith(123, { focus: 4 });
+  it('says so when it could not be saved, and tries again', async () => {
+    retry.mockResolvedValueOnce({ saved: false });
+    const { getByLabelText, getByText, queryByText } = open();
+    await press(getByLabelText('Pain'));
+    await press(getByText(/couldn't save this/));
+    expect(queryByText(/couldn't save this/)).toBeNull();
+    expect(stored().log.difficulties).toEqual([{ id: 'pain' }]);
   });
 });

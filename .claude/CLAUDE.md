@@ -8,8 +8,10 @@ It should feel calm, warm and minimal. Prefer simplicity over features.
 Losing sessions is the one unacceptable bug in this app.
 
 - The history is stored twice: in AsyncStorage and in `meditation-history/history.json` in the document directory (`src/utils/history.js`). Always save through `saveSessions`.
+- Merging keeps the saved version of a session. Only the fields in `CHANGEABLE` (`ratings` and `log`) can change afterwards, each with its own time (`ratedAt`, `loggedAt`), and the latest wins. A new field that can change must be added there, or it is lost on the next open.
+- The sitting plan and the check-ins are stored the same way, under `checkIns` and in `meditation-history/check-ins.json` (`src/utils/checkInStorage.js`). They are never written together with the sessions.
 - Android's backup only includes what `plugins/withHistoryBackup.js` lists. Keep it far below 25 MB, because above that Android stops backing up the app.
-- Only sessions added by hand can be changed or deleted. Merging the two copies never drops an entry, so a deleted session stays in both with `deletedAt`, and changing one deletes it and adds a new one. The store keeps them apart in `deletedSessions`, so `sessions` is always safe to show and count.
+- Only sessions added by hand can change their time or length, or be deleted. Merging the two copies never drops an entry, so a deleted session stays in both with `deletedAt`, and changing one deletes it and adds a new one, with its ratings and log. The store keeps them apart in `deletedSessions`, so `sessions` is always safe to show and count.
 - Any change that touches saved data or backup needs thorough tests.
 - Never uninstall the app from a phone or clear its data, not even to get past an install or signature error.
 
@@ -20,7 +22,7 @@ Losing sessions is the one unacceptable bug in this app.
 - Before `npx expo prebuild --clean`, check `android.package` in `app.json`. `com.anonymous.Jhannamobiledev` and `com.anonymous.Jhannamobile` are two separate apps on the phone, each with its own history, and the command switches the build to whichever id is there.
 
 ## Tech Stack
-React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStorage, expo-av (sound), react-native-svg (icons, timer and charts), react-native-reanimated, Notifee (notifications and Android foreground service).
+React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStorage, expo-av (sound), react-native-svg (icons, timer and charts), react-native-reanimated, Notifee (notifications and Android foreground service), expo-clipboard (the check-in text).
 
 - Import `expo-file-system` from `expo-file-system/legacy`. The default export no longer has `documentDirectory` or the `*Async` helpers.
 
@@ -50,13 +52,29 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 ### Sessions added by hand
 - "Add a past meditation" on Home is for meditations done without the timer. They count everywhere, streak included, so a past day can join two runs
 - They have `manual: true`. `date` is the chosen day, even if the session ended after midnight. `timestamp` is the end time, moved by a millisecond if another session has it
+- "Group sitting" starts off, and saves `group: true`. A group sitting also counts as that day's morning or evening sit
 - One that hasn't ended yet can't be added. An overlap with another session only warns
 
+### The log of a sit
+- The complete screen asks "How was this sit?", all optional: difficulties, equanimity and awareness, mind before, mind after, the day, and a note. Any session in Statistics opens the same form (`SitScreen`), to fill in or change later
+- The session is saved first, and every tap then saves onto it. Text fields save when typing pauses, and when the screen or the app closes (`src/hooks/useAutoSave.js`)
+- Difficulties and mind words are up to 3, in the order tapped: the first is the main one. "None" stands alone
+- The words for the day depend on when the sit started: morning is 4:00 to noon, anything else is evening
+- Words are stored as ids from `src/utils/sitLog.js`. Don't rename or reuse one
+
 ### Ratings
-- After a saved session, the complete screen asks for optional 1–5 ratings: focus, body and metta (the loving-kindness practice at the end). 5 is always the "more" end
-- The session is saved first, and every tap then saves the ratings onto it. When the two history copies differ, the latest `ratedAt` wins
+- Equanimity and awareness, 1–5. 5 is always the "more" end
+- They replaced focus, body and metta. Those stay stored and are only shown in "How it felt", in months that have them. Everything else uses the two new ones
 - `ratings` only holds the answered questions, and is missing on sessions that were never rated
-- For a short time ratings were 1–10, saved with `outOf: 10`. They stay stored as given and are halved when read, so always read scores through `getScore` (`src/utils/ratings.js`)
+- For a short time the old ones were 1–10, saved with `outOf: 10`. They stay stored as given and are halved when read, so always read scores through `getScore` (`src/utils/ratings.js`)
+
+### Two-week check-in
+- The app has no AI. It writes a text with instructions, counts, every sit with its note and the reflection (`src/utils/checkInText.js`), and the user pastes it into an AI chat, the same one each time. Nothing is sent by the app
+- The practice is Vipassana as taught by S.N. Goenka. The instructions keep the AI to that tradition's texts, name the source, and never push for longer sits. Keep those limits in both languages
+- The first one is due 14 days after the first logged sit. The next period starts when the last one was copied, so a late one leaves nothing out. No notifications: only a dot on Statistics
+- Order: reflection, copy, next step. The step (add a minute, stay, go back one) closes it and changes the evening length of the sitting plan. The app then offers to change the saved timer that had the old length
+- The sitting plan (morning, evening, group sittings a week) is only for comparing. It never starts or changes a timer by itself
+- A sit that starts after midnight and before 4:00 counts as the evening of the day before
 
 ### Bells
 - The start and end bells are chosen per timer from `src/utils/bells.js`, or "None". Stored names are Spanish (`Aguda`), shown names depend on the language ("Sharp"). Don't rename the stored ones
@@ -97,7 +115,27 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
       "endBell": "Grave"
     }
   ],
-  "sessions": [{ "date": "2026-04-26", "duration": 10, "timestamp": 1745654400000, "ratings": { "focus": 4, "body": 3, "metta": 5 }, "ratedAt": 1745654460000 }],
+  "sessions": [
+    {
+      "date": "2026-04-26", "duration": 10, "timestamp": 1745654400000,
+      "ratings": { "equanimity": 4, "awareness": 3 }, "ratedAt": 1745654460000,
+      "log": {
+        "before": ["agitated"], "difficulties": [{ "id": "restlessness", "did": "anapana" }],
+        "after": ["calm"], "context": ["workedALot"], "note": "…"
+      },
+      "loggedAt": 1745654470000
+    }
+  ],
+  "checkIns": {
+    "plan": { "morning": 60, "evening": 17, "group": 1, "changedAt": 1746864000000 },
+    "checkIns": [
+      {
+        "startedAt": 1746860000000, "updatedAt": 1746864000000, "copiedAt": 1746861000000, "closedAt": 1746864000000,
+        "reflection": { "balance": "…", "kindness": "…", "sila": "…" },
+        "plan": { "morning": 60, "evening": 16, "group": 1 }, "step": "add"
+      }
+    ]
+  },
   "streak": { "current": 5, "longest": 12 }
 }
 ```

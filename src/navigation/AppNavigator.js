@@ -8,6 +8,8 @@ import SessionScreen from '../screens/SessionScreen';
 import CompleteScreen from '../screens/CompleteScreen';
 import StatsScreen from '../screens/StatsScreen';
 import SessionsScreen from '../screens/SessionsScreen';
+import SitScreen from '../screens/SitScreen';
+import CheckInScreen from '../screens/CheckInScreen';
 
 const Stack = createStackNavigator();
 
@@ -26,6 +28,8 @@ export default function AppNavigator() {
         <Stack.Screen name="Complete" component={CompleteScreen} />
         <Stack.Screen name="Stats" component={StatsScreen} />
         <Stack.Screen name="Sessions" component={SessionsScreen} />
+        <Stack.Screen name="Sit" component={SitScreen} />
+        <Stack.Screen name="CheckIn" component={CheckInScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

@@ -6,12 +6,20 @@ let faults; // { [operation]: true } → that operation rejects
 let opsUntilCrash; // null = never; at 0 the app is dead and nothing else happens
 
 const FILE = 'file:///doc/meditation-history/history.json';
+const CHECK_INS = 'file:///doc/meditation-history/check-ins.json';
 
 let app = null; // loaded modules, reused by the next launch unless the app crashed
 
 function startApp() {
   if (app) {
-    app.setState({ sessions: [], streak: { current: 0, longest: 0 }, hydrated: false });
+    const { DEFAULT_PLAN } = require('../src/utils/checkIns');
+    app.setState({
+      sessions: [],
+      streak: { current: 0, longest: 0 },
+      plan: DEFAULT_PLAN,
+      checkIns: [],
+      hydrated: false,
+    });
     return app;
   }
   jest.resetModules();
@@ -416,6 +424,249 @@ describe('ratings', () => {
       expect([undefined, RATED]).toContainEqual(ratingsOf(reopened)[2]);
     } while (crashed);
     expect(n).toBeGreaterThan(8);
+  }, 20000);
+});
+
+describe('logs', () => {
+  const LAST = OLD[2].timestamp;
+  const RATED = { equanimity: 4, awareness: 3 };
+  const LOG = {
+    before: ['agitated', 'sleepy'],
+    difficulties: [{ id: 'restlessness', did: 'anapana' }, { id: 'pain' }],
+    after: ['calm'],
+    context: ['workedALot'],
+    note: 'Heat in the "left" knee\n¿y después?',
+  };
+  const lastOf = (store) => store.getState().sessions[2];
+  const inBoth = () => {
+    const store = JSON.parse(disk.store.sessions);
+    expect(JSON.parse(disk.files[FILE]).sessions).toEqual(store);
+    return store;
+  };
+
+  beforeEach(seedOldVersion);
+
+  test('are saved on their session only, in both copies, beside its ratings', async () => {
+    const store = await openApp();
+    await store.getState().logSession(LAST, LOG);
+    await store.getState().rateSession(LAST, RATED);
+    for (const s of [store, await openApp(), await openApp()]) {
+      expect(lastOf(s)).toMatchObject({ ...OLD[2], log: LOG, ratings: RATED });
+      expect(s.getState().sessions.slice(0, 2)).toEqual(OLD.slice(0, 2));
+    }
+    expect(inBoth()).toEqual(store.getState().sessions);
+  });
+
+  test('keep every part when they are tapped quickly one after another', async () => {
+    const store = await openApp();
+    const { logSession, rateSession } = store.getState();
+    await Promise.all([
+      ...Object.keys(LOG).map((part) => logSession(LAST, { [part]: LOG[part] })),
+      rateSession(LAST, RATED),
+    ]);
+    expect(lastOf(await openApp())).toMatchObject({ log: LOG, ratings: RATED });
+  });
+
+  test('do not keep the parts that were cleared', async () => {
+    const store = await openApp();
+    await store.getState().logSession(LAST, LOG);
+    await store.getState().logSession(LAST, { note: '', difficulties: [] });
+    const { note, difficulties, ...rest } = LOG;
+    expect(lastOf(await openApp()).log).toEqual(rest);
+  });
+
+  test.each([['storeWrite'], ['fileWrite'], ['fileMove']])(
+    'a change survives %s failing, and the older copy never wins',
+    async (op) => {
+      const store = await openApp();
+      await store.getState().logSession(LAST, LOG);
+      await store.getState().rateSession(LAST, RATED);
+      faults = { [op]: true };
+      expect((await store.getState().logSession(LAST, { note: 'new' })).saved).toBe(true);
+      faults = {};
+      expect(lastOf(await openApp())).toMatchObject({ log: { ...LOG, note: 'new' }, ratings: RATED });
+      inBoth();
+    }
+  );
+
+  test('when nothing can be written it says so, and the next change saves both', async () => {
+    const store = await openApp();
+    faults = { storeWrite: true, fileWrite: true };
+    expect((await store.getState().logSession(LAST, { note: 'first' })).saved).toBe(false);
+    faults = {};
+    expect((await store.getState().logSession(LAST, { before: ['calm'] })).saved).toBe(true);
+    expect(lastOf(await openApp()).log).toEqual({ note: 'first', before: ['calm'] });
+  });
+
+  test('a rating in one copy and a log in the other both come back', async () => {
+    disk.store.sessions = JSON.stringify([...OLD.slice(0, 2), { ...OLD[2], ratings: RATED, ratedAt: 5 }]);
+    disk.files[FILE] = JSON.stringify({
+      sessions: [...OLD.slice(0, 2), { ...OLD[2], log: LOG, loggedAt: 4 }],
+      longest: 9,
+    });
+    expect(lastOf(await openApp())).toMatchObject({ ratings: RATED, log: LOG });
+    inBoth();
+  });
+
+  test('the app dying while logging never harms a session', async () => {
+    let n = 0;
+    let crashed;
+    do {
+      n++;
+      disk = { store: {}, files: {} };
+      seedOldVersion();
+      const store = await openApp();
+      await store.getState().rateSession(LAST, RATED);
+      crashed = await crashAt(n, () => store.getState().logSession(LAST, LOG));
+      const reopened = await openApp();
+      expect(minutes(reopened)).toEqual([11, 12, 13]);
+      expect([undefined, LOG]).toContainEqual(lastOf(reopened).log);
+      expect(lastOf(reopened).ratings).toEqual(RATED);
+    } while (crashed);
+    expect(n).toBeGreaterThan(8);
+  }, 20000);
+
+  test('move with a group sitting when its time or its mark changes', async () => {
+    const store = await openApp();
+    const values = { date: '2026-05-04', startMinutes: 1170, duration: 60 };
+    const { timestamp } = await store.getState().addSession(values);
+    await store.getState().logSession(timestamp, LOG);
+    const marked = await store.getState().editSession(timestamp, { ...values, group: true });
+    const moved = await store.getState().editSession(marked.timestamp, { ...values, group: true, duration: 45 });
+    expect(new Set([timestamp, marked.timestamp, moved.timestamp]).size).toBe(3);
+    const reopened = await openApp();
+    expect(minutes(reopened)).toEqual([11, 12, 13, 45]);
+    expect(reopened.getState().sessions[3]).toMatchObject({ group: true, log: LOG, timestamp: moved.timestamp });
+    inBoth();
+  });
+
+  test('years of full logs stay far below the backup limit and what AsyncStorage can read', async () => {
+    const three = Array.from({ length: 3 * 730 }, (_, i) => ({
+      ...OLD[0],
+      timestamp: 1767225600000 + i * 43200000,
+      ratings: RATED,
+      ratedAt: 1767225660000 + i * 43200000,
+      log: { ...LOG, note: 'x'.repeat(200) },
+      loggedAt: 1767225660000 + i * 43200000,
+    }));
+    expect(JSON.stringify(three).length).toBeLessThan(1.5 * 1024 * 1024);
+  });
+});
+
+describe('check-ins and the sitting plan', () => {
+  const REFLECTION = { balance: 'Faster at work', sila: 'Good' };
+  const dataOf = (store) => {
+    const { plan, checkIns } = store.getState();
+    return { plan, checkIns };
+  };
+  const inBoth = () => {
+    const store = JSON.parse(disk.store.checkIns);
+    expect(JSON.parse(disk.files[CHECK_INS])).toEqual(store);
+    return store;
+  };
+  const PLAN = { morning: 60, evening: 17, group: 1 };
+
+  async function openWithCheckIn() {
+    const store = await openApp();
+    await store.getState().updateCheckIn({ reflection: REFLECTION, copiedAt: 5, plan: PLAN });
+    return store;
+  }
+
+  beforeEach(seedOldVersion);
+
+  test('write nothing until there is something to keep', async () => {
+    const store = await openApp();
+    expect(dataOf(store)).toEqual({ plan: PLAN, checkIns: [] });
+    expect(disk.store.checkIns).toBeUndefined();
+    expect(disk.files[CHECK_INS]).toBeUndefined();
+  });
+
+  test('closing one moves the evening sit, in both copies, and never touches the sessions', async () => {
+    const store = await openWithCheckIn();
+    const before = disk.store.sessions;
+    expect((await store.getState().finishCheckIn('add')).saved).toBe(true);
+    await store.getState().finishCheckIn('add'); // nothing is open any more
+    for (const s of [store, await openApp()]) {
+      expect(dataOf(s).plan).toMatchObject({ morning: 60, evening: 18, group: 1 });
+      expect(dataOf(s).checkIns).toHaveLength(1);
+      expect(dataOf(s).checkIns[0]).toMatchObject({ reflection: REFLECTION, plan: PLAN, step: 'add' });
+    }
+    inBoth();
+    expect(disk.store.sessions).toBe(before);
+    expect(minutes(store)).toEqual([11, 12, 13]);
+  });
+
+  test('the next one is a new one', async () => {
+    const store = await openWithCheckIn();
+    await store.getState().finishCheckIn('stay');
+    await store.getState().updateCheckIn({ reflection: { sila: 'Second' } });
+    expect((await openApp()).getState().checkIns.map((c) => c.reflection.sila)).toEqual(['Good', 'Second']);
+  });
+
+  test.each([
+    ['AsyncStorage is lost', () => { disk.store = {}; }],
+    ['AsyncStorage is damaged', () => { disk.store.checkIns = '{"plan'; }],
+    ['the file is lost', () => { disk.files = {}; }],
+    ['the file is damaged', () => { disk.files[CHECK_INS] = 'null'; }],
+  ])('come back when %s', async (_name, damage) => {
+    const store = await openWithCheckIn();
+    await store.getState().updatePlan({ evening: 20 });
+    const before = dataOf(store);
+    damage();
+    expect(dataOf(await openApp())).toEqual(before);
+    expect(inBoth()).toEqual(before);
+  });
+
+  test.each([['storeWrite'], ['fileWrite'], ['fileMove']])('the latest change survives %s failing', async (op) => {
+    const store = await openWithCheckIn();
+    faults = { [op]: true };
+    expect((await store.getState().updateCheckIn({ reflection: { sila: 'new' } })).saved).toBe(true);
+    await store.getState().updatePlan({ evening: 19 });
+    faults = {};
+    const reopened = await openApp();
+    expect(reopened.getState().checkIns[0]).toMatchObject({ reflection: { sila: 'new' }, copiedAt: 5 });
+    expect(reopened.getState().plan.evening).toBe(19);
+    inBoth();
+  });
+
+  test('a copy that can’t be read is never overwritten', async () => {
+    await openWithCheckIn();
+    const before = disk.store.checkIns;
+    faults = { storeRead: true };
+    const store = await openApp();
+    await store.getState().updatePlan({ evening: 25 });
+    expect(disk.store.checkIns).toBe(before);
+    faults = {};
+    expect((await openApp()).getState()).toMatchObject({
+      plan: { evening: 25 },
+      checkIns: [{ reflection: REFLECTION }],
+    });
+  });
+
+  test('damaged ones never take the sessions down with them', async () => {
+    disk.store.checkIns = '[{';
+    disk.files[CHECK_INS] = '{"plan":{"evening":"x"},"checkIns":[null,{"a":1}]}';
+    const store = await openApp();
+    expect(minutes(store)).toEqual([11, 12, 13]);
+    expect(dataOf(store)).toEqual({ plan: PLAN, checkIns: [] });
+    expect(disk.store['checkIns.damaged']).toBe('[{');
+  });
+
+  test('the app dying while closing one keeps it whole', async () => {
+    let n = 0;
+    let crashed;
+    do {
+      n++;
+      disk = { store: {}, files: {} };
+      seedOldVersion();
+      const store = await openWithCheckIn();
+      crashed = await crashAt(n, () => store.getState().finishCheckIn('add'));
+      const { plan, checkIns } = dataOf(await openApp());
+      expect(checkIns).toHaveLength(1);
+      expect(checkIns[0].reflection).toEqual(REFLECTION);
+      expect(plan.evening).toBe(checkIns[0].closedAt ? 18 : 17); // never one without the other
+    } while (crashed);
+    expect(n).toBeGreaterThan(5);
   }, 20000);
 });
 

@@ -50,6 +50,8 @@ function setStore(partial) {
   const store = {
     sessions: [],
     streak: { current: 0, longest: 0 },
+    plan: { morning: 60, evening: 17, group: 1 },
+    checkIns: [],
     settings: { prepTime: 1, meditationTime: 10 },
     hydrated: true,
     ...partial,
@@ -171,11 +173,11 @@ describe('StatsScreen', () => {
 
   it('shows this month\'s scores in a calendar that follows the chosen question', () => {
     const [first, ...others] = SESSIONS.slice(-3);
-    setStore({ sessions: [...SESSIONS.slice(0, 3), { ...first, ratings: { focus: 4, metta: 2 }, ratedAt: 1 }, ...others] });
+    setStore({ sessions: [...SESSIONS.slice(0, 3), { ...first, ratings: { equanimity: 4, metta: 2 }, ratedAt: 1 }, ...others] });
     const { getByLabelText, getAllByTestId, getByText } = renderStats();
     expect(getByText('How it felt')).toBeTruthy();
     expect(getAllByTestId('score-day')).toHaveLength(31);
-    expect(getByLabelText('Focus, average 4.0, 1 session').props.accessibilityState.selected).toBe(true);
+    expect(getByLabelText('Equanimity, average 4.0, 1 session').props.accessibilityState.selected).toBe(true);
     expect(getByLabelText('December 21, 4 of 5')).toBeTruthy();
     expect(getByLabelText('December 22, not scored')).toBeTruthy();
     expect(getByLabelText('December 20, no session')).toBeTruthy();
@@ -183,13 +185,13 @@ describe('StatsScreen', () => {
     fireEvent.press(getByLabelText('Metta, average 2.0, 1 session'));
     expect(getByLabelText('December 21, 2 of 5')).toBeTruthy();
 
-    fireEvent.press(getByLabelText('Body, average none, No scores yet'));
+    fireEvent.press(getByLabelText('Awareness, average none, No scores yet'));
     expect(getByLabelText('December 21, not scored')).toBeTruthy();
     expect(getByText('Barely')).toBeTruthy();
   });
 
   it('moves the scores between months, back to the first rating', () => {
-    const rate = (s, focus) => ({ ...s, ratings: { focus }, ratedAt: 1 });
+    const rate = (s, equanimity) => ({ ...s, ratings: { equanimity }, ratedAt: 1 });
     const [october, november, ...december] = SESSIONS;
     setStore({ sessions: [october, rate(november, 2), ...december.map((s) => rate(s, 4))] });
     const { getByLabelText, getByText } = renderStats();
@@ -198,12 +200,53 @@ describe('StatsScreen', () => {
     fireEvent.press(getByLabelText('Previous month'));
     expect(getByText('November, from the scores you give after each sit')).toBeTruthy();
     expect(getByLabelText('November 10, 2 of 5')).toBeTruthy();
-    expect(getByLabelText('Focus, average 2.0, 1 session')).toBeTruthy();
+    expect(getByLabelText('Equanimity, average 2.0, 1 session')).toBeTruthy();
     expect(getByText('December so far')).toBeTruthy();
     expect(getByLabelText('Previous month').props.accessibilityState.disabled).toBe(true);
 
     fireEvent.press(getByLabelText('Next month'));
     expect(getByLabelText('December 21, 4 of 5')).toBeTruthy();
+  });
+
+  it('falls back to a question the month has', () => {
+    const [october, november, ...december] = SESSIONS;
+    const old = { ...november, ratings: { focus: 2, body: 5 }, ratedAt: 1 };
+    setStore({ sessions: [october, old, ...december] });
+    const { getByLabelText, queryByLabelText } = renderStats();
+    expect(queryByLabelText(/^Focus/)).toBeNull();
+    fireEvent.press(getByLabelText('Previous month'));
+    expect(getByLabelText('Focus, average 2.0, 1 session').props.accessibilityState.selected).toBe(true);
+    expect(getByLabelText('November 10, 2 of 5')).toBeTruthy();
+    fireEvent.press(getByLabelText('Body, average 5.0, 1 session'));
+    expect(getByLabelText('November 10, 5 of 5')).toBeTruthy();
+    fireEvent.press(getByLabelText('Next month'));
+    expect(getByLabelText(/^Equanimity/).props.accessibilityState.selected).toBe(true);
+  });
+
+  it('opens a sit from the recent ones', () => {
+    const { getAllByTestId } = renderStats();
+    fireEvent.press(getAllByTestId('session-row')[0]);
+    expect(mockNavigation.navigate).toHaveBeenCalledWith('Sit', { timestamp: SESSIONS.at(-1).timestamp });
+  });
+
+  describe('check-in card', () => {
+    const logged = (s) => ({ ...s, log: { before: ['calm'] }, loggedAt: 1 });
+    const START = session('2026-12-09', 60);
+
+    it('waits for a first logged sit', () => {
+      const { getByText, queryByLabelText } = renderStats();
+      expect(getByText('The first one comes two weeks after your first logged sit.')).toBeTruthy();
+      expect(queryByLabelText(/^Check-in/)).toBeNull();
+      expect(getByText('Morning 60 min, evening 17 min, 1 group sitting a week')).toBeTruthy();
+    });
+
+    it('says when the next one is, and when it is ready', () => {
+      setStore({ sessions: [logged(session('2026-12-10', 60)), ...SESSIONS] });
+      expect(renderStats().getByText('The next one is on Dec 24')).toBeTruthy();
+      setStore({ sessions: [logged(START), ...SESSIONS] });
+      fireEvent.press(renderStats().getByLabelText('Check-in. Your two-week check-in is ready'));
+      expect(mockNavigation.navigate).toHaveBeenCalledWith('CheckIn');
+    });
   });
 
   it('has no month arrows until an earlier month has ratings', () => {
@@ -230,7 +273,7 @@ describe('StatsScreen', () => {
       const morning = i % 2 === 0;
       return {
         ...session(`2026-12-${String(i + 1).padStart(2, '0')}`, 30, morning ? 7 : 20),
-        ratings: { focus: morning ? 5 : 2, body: 3, metta: 4 },
+        ratings: { equanimity: morning ? 5 : 2, awareness: 3 },
         ratedAt: 1,
       };
     });
@@ -238,7 +281,7 @@ describe('StatsScreen', () => {
     const { getByText, getByLabelText, queryByText } = renderStats();
     for (const tab of ['Week', 'Month', 'Year']) {
       fireEvent.press(getByLabelText(tab));
-      expect(getByText('You’re more focused in the morning')).toBeTruthy();
+      expect(getByText('You’re more equanimous in the morning')).toBeTruthy();
     }
     expect(queryByText('Session length')).toBeNull();
 

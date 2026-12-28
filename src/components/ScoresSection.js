@@ -3,7 +3,7 @@ import { View, Text, Pressable } from 'react-native';
 import MonthArrow from './MonthArrow';
 import StatsCard from './StatsCard';
 import { getMonthScores, mondayFirst, monthsOfScores } from '../utils/insights';
-import { RATING_VALUES } from '../utils/ratings';
+import { OLD_RATING_IDS, RATING_IDS, RATING_VALUES } from '../utils/ratings';
 import { useStrings } from '../i18n';
 
 // One hue from light (1) to dark (5).
@@ -143,7 +143,7 @@ function Calendar({ scores, question, monthsBack, oldest, onMove }) {
 // earlier month.
 export default function ScoresSection({ sessions, today }) {
   const t = useStrings();
-  const [selectedId, setSelectedId] = useState('focus');
+  const [selectedId, setSelectedId] = useState(RATING_IDS[0]);
   const [monthsBack, setMonthsBack] = useState(0);
   const oldest = useMemo(() => monthsOfScores(sessions, today), [sessions, today]);
   const scores = useMemo(
@@ -151,7 +151,11 @@ export default function ScoresSection({ sessions, today }) {
     [sessions, today, monthsBack, t]
   );
   const { title, questions } = scores;
-  const selected = questions.find((q) => q.id === selectedId);
+  // Not every month has the same questions.
+  const selected = questions.find((q) => q.id === selectedId) ?? questions[0];
+  const rows = [RATING_IDS, OLD_RATING_IDS]
+    .map((ids) => questions.filter((q) => ids.includes(q.id)))
+    .filter((row) => row.length);
 
   return (
     <View testID="scores-section">
@@ -163,16 +167,18 @@ export default function ScoresSection({ sessions, today }) {
           {t.stats.howItFeltHint(title)}
         </Text>
       </View>
-      <View className="mt-3.5 flex-row gap-2.5">
-        {questions.map((q) => (
-          <ScoreTile
-            key={q.id}
-            question={q}
-            selected={q.id === selectedId}
-            onPress={() => setSelectedId(q.id)}
-          />
-        ))}
-      </View>
+      {rows.map((row) => (
+        <View key={row[0].id} className="mt-3.5 flex-row gap-2.5">
+          {row.map((q) => (
+            <ScoreTile
+              key={q.id}
+              question={q}
+              selected={q.id === selected.id}
+              onPress={() => setSelectedId(q.id)}
+            />
+          ))}
+        </View>
+      ))}
       <Calendar
         scores={scores}
         question={selected}

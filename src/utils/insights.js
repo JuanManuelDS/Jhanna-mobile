@@ -5,7 +5,7 @@
 // duration (time spent paused is not known).
 
 import { getStrings } from '../i18n';
-import { RATING_IDS, getScore } from './ratings';
+import { ALL_RATING_IDS, RATING_IDS, getScore } from './ratings';
 
 const PACE_WEEKS = 8;
 const PACE_MARGIN = 0.1;
@@ -460,7 +460,13 @@ export function getMonthScores(sessions, todayISO, monthsBack = 0) {
   const current = between(sessions, firstDay, monthsBack ? lastDay : todayISO);
   const previous = between(sessions, toISO(prevFirst), addDays(firstDay, -1));
 
-  const questions = RATING_IDS.map((id) => {
+  // The old questions only show in the months that have them, and the current ones
+  // don't show in a month that only has the old ones.
+  const answered = ALL_RATING_IDS.filter((id) => averageScore(current, id) !== null);
+  const always = !monthsBack || !answered.length ? RATING_IDS : [];
+  const ids = ALL_RATING_IDS.filter((id) => answered.includes(id) || always.includes(id));
+
+  const questions = ids.map((id) => {
     const { name, low, high } = t.ratings[id];
     const average = averageScore(current, id);
     const before = averageScore(previous, id);
@@ -476,7 +482,7 @@ export function getMonthScores(sessions, todayISO, monthsBack = 0) {
     const date = addDays(firstDay, i);
     const onDay = current.filter((s) => s.date === date);
     const scores = {};
-    for (const id of RATING_IDS) {
+    for (const id of ids) {
       const score = averageScore(onDay, id);
       scores[id] = score === null ? null : Math.round(score);
     }
@@ -495,7 +501,7 @@ export function getMonthScores(sessions, todayISO, monthsBack = 0) {
 
 // How many months back the first rated session is, or 0 when there is none.
 export function monthsOfScores(sessions, todayISO) {
-  const rated = sessions.filter((s) => RATING_IDS.some((id) => getScore(s, id)));
+  const rated = sessions.filter((s) => ALL_RATING_IDS.some((id) => getScore(s, id)));
   if (!rated.length) return 0;
   const first = parseISO(rated.reduce((min, s) => (s.date < min ? s.date : min), rated[0].date));
   const today = parseISO(todayISO);

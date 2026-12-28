@@ -86,10 +86,10 @@ it('random scores rarely look like a pattern', () => {
     let fooled = 0;
     for (let run = 0; run < 150; run++) {
       const sessions = daily(days, () => [
-        { focus: score(), body: score(), metta: score() },
+        { equanimity: score(), awareness: score() },
         { hour: random() < 0.6 ? 7 : 20, duration: lengths[Math.floor(random() * 3)] },
       ]);
-      // Any of the nine statistics, for any of the three scores.
+      // Any of the eight statistics, for either of the two scores.
       if (getPatterns(sessions, TODAY).clear.length) fooled++;
     }
     expect(fooled / 150).toBeLessThan(0.25);
@@ -112,82 +112,82 @@ describe('lengthMarks', () => {
 describe('getPatterns', () => {
   it('waits for five scored sits, not counting the others', () => {
     expect(getPatterns([], TODAY)).toEqual({ missing: 5, clear: [], unclear: [] });
-    const four = [...daily(4, () => [{ focus: 4 }]), sit(9), sit(10, {})];
+    const four = [...daily(4, () => [{ equanimity: 4 }]), sit(9), sit(10, {})];
     expect(getPatterns(four, TODAY).missing).toBe(1);
-    const { missing, clear: found, unclear: rest } = getPatterns([...four, sit(11, { body: 1 })], TODAY);
+    const { missing, clear: found, unclear: rest } = getPatterns([...four, sit(11, { awareness: 1 })], TODAY);
     expect(missing).toBe(0);
-    expect(found.length + rest.length).toBe(9);
+    expect(found.length + rest.length).toBe(8);
   });
 
   it('puts the scores that share a pattern in one sentence', () => {
     const sessions = daily(16, (i) =>
-      i % 2 ? [{ focus: 4, body: 3, metta: 5 }] : [{ focus: 2, body: 3, metta: 3 }, EVENING]
+      i % 2 ? [{ equanimity: 4, awareness: 5 }] : [{ equanimity: 2, awareness: 3 }, EVENING]
     );
     expect(clear(sessions, 'Time of day')).toEqual({
       name: 'Time of day',
       icon: 'weather-sunny',
-      title: 'You’re more focused in the morning',
-      detail: 'Focus 4.0 in the morning, 2.0 in the evening. Metta 5.0 and 3.0.',
+      title: 'You’re more equanimous in the morning',
+      detail: 'Equanimity 4.0 in the morning, 2.0 in the evening. Awareness 5.0 and 3.0.',
     });
   });
 
   it('spells it out when two scores point in opposite directions', () => {
-    const sessions = daily(16, (i) => (i % 2 ? [{ body: 5, metta: 2 }] : [{ body: 2, metta: 5 }, EVENING]));
+    const sessions = daily(16, (i) => (i % 2 ? [{ equanimity: 5, awareness: 2 }] : [{ equanimity: 2, awareness: 5 }, EVENING]));
     expect(clear(sessions, 'Time of day')).toMatchObject({
-      title: 'You feel your body more in the morning',
-      detail: 'Body 5.0 in the morning, 2.0 in the evening. Metta 5.0 in the evening, 2.0 in the morning.',
+      title: 'You’re more equanimous in the morning',
+      detail: 'Equanimity 5.0 in the morning, 2.0 in the evening. Awareness 5.0 in the evening, 2.0 in the morning.',
     });
   });
 
   it('says that evenings are harder when mornings and afternoons are alike', () => {
-    const sessions = daily(30, (i) => [{ focus: i % 3 === 2 ? 2 : 4 }, { hour: [7, 14, 20][i % 3] }]);
+    const sessions = daily(30, (i) => [{ equanimity: i % 3 === 2 ? 2 : 4 }, { hour: [7, 14, 20][i % 3] }]);
     expect(clear(sessions, 'Time of day')).toMatchObject({
       icon: 'weather-sunset',
-      title: 'You’re less focused in the evening',
-      detail: 'Focus 2.0 in the evening, 4.0 at other times.',
+      title: 'You’re less equanimous in the evening',
+      detail: 'Equanimity 2.0 in the evening, 4.0 at other times.',
     });
   });
 
   it('says why a time of day is not shown', () => {
-    const halves = (count, scores) => daily(count, (i) => [{ focus: scores[i % scores.length] }, { hour: i % 2 ? 7 : 20 }]);
-    expect(unclear(daily(12, () => [{ focus: 3 }]), 'Time of day')).toMatch(/^Needs/);
+    const halves = (count, scores) => daily(count, (i) => [{ equanimity: scores[i % scores.length] }, { hour: i % 2 ? 7 : 20 }]);
+    expect(unclear(daily(12, () => [{ equanimity: 3 }]), 'Time of day')).toMatch(/^Needs/);
     expect(unclear(halves(40, [3]), 'Time of day')).toMatch(/about the same/);
     // Mornings average 4.4 and evenings 3.2, with five sits each.
     expect(unclear(halves(10, [2, 5, 4, 5, 3, 4, 5, 5, 2, 3]), 'Time of day')).toMatch(/^Can’t tell yet/);
   });
 
   it('only calls it the same when that is sure for every score', () => {
-    const sessions = daily(40, (i) => [{ focus: 3, ...(i < 6 ? { body: 1 + (i % 5) } : {}) }, { hour: i % 2 ? 7 : 20 }]);
+    const sessions = daily(40, (i) => [{ equanimity: 3, ...(i < 6 ? { awareness: 1 + (i % 5) } : {}) }, { hour: i % 2 ? 7 : 20 }]);
     expect(unclear(sessions, 'Time of day')).toMatch(/^Can’t tell yet/);
   });
 
   it('compares lengths', () => {
     const lengths = [20, 27, 45];
-    const sessions = (scores) => daily(30, (i) => [{ focus: scores[i % 3] }, { duration: lengths[i % 3] }]);
+    const sessions = (scores) => daily(30, (i) => [{ equanimity: scores[i % 3] }, { duration: lengths[i % 3] }]);
     const length = (...scores) => clear(sessions(scores), 'Session length');
     expect(length(2, 2, 5)).toMatchObject({
-      title: 'You’re more focused in longer sits',
-      detail: 'Focus 5.0 from 30 min on, 2.0 under 30 min.',
+      title: 'You’re more equanimous in longer sits',
+      detail: 'Equanimity 5.0 from 30 min on, 2.0 under 30 min.',
     });
     expect(length(2, 5, 5)).toMatchObject({
-      title: 'You’re less focused in shorter sits',
-      detail: 'Focus 2.0 under 25 min, 5.0 from 25 min on.',
+      title: 'You’re less equanimous in shorter sits',
+      detail: 'Equanimity 2.0 under 25 min, 5.0 from 25 min on.',
     });
     expect(length(2, 5, 2)).toMatchObject({
-      title: 'You’re more focused in sits of 25 to 29 min',
-      detail: 'Focus 5.0 from 25 to 29 min, 2.0 in other sits.',
+      title: 'You’re more equanimous in sits of 25 to 29 min',
+      detail: 'Equanimity 5.0 from 25 to 29 min, 2.0 in other sits.',
     });
   });
 
   it('compares sits after a sit the day before with sits after a break', () => {
     // Pairs of days with a day off between them.
     const days = Array.from({ length: 18 }, (_, i) => i).filter((i) => i % 3 !== 2);
-    expect(clear(days.map((i) => sit(i, { focus: i % 3 ? 2 : 5 })), 'Regularity')).toMatchObject({
-      title: 'You’re more focused when you sat the day before',
-      detail: 'Focus 5.0 after sitting the day before, 2.0 after a day off.',
+    expect(clear(days.map((i) => sit(i, { equanimity: i % 3 ? 2 : 5 })), 'Regularity')).toMatchObject({
+      title: 'You’re more equanimous when you sat the day before',
+      detail: 'Equanimity 5.0 after sitting the day before, 2.0 after a day off.',
     });
     // An unscored sit the day before is practice too, so there are no days off here.
-    const everyDay = Array.from({ length: 24 }, (_, i) => sit(i, i % 2 ? null : { focus: 3 }));
+    const everyDay = Array.from({ length: 24 }, (_, i) => sit(i, i % 2 ? null : { equanimity: 3 }));
     expect(unclear(everyDay, 'Regularity')).toMatch(/^Needs/);
   });
 
@@ -195,119 +195,121 @@ describe('getPatterns', () => {
     // Every third day off. The day after it has a good first sit and a bad second one.
     const days = Array.from({ length: 30 }, (_, i) => i).filter((i) => i % 3 !== 2);
     const sessions = days.flatMap((i) =>
-      i % 3 ? [sit(i, { focus: 5 }), sit(i, { focus: 1 }, EVENING)] : [sit(i, { focus: 3 })]
+      i % 3 ? [sit(i, { equanimity: 5 }), sit(i, { equanimity: 1 }, EVENING)] : [sit(i, { equanimity: 3 })]
     );
     expect(clear(sessions, 'Regularity')).toMatchObject({
-      title: 'You’re more focused after a day off',
-      detail: 'Focus 5.0 after a day off, 3.0 after sitting the day before.',
+      title: 'You’re more equanimous after a day off',
+      detail: 'Equanimity 5.0 after a day off, 3.0 after sitting the day before.',
     });
   });
 
   it('compares weekdays once most of them have enough sits', () => {
     // i % 7 === 4 is a Saturday.
-    const make = (i) => [{ metta: i % 7 === 4 ? 5 : 3 }];
+    const make = (i) => [{ awareness: i % 7 === 4 ? 5 : 3 }];
     expect(unclear(daily(16, make), 'Day of the week')).toMatch(/^Needs/);
     expect(clear(daily(42, make), 'Day of the week')).toMatchObject({
-      title: 'Metta is easier on Saturdays',
-      detail: 'Metta 5.0 on Saturdays, 3.0 on other days.',
+      title: 'Your awareness is steadier on Saturdays',
+      detail: 'Awareness 5.0 on Saturdays, 3.0 on other days.',
     });
   });
 
   it('says whether scores rise or fall over the last weeks', () => {
-    const sessions = daily(80, (i) => [{ focus: i < 24 ? 5 : 3, metta: i < 24 ? 2 : 4 }]);
+    const sessions = daily(80, (i) => [{ equanimity: i < 24 ? 5 : 3, awareness: i < 24 ? 2 : 4 }]);
     expect(clear(sessions, 'Trend')).toMatchObject({
       icon: 'trending-up',
-      title: 'Your focus is rising',
-      detail: 'Focus 5.0 in the last 4 weeks, 3.0 before. Metta 4.0 before, 2.0 in the last 4 weeks.',
+      title: 'Your equanimity is growing',
+      detail: 'Equanimity 5.0 in the last 4 weeks, 3.0 before. Awareness 4.0 before, 2.0 in the last 4 weeks.',
     });
-    expect(clear(daily(80, (i) => [{ body: i < 24 ? 1 : 4 }]), 'Trend')).toMatchObject({
+    expect(clear(daily(80, (i) => [{ awareness: i < 24 ? 1 : 4 }]), 'Trend')).toMatchObject({
       icon: 'trending-down',
-      title: 'You feel your body less lately',
+      title: 'Your awareness is less steady lately',
     });
-    expect(unclear(daily(60, () => [{ focus: 4 }]), 'Trend')).toMatch(/steady/);
-    expect(unclear(daily(30, (i) => [{ focus: 2 + (i % 4) }]), 'Trend')).toMatch(/^Can’t tell yet/);
-    expect(unclear(Array.from({ length: 6 }, (_, i) => sit(0, { focus: 4 }, { hour: 6 + i })), 'Trend')).toMatch(/^Needs/);
+    expect(unclear(daily(60, () => [{ equanimity: 4 }]), 'Trend')).toMatch(/steady/);
+    expect(unclear(daily(30, (i) => [{ equanimity: 2 + (i % 4) }]), 'Trend')).toMatch(/^Can’t tell yet/);
+    expect(unclear(Array.from({ length: 6 }, (_, i) => sit(0, { equanimity: 4 }, { hour: 6 + i })), 'Trend')).toMatch(/^Needs/);
   });
 
   it('sees a slow rise that the last eight weeks alone would miss', () => {
     // From 2 to 4 over six months, with scores a point up or down around it.
-    const sessions = daily(180, (i) => [{ focus: Math.round(4 - i / 90) + (i % 3) - 1 }]);
+    const sessions = daily(180, (i) => [{ equanimity: Math.round(4 - i / 90) + (i % 3) - 1 }]);
     expect(clear(sessions, 'Trend')).toMatchObject({
-      title: 'Your focus is rising',
-      detail: expect.stringMatching(/^Focus 3\.\d in the last 13 weeks, 2\.\d before\.$/),
+      title: 'Your equanimity is growing',
+      detail: expect.stringMatching(/^Equanimity 3\.\d in the last 13 weeks, 2\.\d before\.$/),
     });
   });
 
   it('puts a recent change before an older one', () => {
     // Better than long ago, but worse than a month ago.
-    const sessions = daily(180, (i) => [{ focus: i < 24 ? 3 : i < 90 ? 5 : 1 }]);
+    const sessions = daily(180, (i) => [{ equanimity: i < 24 ? 3 : i < 90 ? 5 : 1 }]);
     expect(clear(sessions, 'Trend')).toMatchObject({
-      title: 'Your focus is lower lately',
-      detail: 'Focus 5.0 before, 3.0 in the last 4 weeks.',
+      title: 'Your equanimity is lower lately',
+      detail: 'Equanimity 5.0 before, 3.0 in the last 4 weeks.',
     });
   });
 
   it('leaves out of the trend what is older than six months', () => {
-    const sessions = Array.from({ length: 20 }, (_, i) => sit(i < 10 ? i : i + 200, { focus: i < 10 ? 5 : 1 }));
+    const sessions = Array.from({ length: 20 }, (_, i) => sit(i < 10 ? i : i + 200, { equanimity: i < 10 ? 5 : 1 }));
     expect(clear(sessions, 'Trend')).toBeUndefined();
   });
 
-  it('links metta to focus, and focus to body', () => {
-    const sessions = daily(12, (i) => [i % 2 ? { focus: 4, body: 2, metta: 5 } : { focus: 2, body: 5, metta: 2 }]);
-    expect(clear(sessions, 'Focus and metta')).toMatchObject({
-      title: 'Metta is easier when you’re focused',
-      detail: 'Metta 5.0 when focus is 4 or 5, 2.0 when it is lower.',
+  it('links equanimity to awareness', () => {
+    const link = (high, low) =>
+      clear(
+        daily(12, (i) => [i % 2 ? { awareness: 4, equanimity: high } : { awareness: 2, equanimity: low }]),
+        'Awareness and equanimity'
+      );
+    expect(link(5, 2)).toMatchObject({
+      title: 'You’re more equanimous when your awareness is steady',
+      detail: 'Equanimity 5.0 when awareness is 4 or 5, 2.0 when it is lower.',
     });
-    expect(clear(sessions, 'Body and focus')).toMatchObject({
-      title: 'You’re more focused when you feel your body less',
-      detail: 'Focus 2.0 when body is 4 or 5, 4.0 when it is lower.',
+    expect(link(2, 5)).toMatchObject({
+      title: 'You’re more equanimous when your awareness is less steady',
+      detail: 'Equanimity 2.0 when awareness is 4 or 5, 5.0 when it is lower.',
     });
   });
 
-  it('says what sets the best sits apart', () => {
-    const high = { focus: 4, body: 5, metta: 4 };
-    const low = { focus: 4, body: 5, metta: 3 };
-    expect(clear(daily(14, (i) => (i < 6 ? [high] : [low, EVENING])), 'Your best sits')).toMatchObject({
-      title: 'Your best sits are mostly in the morning',
-      detail: '6 of 14 sits scored 4 or 5 on everything, all of them in the morning.',
+  it('says what sets the most balanced sits apart', () => {
+    const high = { equanimity: 4, awareness: 5 };
+    const low = { equanimity: 4, awareness: 3 };
+    expect(clear(daily(14, (i) => (i < 6 ? [high] : [low, EVENING])), 'Your most balanced sits')).toMatchObject({
+      title: 'Your most balanced sits are mostly in the morning',
+      detail: '6 of 14 sits scored 4 or 5 on both, all of them in the morning.',
     });
     expect(
-      clear(daily(14, (i) => (i < 6 ? [high, { duration: 45 }] : [low, { duration: 20 }])), 'Your best sits')
+      clear(daily(14, (i) => (i < 6 ? [high, { duration: 45 }] : [low, { duration: 20 }])), 'Your most balanced sits')
     ).toMatchObject({
-      title: 'Your best sits are the longer ones',
-      detail: '6 of 14 sits scored 4 or 5 on everything. They last 45 min on average, the others 20.',
+      title: 'Your most balanced sits are the longer ones',
+      detail: '6 of 14 sits scored 4 or 5 on both. They last 45 min on average, the others 20.',
     });
   });
 
-  it('does not credit the morning for the best sits when every sit is in the morning', () => {
-    const sessions = daily(14, (i) => [{ focus: 4, body: 4, metta: i < 6 ? 5 : 2 }]);
-    expect(unclear(sessions, 'Your best sits')).toBe(
-      '6 of 14 sits scored 4 or 5 on everything. Nothing clear sets them apart yet.'
+  it('does not credit the morning for the most balanced sits when every sit is in the morning', () => {
+    const sessions = daily(14, (i) => [{ equanimity: 4, awareness: i < 6 ? 5 : 2 }]);
+    expect(unclear(sessions, 'Your most balanced sits')).toBe(
+      '6 of 14 sits scored 4 or 5 on both. Nothing clear sets them apart yet.'
     );
-    expect(unclear(daily(10, () => [{ focus: 1, body: 1, metta: 1 }]), 'Your best sits')).toMatch(/^No sit/);
-    expect(unclear(daily(10, () => [{ focus: 5 }]), 'Your best sits')).toMatch(/^Needs/);
+    expect(unclear(daily(10, () => [{ equanimity: 1, awareness: 1 }]), 'Your most balanced sits')).toMatch(/^No sit/);
+    expect(unclear(daily(10, () => [{ equanimity: 5 }]), 'Your most balanced sits')).toMatch(/^Needs/);
   });
 
-  it('finds the score that changes unlike the others from one sit to the next', () => {
-    const swings = (body, metta) => daily(20, (i) => [{ focus: 3, body: i % 2 ? body : 1, metta: i % 2 ? metta : 1 }]);
+  it('finds the score that changes more from one sit to the next', () => {
+    const swings = (equanimity, awareness) =>
+      daily(20, (i) => [{ equanimity: i % 2 ? equanimity : 1, awareness: i % 2 ? awareness : 1 }]);
     expect(clear(swings(5, 1), 'Steadiness')).toMatchObject({
-      title: 'Body changes most from sit to sit',
-      detail: 'It moves 4.0 points on average from one sit to the next, the others 0.0.',
+      title: 'Equanimity changes most from sit to sit',
+      detail: 'It moves 4.0 points on average from one sit to the next, the other 0.0.',
     });
-    // Body and metta change as much as each other, so neither is "most".
-    expect(clear(swings(4, 4), 'Steadiness')).toMatchObject({
-      title: 'Focus is your steadiest score',
-      detail: 'It moves 0.0 points on average from one sit to the next, the others 3.0.',
-    });
+    expect(clear(swings(1, 4), 'Steadiness').title).toBe('Awareness changes most from sit to sit');
+    expect(unclear(swings(4, 4), 'Steadiness')).not.toMatch(/^Needs/);
   });
 
-  it('reads scores from the short-lived 1 to 10 scale as 1 to 5', () => {
-    const sessions = daily(16, (i) => [{ focus: i % 2 ? 9 : 4, outOf: 10 }, { hour: i % 2 ? 7 : 20 }]);
-    expect(clear(sessions, 'Time of day').detail).toBe('Focus 5.0 in the morning, 2.0 in the evening.');
+  it('does not use the old scores', () => {
+    const old = daily(30, (i) => [{ focus: i % 2 ? 5 : 1, body: 3, metta: 4 }, { hour: i % 2 ? 7 : 20 }]);
+    expect(getPatterns(old, TODAY)).toEqual({ missing: 5, clear: [], unclear: [] });
   });
 
   it('does not change the sessions it reads', () => {
-    const sessions = daily(30, (i) => [{ focus: 1 + (i % 5), body: 3, metta: 4 }]);
+    const sessions = daily(30, (i) => [{ equanimity: 1 + (i % 5), awareness: 3 }]);
     const before = JSON.stringify(sessions);
     getPatterns(sessions, TODAY);
     expect(JSON.stringify(sessions)).toBe(before);
