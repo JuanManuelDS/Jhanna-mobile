@@ -17,6 +17,7 @@
       "bundleIdentifier": "com.juanmanuelds.jhannamobile",
       "infoPlist": {
         "UIBackgroundModes": ["audio"],
+        "CFBundleLocalizations": ["en", "es"],
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -35,7 +36,9 @@
       "expo-font",
       "./plugins/withForegroundService",
       "./plugins/withHistoryBackup",
-      "./plugins/withIosBells"
+      "./plugins/withIosBells",
+      "./plugins/withIosPodTargets",
+      "./plugins/withIosScenes"
     ],
     "extra": {
       "eas": {

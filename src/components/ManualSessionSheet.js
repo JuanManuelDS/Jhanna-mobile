@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, Alert } from 'react-native';
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { View, Text, TextInput, Pressable, Alert, Keyboard, Platform } from 'react-native';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import BottomSheet from './BottomSheet';
 import DayPicker from './DayPicker';
 import SheetButton from './SheetButton';
@@ -75,6 +75,7 @@ function DurationInput({ value, onChange }) {
       keyboardType="number-pad"
       maxLength={3}
       returnKeyType="done"
+      inputAccessoryViewButtonLabel={t.common.done}
       accessibilityLabel={t.manual.lengthInMinutes}
       className="w-full text-center font-serif text-[28px] text-brown"
       style={{ padding: 0, height: 32, lineHeight: undefined, includeFontPadding: false }}
@@ -95,6 +96,7 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
 
   const [initial] = useState(() => (session ? valuesOf(session) : suggestValues(lastAdded)));
   const [values, setValues] = useState(initial);
+  const [clockOpen, setClockOpen] = useState(false); // iOS only
   const savingRef = useRef(false);
 
   const setValue = (key) => (next) => setValues((prev) => ({ ...prev, [key]: next }));
@@ -120,15 +122,24 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
     message = t.manual.overlap(formatTime(sessionStart(overlap)), overlap.duration, !!session);
   }
 
-  const openClock = () =>
+  const pickTime = (event, picked) => {
+    if (event.type === 'set') setStart(picked.getHours() * 60 + picked.getMinutes());
+  };
+
+  // Android has a dialog for this. On iOS the picker opens and closes under the row.
+  const openClock = () => {
+    if (Platform.OS === 'ios') {
+      Keyboard.dismiss();
+      setClockOpen((open) => !open);
+      return;
+    }
     DateTimePickerAndroid.open({
       value: start,
       mode: 'time',
       is24Hour: t.format.is24Hour,
-      onChange: (event, picked) => {
-        if (event.type === 'set') setStart(picked.getHours() * 60 + picked.getMinutes());
-      },
+      onChange: pickTime,
     });
+  };
 
   // Runs once, however often the button is tapped while saving.
   const saveWith = async (save, onDone) => {
@@ -217,6 +228,20 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
           {half ? <Text className="font-sans text-xs text-brown">{half}</Text> : null}
         </Pressable>
       </StepperRow>
+      {clockOpen ? (
+        <View className="items-center rounded-2xl border border-sand/30 bg-offwhite/50">
+          <DateTimePicker
+            testID="ios-time-picker"
+            value={start}
+            mode="time"
+            display="spinner"
+            locale={t.format.locale}
+            themeVariant="light"
+            textColor="#A0654A"
+            onChange={pickTime}
+          />
+        </View>
+      ) : null}
       <StepperRow
         label={t.manual.length}
         less={{

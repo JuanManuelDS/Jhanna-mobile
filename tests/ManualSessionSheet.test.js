@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { render, fireEvent, act } from '@testing-library/react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import ManualSessionSheet from '../src/components/ManualSessionSheet';
@@ -9,6 +9,8 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@react-native-community/datetimepicker', () => ({
+  __esModule: true,
+  default: 'DateTimePicker',
   DateTimePickerAndroid: { open: jest.fn() },
 }));
 
@@ -36,7 +38,10 @@ const pressAlert = (text) =>
     await alert.mock.calls.at(-1)[2].find((b) => b.text === text).onPress();
   });
 
+const originalOS = Platform.OS;
+
 beforeEach(() => {
+  Platform.OS = 'android';
   jest.clearAllMocks();
   jest.useFakeTimers({ now: NOW });
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -48,6 +53,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  Platform.OS = originalOS;
   jest.useRealTimers();
   alert.mockRestore();
 });
@@ -79,6 +85,26 @@ describe('adding', () => {
       sessionTimestamp: timestamp,
       addedFor: 'Wednesday, December 23, 7:30 PM',
     });
+  });
+
+  it('on iOS picks the time under the row, because the Android dialog does not exist', async () => {
+    Platform.OS = 'ios';
+    const view = open();
+    fireEvent.press(view.getByLabelText('Yesterday'));
+    fireEvent.press(view.getByLabelText('Start time, 5:40 PM'));
+    expect(DateTimePickerAndroid.open).not.toHaveBeenCalled();
+    const picker = view.getByTestId('ios-time-picker');
+    expect(picker.props.value).toEqual(new Date(2026, 11, 23, 17, 40));
+    act(() => picker.props.onChange({ type: 'dismissed' }, new Date(2026, 11, 23, 9)));
+    act(() => picker.props.onChange({ type: 'set' }, new Date(2026, 11, 23, 19, 37)));
+    fireEvent.press(view.getByLabelText('Start time, 7:37 PM'));
+    expect(view.queryByTestId('ios-time-picker')).toBeNull();
+    fireEvent.changeText(view.getByLabelText('Length in minutes'), '45');
+    await press(view.getByLabelText('Add'));
+    const timestamp = new Date(2026, 11, 23, 20, 22).getTime();
+    expect(stored().filter((s) => s.manual)).toEqual([
+      { date: '2026-12-23', duration: 45, timestamp, manual: true },
+    ]);
   });
 
   it('cannot add one that has not ended', async () => {
