@@ -8,16 +8,9 @@ export const BELL_ASSETS = {
 
 export const NONE_BELL = 'None';
 
+// Stored with the settings and timers, so don't rename them. The names shown are in
+// src/i18n.
 export const BELL_NAMES = [...Object.keys(BELL_ASSETS), NONE_BELL];
-
-export const BELL_DISPLAY_NAMES = {
-  Aguda: 'Sharp',
-  Grave: 'Deep',
-  Larga: 'Long',
-  Media: 'Medium',
-  Suave: 'Soft',
-  [NONE_BELL]: 'None',
-};
 
 export const DEFAULT_START_BELL = BELL_NAMES[0];
 export const DEFAULT_END_BELL = BELL_NAMES[1] ?? BELL_NAMES[0];

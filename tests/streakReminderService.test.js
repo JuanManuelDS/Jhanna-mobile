@@ -5,6 +5,7 @@ import notifee, { AlarmType } from '@notifee/react-native';
 import useAppStore from '../src/store/useAppStore';
 import { startStreakReminders, syncStreakReminder } from '../src/services/streakReminderService';
 import { offsetDate } from '../src/utils/streak';
+import { setLanguage, useLanguageStore } from '../src/i18n';
 
 const TODAY = '2026-12-23';
 const run = (days, lastDate) =>
@@ -31,6 +32,7 @@ beforeEach(async () => {
   notifee.cancelTriggerNotification.mockImplementation(async (id) => {
     if (id === 'streak-reminder') pending = null;
   });
+  useLanguageStore.setState({ language: 'en', chosen: true, loaded: true });
   useAppStore.setState({ hydrated: false, sessions: [], activeSession: null });
   stopReminders = startStreakReminders();
 });
@@ -50,6 +52,35 @@ it('does nothing until the sessions are loaded', async () => {
   await syncStreakReminder();
   expect(notifee.createTriggerNotification).not.toHaveBeenCalled();
   expect(notifee.cancelTriggerNotification).not.toHaveBeenCalled();
+});
+
+it('does nothing until the language is loaded', async () => {
+  useLanguageStore.setState({ loaded: false });
+  await hydrateWith(run(6, '2026-12-22'));
+  expect(notifee.createTriggerNotification).not.toHaveBeenCalled();
+  useLanguageStore.setState({ loaded: true });
+  await syncStreakReminder();
+  expect(pending).not.toBeNull();
+});
+
+it('says the same phrase in the other language as soon as it changes', async () => {
+  await hydrateWith(run(15, '2026-12-22'));
+  const { phrase } = JSON.parse(await AsyncStorage.getItem('streakReminder'));
+  const { body, timestamp } = pending;
+  await setLanguage('es');
+  await syncStreakReminder();
+  expect(pending.body).not.toBe(body);
+  expect(pending.body).toMatch(/15 días/);
+  expect(pending.timestamp).toBe(timestamp);
+  expect(JSON.parse(await AsyncStorage.getItem('streakReminder')).phrase).toBe(phrase);
+});
+
+it('replaces a phrase saved by an older version, which kept its text', async () => {
+  const old = { date: TODAY, phrase: 'Perfect is the enemy of good. Just sit.' };
+  await AsyncStorage.setItem('streakReminder', JSON.stringify(old));
+  await hydrateWith(run(6, '2026-12-22'));
+  expect(pending.body).toMatch(/\w/);
+  expect(JSON.parse(await AsyncStorage.getItem('streakReminder')).phrase).toMatch(/^encouragement\.\d$/);
 });
 
 it('schedules tonight at 8 PM with the streak number filled in', async () => {

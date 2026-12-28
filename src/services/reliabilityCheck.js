@@ -1,6 +1,7 @@
 import { Alert, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee, { AndroidNotificationSetting } from '@notifee/react-native';
+import { getStrings } from '../i18n';
 import { logBellEvent } from '../utils/bellLog';
 
 const ALARM_PROMPT_KEY = 'reliabilityAlarmPromptShown';
@@ -31,12 +32,13 @@ async function checkExactAlarm() {
   if (await wasPromptShown(ALARM_PROMPT_KEY)) return;
   await markPromptShown(ALARM_PROMPT_KEY);
 
+  const t = getStrings().permissions;
   Alert.alert(
-    'Allow exact alarms',
-    "To make sure your meditation bells always ring on time — even with the screen off — please allow Jhanna to schedule exact alarms in the next screen.",
+    t.alarmsTitle,
+    t.alarmsText,
     [
-      { text: 'Not now', style: 'cancel' },
-      { text: 'Open settings', onPress: () => notifee.openAlarmPermissionSettings().catch(() => {}) },
+      { text: t.notNow, style: 'cancel' },
+      { text: t.openSettings, onPress: () => notifee.openAlarmPermissionSettings().catch(() => {}) },
     ]
   );
 }
@@ -49,12 +51,13 @@ async function checkBatteryOptimization() {
   if (await wasPromptShown(BATTERY_PROMPT_KEY)) return;
   await markPromptShown(BATTERY_PROMPT_KEY);
 
+  const t = getStrings().permissions;
   Alert.alert(
-    'Disable battery optimization',
-    'Battery optimization can delay or silence meditation bells while your screen is off. For reliable bells, please exclude Jhanna from battery optimization in the next screen.',
+    t.batteryTitle,
+    t.batteryText,
     [
-      { text: 'Not now', style: 'cancel' },
-      { text: 'Open settings', onPress: () => notifee.openPowerManagerSettings().catch(() => {}) },
+      { text: t.notNow, style: 'cancel' },
+      { text: t.openSettings, onPress: () => notifee.openPowerManagerSettings().catch(() => {}) },
     ]
   );
 }

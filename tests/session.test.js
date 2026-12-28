@@ -110,7 +110,7 @@ describe('loadStorageData', () => {
       startBell: DEFAULT_START_BELL,
       endBell: DEFAULT_END_BELL,
     });
-    expect(data.sessionDefaults).toEqual({ lastPredefinedId: null, lastTimerId: null });
+    expect(data.sessionDefaults).toEqual({ lastPredefinedId: null, lastTimerId: null, lastAdded: null });
     expect(data.savedTimers).toEqual([]);
     expect(data.sessions).toEqual([]);
   });

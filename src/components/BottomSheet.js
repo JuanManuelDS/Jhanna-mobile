@@ -1,7 +1,9 @@
 import { Modal, View, Text, Pressable, ScrollView, KeyboardAvoidingView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useStrings } from '../i18n';
 
 export default function BottomSheet({ title, onClose, children, footer }) {
+  const t = useStrings();
   const insets = useSafeAreaInsets();
 
   return (
@@ -14,7 +16,7 @@ export default function BottomSheet({ title, onClose, children, footer }) {
           className="min-h-[60px] flex-1"
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t.common.close}
         />
         <View
           className="shrink rounded-t-[24px] bg-cream px-5 pt-5"

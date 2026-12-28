@@ -9,6 +9,7 @@ import Animated, {
   cancelAnimation,
 } from 'react-native-reanimated';
 import { formatMSS } from '../utils/timer';
+import { useStrings } from '../i18n';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -23,6 +24,7 @@ const START_OFFSET = CIRCUMFERENCE * 0.25;
 const GLOW_SIZE = SIZE + 52;
 
 export default function CircularTimer({ phaseDurationSec, remainingSec, overtimeSec = 0, isPaused, phaseKey }) {
+  const t = useStrings();
   const progress = useSharedValue(1);
 
   useEffect(() => {
@@ -108,7 +110,7 @@ export default function CircularTimer({ phaseDurationSec, remainingSec, overtime
       {/* Centered text overlay */}
       <View style={styles.textOverlay}>
         <Text style={styles.timeText}>{timeLabel}</Text>
-        <Text style={styles.remainingText}>REMAINING</Text>
+        <Text style={styles.remainingText}>{t.session.remaining}</Text>
       </View>
     </View>
   );

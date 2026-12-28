@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, Text, Pressable, TextInput } from 'react-native';
 import { clamp, parseNumeric } from '../utils/timeFormat';
+import { useStrings } from '../i18n';
 
 function StepButton({ symbol, onPress, disabled, accessibilityLabel }) {
   return (
@@ -33,6 +34,7 @@ export default function EditableTimePickerCard({
   commitWhileTyping = false,
   testID,
 }) {
+  const t = useStrings();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
 
@@ -86,11 +88,11 @@ export default function EditableTimePickerCard({
           symbol="−"
           onPress={() => adjust(-step)}
           disabled={value <= min}
-          accessibilityLabel={`Decrease ${label}`}
+          accessibilityLabel={t.timer.decrease(label)}
         />
         <Pressable
           onPress={beginEdit}
-          accessibilityLabel={`Edit ${label}`}
+          accessibilityLabel={t.timer.edit(label)}
           className="min-w-[64px] items-center"
         >
           {editing ? (
@@ -120,7 +122,7 @@ export default function EditableTimePickerCard({
           symbol="+"
           onPress={() => adjust(step)}
           disabled={value >= max}
-          accessibilityLabel={`Increase ${label}`}
+          accessibilityLabel={t.timer.increase(label)}
         />
       </View>
     </View>

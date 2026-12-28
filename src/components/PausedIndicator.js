@@ -7,8 +7,10 @@ import Animated, {
   withSequence,
 } from 'react-native-reanimated';
 import { useEffect } from 'react';
+import { useStrings } from '../i18n';
 
 export default function PausedIndicator() {
+  const t = useStrings();
   const opacity = useSharedValue(0.45);
 
   useEffect(() => {
@@ -26,7 +28,7 @@ export default function PausedIndicator() {
 
   return (
     <Animated.View style={animStyle}>
-      <Text style={styles.text}>paused</Text>
+      <Text style={styles.text}>{t.session.paused}</Text>
     </Animated.View>
   );
 }

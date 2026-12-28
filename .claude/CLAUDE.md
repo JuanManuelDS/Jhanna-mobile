@@ -9,6 +9,7 @@ Losing sessions is the one unacceptable bug in this app.
 
 - The history is stored twice: in AsyncStorage and in `meditation-history/history.json` in the document directory (`src/utils/history.js`). Always save through `saveSessions`.
 - Android's backup only includes what `plugins/withHistoryBackup.js` lists. Keep it far below 25 MB, because above that Android stops backing up the app.
+- Only sessions added by hand can be changed or deleted. Merging the two copies never drops an entry, so a deleted session stays in both with `deletedAt`, and changing one deletes it and adds a new one. The store keeps them apart in `deletedSessions`, so `sessions` is always safe to show and count.
 - Any change that touches saved data or backup needs thorough tests.
 - On iPhone, iCloud backs up everything not excluded. The same plugin turns on AsyncStorage's backup, which is off by default, and leaves out the downloaded audio.
 - Never uninstall the app from a phone or clear its data, not even to get past an install or signature error.
@@ -29,9 +30,18 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - Functional components only
 - Style with NativeWind classes. Use `StyleSheet.create` only for what they don't cover well, such as shadows and animated layers
 - Color names are in `tailwind.config.js`. Cream is the background, terracotta the primary buttons, coral the stop and discard actions, brown and ink the text
+- Every text the user sees or hears lives in `src/i18n/en.js` and `src/i18n/es.js`, with the same keys. Never write one in a component
 - One file per screen in `src/screens/`, shared components in `src/components/`, logic without UI in `src/utils/`, notifications and session lifecycle in `src/services/`
 
 ## Behavior that isn't obvious from the code
+
+### Language
+- English and Spanish. The first open asks, before the audio download, starting on the phone's language. It asks until one is chosen, so phones that already had the app are asked once after the update. The globe on Home changes it later
+- It is stored alone, under `language`, and must never touch the sessions
+- Components read texts with `useStrings()`. Everything else calls `getStrings()` when it needs them, never when the file loads
+- Texts with numbers or names in them are whole sentences in each language, not joined pieces
+- Spanish speaks as "tú", avoids words that change with the user's gender, and uses 24-hour times and decimal commas
+- The guided recordings are not translated. Their instructions are in English
 
 ### Sessions
 - A session doesn't end by itself. At the end of the set time the bell rings and the timer keeps counting extra time until the user stops it
@@ -39,8 +49,19 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - Discarding, or stopping during preparation, saves nothing. Otherwise any meditation of 1 second or more is saved
 - `duration` is meditation time only, in whole minutes rounded down (27:59 saves as 27), with a minimum of 1
 
+### Sessions added by hand
+- "Add a past meditation" on Home is for meditations done without the timer. They count everywhere, streak included, so a past day can join two runs
+- They have `manual: true`. `date` is the chosen day, even if the session ended after midnight. `timestamp` is the end time, moved by a millisecond if another session has it
+- One that hasn't ended yet can't be added. An overlap with another session only warns
+
+### Ratings
+- After a saved session, the complete screen asks for optional 1–5 ratings: focus, body and metta (the loving-kindness practice at the end). 5 is always the "more" end
+- The session is saved first, and every tap then saves the ratings onto it. When the two history copies differ, the latest `ratedAt` wins
+- `ratings` only holds the answered questions, and is missing on sessions that were never rated
+- For a short time ratings were 1–10, saved with `outOf: 10`. They stay stored as given and are halved when read, so always read scores through `getScore` (`src/utils/ratings.js`)
+
 ### Bells
-- The start and end bells are chosen per timer from `src/utils/bells.js`, or "None". Stored names are Spanish (`Aguda`), shown names are English ("Sharp"). Don't rename the stored ones
+- The start and end bells are chosen per timer from `src/utils/bells.js`, or "None". Stored names are Spanish (`Aguda`), shown names depend on the language ("Sharp"). Don't rename the stored ones
 - The in-app bell plays first. A scheduled notification rings 1.5 seconds later only if it didn't, for example with the screen off (`src/services/sessionService.js`)
 - Guided meditations play no bells
 
@@ -58,18 +79,22 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - One notification at 8 PM local time, only on a day without a session and with a streak of 6+ days. Never during a session
 - 6–14 days: encouragement. 15+: encouragement and streak reminders alternate daily. The day before 30, 50, 100 or 365: milestone phrase
 - It only reads sessions; it must never write them
+- The last phrase is stored as its id, such as `streak.2`, which is its position in `reminders`. The scheduled one is replaced when the language changes
 
 ### Statistics
 - Today only counts in comparisons once it has a session
 - Charts share one color pair: brown for the current period (or the fullest month), terracotta for the rest
 - Insights are left out when there is too little data
+- "How it felt", at the end, opens on the current month's ratings, whichever period is chosen. Its arrows go back to the month of the first rating. Its calendar is the exception to the color pair: one hue from light (1) to dark (5)
+- "From all your scores", inside "What stands out", uses every rated session whichever period is chosen, and waits for 5 of them (`src/utils/patterns.js`). Only differences that are big enough for the number of sessions behind them are shown. The rest are folded under "No clear pattern yet", which says "about the same" only when that is sure, and "can't tell yet" otherwise
 
 ## Data Model (AsyncStorage)
 
 ```json
 {
+  "language": "es",
   "settings": { "prepSeconds": 60, "meditationTime": 10, "startBell": "Aguda", "endBell": "Grave" },
-  "sessionDefaults": { "lastPredefinedId": null, "lastTimerId": "timer-1745654400000" },
+  "sessionDefaults": { "lastPredefinedId": null, "lastTimerId": "timer-1745654400000", "lastAdded": { "startMinutes": 1170, "duration": 45 } },
   "savedTimers": [
     {
       "id": "timer-1745654400000",
@@ -80,9 +105,9 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
       "endBell": "Grave"
     }
   ],
-  "sessions": [{ "date": "2026-04-26", "duration": 10, "timestamp": 1745654400000 }],
+  "sessions": [{ "date": "2026-04-26", "duration": 10, "timestamp": 1745654400000, "ratings": { "focus": 4, "body": 3, "metta": 5 }, "ratedAt": 1745654460000 }],
   "streak": { "current": 5, "longest": 12 }
 }
 ```
 
-`prepSeconds` is in seconds, `meditationTime` and `duration` in minutes. `settings` holds the last custom times.
+`language` is plain text (`es` or `en`), and is missing until one is chosen. `prepSeconds` is in seconds, `meditationTime` and `duration` in minutes. `settings` holds the last custom times, and `lastAdded` the start (minutes from midnight) and length of the last session added by hand.

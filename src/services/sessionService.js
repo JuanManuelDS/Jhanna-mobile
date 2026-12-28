@@ -1,4 +1,5 @@
 import useAppStore from '../store/useAppStore';
+import { getStrings } from '../i18n';
 import * as notifeeService from './notifeeService';
 import { computeBellTimestamps } from '../utils/sessionClock';
 import { NONE_BELL } from '../utils/bells';
@@ -36,7 +37,7 @@ async function scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumM
       .scheduleBell({
         notifId: 'bell-prep',
         title: 'Jhanna',
-        body: 'Your meditation begins now.',
+        body: getStrings().notifications.begins,
         timestamp: prepEndAt + BACKUP_BELL_DELAY_MS,
         bellName: startBell,
       })
@@ -50,7 +51,7 @@ async function scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumM
       .scheduleBell({
         notifId: 'bell-end',
         title: 'Jhanna',
-        body: 'Your meditation is complete.',
+        body: getStrings().notifications.complete,
         timestamp: sessionEndAt + BACKUP_BELL_DELAY_MS,
         bellName: endBell,
       })
@@ -79,7 +80,8 @@ export async function start({ prepSec, medSec, startBell, endBell, isPredefined 
   await notifeeService.requestPermission().catch(() => {});
   runReliabilityChecks().catch(() => {});
 
-  const body = prepSec > 0 ? 'Preparing' : 'Meditating';
+  const { preparing, meditating } = getStrings().notifications;
+  const body = prepSec > 0 ? preparing : meditating;
   await notifeeService.startForegroundSession(body).catch((e) =>
     console.warn('startForegroundSession failed:', e)
   );
@@ -96,7 +98,7 @@ export async function start({ prepSec, medSec, startBell, endBell, isPredefined 
 export async function pause() {
   getStore().pauseSession();
   await cancelBells();
-  await notifeeService.updateForegroundSession('Session paused').catch(() => {});
+  await notifeeService.updateForegroundSession(getStrings().notifications.paused).catch(() => {});
 }
 
 /**
@@ -115,7 +117,8 @@ export async function resume() {
     await scheduleRemainingBells({ startedAt, prepSec, medSec, pausedAccumMs, startBell, endBell });
   }
 
-  const body = prepSec > 0 ? 'Preparing' : 'Meditating';
+  const { preparing, meditating } = getStrings().notifications;
+  const body = prepSec > 0 ? preparing : meditating;
   await notifeeService.updateForegroundSession(body).catch(() => {});
 }
 
@@ -124,7 +127,7 @@ export async function resume() {
  * Updates the notification body to reflect the new phase.
  */
 export function updatePhase() {
-  notifeeService.updateForegroundSession('Meditating').catch(() => {});
+  notifeeService.updateForegroundSession(getStrings().notifications.meditating).catch(() => {});
 }
 
 /**

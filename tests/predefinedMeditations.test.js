@@ -1,6 +1,8 @@
+import { getStrings } from '../src/i18n';
 import * as FileSystem from 'expo-file-system';
 import {
   PREDEFINED_MEDITATIONS,
+  guidedName,
   PREDEFINED_KIND,
   getPredefinedById,
   computeAudioStartOffsetSec,
@@ -22,7 +24,7 @@ describe('PREDEFINED_MEDITATIONS catalog', () => {
   it('first entry is Short Instructions', () => {
     const first = PREDEFINED_MEDITATIONS[0];
     expect(first.id).toBe('short-instructions');
-    expect(first.name).toBe('Short Instructions');
+    expect(guidedName(first, getStrings())).toBe('Short Instructions');
     expect(first.kind).toBe(PREDEFINED_KIND.SHORT_INSTRUCTIONS);
     expect(first.meditationTime).toBeNull();
   });
@@ -30,7 +32,7 @@ describe('PREDEFINED_MEDITATIONS catalog', () => {
   it('second entry is Long Instructions', () => {
     const second = PREDEFINED_MEDITATIONS[1];
     expect(second.id).toBe('long-instructions');
-    expect(second.name).toBe('Long Instructions');
+    expect(guidedName(second, getStrings())).toBe('Long Instructions');
     expect(second.kind).toBe(PREDEFINED_KIND.SHORT_INSTRUCTIONS);
     expect(second.meditationTime).toBeNull();
   });
@@ -39,7 +41,7 @@ describe('PREDEFINED_MEDITATIONS catalog', () => {
     for (let i = 1; i <= 10; i++) {
       const entry = PREDEFINED_MEDITATIONS[i + 1];
       expect(entry.id).toBe(`day-${i}`);
-      expect(entry.name).toBe(`Day ${i} Chantings`);
+      expect(guidedName(entry, getStrings())).toBe(`Day ${i} Chantings`);
       expect(entry.kind).toBe(PREDEFINED_KIND.DAY_CHANTING);
       expect(entry.meditationTime).toBe(60);
     }
@@ -48,7 +50,6 @@ describe('PREDEFINED_MEDITATIONS catalog', () => {
   it('every entry has the required fields and 15s prep', () => {
     for (const m of PREDEFINED_MEDITATIONS) {
       expect(typeof m.id).toBe('string');
-      expect(typeof m.name).toBe('string');
       expect(m.prepTime).toBe(15);
       expect(typeof m.filename).toBe('string');
       expect(typeof m.remoteUrl).toBe('string');

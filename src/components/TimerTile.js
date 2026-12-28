@@ -1,5 +1,6 @@
 import { View, Text, Pressable } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useStrings } from '../i18n';
 
 function tileColors(selected) {
   return {
@@ -10,6 +11,7 @@ function tileColors(selected) {
 
 // wide: fills the row, for a timer with no neighbor.
 export function SavedTimerTile({ timer, selected, wide = false, compact = false, onPress, onEdit }) {
+  const t = useStrings();
   return (
     <View style={{ width: wide ? '100%' : '48.5%' }}>
       <Pressable
@@ -35,7 +37,7 @@ export function SavedTimerTile({ timer, selected, wide = false, compact = false,
       <Pressable
         onPress={onEdit}
         accessibilityRole="button"
-        accessibilityLabel={`Edit ${timer.name}`}
+        accessibilityLabel={t.home.editTimer(timer.name)}
         className="absolute right-0 top-0 h-11 w-11 items-center justify-center"
       >
         <MaterialCommunityIcons name="pencil-outline" size={16} color="rgba(160,101,74,0.7)" />
@@ -56,7 +58,9 @@ export function ActionTile({ icon, title, subtitle, selected = false, onPress })
     >
       <MaterialCommunityIcons name={icon} size={22} color="#A0654A" />
       <View>
-        <Text className="font-sans-medium text-sm text-brown">{title}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit className="font-sans-medium text-sm text-brown">
+          {title}
+        </Text>
         <Text numberOfLines={1} className="font-sans text-[11px] text-brown/80">
           {subtitle}
         </Text>

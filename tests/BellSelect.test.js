@@ -1,6 +1,7 @@
 import { render, fireEvent } from '@testing-library/react-native';
 import BellSelect from '../src/components/BellSelect';
-import { BELL_NAMES, BELL_DISPLAY_NAMES, NONE_BELL } from '../src/utils/bells';
+import { BELL_NAMES, NONE_BELL } from '../src/utils/bells';
+import { getStrings } from '../src/i18n';
 
 jest.mock('../src/hooks/useBells', () => ({
   playBellPreview: jest.fn(),
@@ -31,7 +32,7 @@ describe('BellSelect', () => {
     for (const name of BELL_NAMES) {
       // The "Sharp" label can collide with the trigger's accessibility label,
       // so use getAllByLabelText.
-      expect(getAllByLabelText(BELL_DISPLAY_NAMES[name]).length).toBeGreaterThan(0);
+      expect(getAllByLabelText(getStrings().bells[name]).length).toBeGreaterThan(0);
     }
     expect(getAllByLabelText(NONE_BELL).length).toBeGreaterThan(0);
   });

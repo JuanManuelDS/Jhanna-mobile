@@ -1,6 +1,7 @@
 import { View, Text } from 'react-native';
 import Svg, { Path, Line, Circle, Text as SvgText } from 'react-native-svg';
-import { axisTicks, formatMins } from '../utils/insights';
+import { axisTicks } from '../utils/insights';
+import { useStrings } from '../i18n';
 
 // One pair of colors for every period: brown for what matters most (this week,
 // this month, the fullest month), terracotta for the rest.
@@ -43,12 +44,12 @@ function Frame({ ticks, y, label, children }) {
       style={{ width: '100%', aspectRatio: W / H }}
     >
       <Svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%">
-        {ticks.map((t) => (
-          <Line key={`grid-${t.mins}`} x1={LEFT} x2={W} y1={y(t.mins)} y2={y(t.mins)} stroke={GRID} strokeWidth={1} />
+        {ticks.map((tick) => (
+          <Line key={`grid-${tick.mins}`} x1={LEFT} x2={W} y1={y(tick.mins)} y2={y(tick.mins)} stroke={GRID} strokeWidth={1} />
         ))}
-        {ticks.map((t) => (
-          <SvgText key={`tick-${t.mins}`} {...LABEL} textAnchor="end" x={LEFT - 6} y={y(t.mins) + 4}>
-            {t.label}
+        {ticks.map((tick) => (
+          <SvgText key={`tick-${tick.mins}`} {...LABEL} textAnchor="end" x={LEFT - 6} y={y(tick.mins) + 4}>
+            {tick.label}
           </SvgText>
         ))}
         {children}
@@ -65,7 +66,7 @@ function scale(values, options) {
 
 function Legend({ items, unit }) {
   return (
-    <View className="mt-3 flex-row items-center gap-[18px]">
+    <View className="mt-3 flex-row flex-wrap items-center gap-x-[18px] gap-y-1">
       {items.map(({ color, label }) => (
         <View key={label} className="flex-row items-center gap-[7px]">
           <View className="h-[13px] w-[13px] rounded" style={{ backgroundColor: color }} />
@@ -77,9 +78,10 @@ function Legend({ items, unit }) {
   );
 }
 
-const unitFor = (ticks) => (ticks[1].label.endsWith('h') ? null : 'Minutes');
+const unitFor = (ticks, t) => (ticks[1].label.endsWith('h') ? null : t.chart.minutes);
 
 function WeekChart({ days, hasPrevious }) {
+  const t = useStrings();
   const { ticks, y } = scale(days.flatMap((d) => [d.mins, d.previousMins]), { alwaysMinutes: true });
   const step = (W - LEFT) / days.length;
   const barW = 14;
@@ -90,7 +92,7 @@ function WeekChart({ days, hasPrevious }) {
 
   return (
     <>
-      <Frame ticks={ticks} y={y} label={`Minutes per day this week. ${summary || 'None yet'}`}>
+      <Frame ticks={ticks} y={y} label={t.chart.week(summary || t.chart.none)}>
         {days.map((d, i) => {
           const x = LEFT + i * step + (step - 2 * barW - 2) / 2;
           const currentX = x + barW + 2;
@@ -114,16 +116,17 @@ function WeekChart({ days, hasPrevious }) {
       </Frame>
       <Legend
         items={[
-          { color: HIGHLIGHT, label: 'This week' },
-          ...(hasPrevious ? [{ color: BASE, label: 'Last week' }] : []),
+          { color: HIGHLIGHT, label: t.chart.thisWeek },
+          ...(hasPrevious ? [{ color: BASE, label: t.chart.lastWeek }] : []),
         ]}
-        unit={unitFor(ticks)}
+        unit={unitFor(ticks, t)}
       />
     </>
   );
 }
 
 function MonthChart({ name, previousName, length, current, previous }) {
+  const t = useStrings();
   const { ticks, y } = scale([...current, ...previous]);
   const x = (day) => LEFT + 6 + ((day - 1) * (W - LEFT - 16)) / (length - 1);
   const toPoints = (totals) => totals.map((mins, i) => ({ x: x(i + 1), y: y(mins) }));
@@ -135,7 +138,7 @@ function MonthChart({ name, previousName, length, current, previous }) {
       <Frame
         ticks={ticks}
         y={y}
-        label={`Running total for ${name}: ${formatMins(current[current.length - 1])} after ${current.length} days`}
+        label={t.chart.month(name, t.format.mins(current[current.length - 1]), current.length)}
       >
         {previous.length > 0 && (
           <Path testID="previous-line" d={linePath(toPoints(previous))} fill="none" stroke={BASE} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
@@ -153,24 +156,25 @@ function MonthChart({ name, previousName, length, current, previous }) {
           { color: HIGHLIGHT, label: name },
           ...(previous.length ? [{ color: BASE, label: previousName }] : []),
         ]}
-        unit={unitFor(ticks)}
+        unit={unitFor(ticks, t)}
       />
     </>
   );
 }
 
 function YearChart({ year, months, fullest }) {
+  const t = useStrings();
   const { ticks, y } = scale(months.map((m) => m.mins));
   const step = (W - LEFT) / months.length;
   const barW = 15;
   const top = months[fullest];
   const summary = months
     .filter((m) => m.mins > 0)
-    .map((m) => `${m.name} ${formatMins(m.mins)}`)
+    .map((m) => `${m.name} ${t.format.mins(m.mins)}`)
     .join(', ');
 
   return (
-    <Frame ticks={ticks} y={y} label={`Time per month in ${year}. ${summary || 'None yet'}`}>
+    <Frame ticks={ticks} y={y} label={t.chart.year(year, summary || t.chart.none)}>
       {months.map((m, i) => {
         const centre = LEFT + (i + 0.5) * step;
         return [

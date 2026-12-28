@@ -174,3 +174,6 @@ jest.mock('expo-av', () => ({
     setAudioModeAsync: jest.fn(() => Promise.resolve()),
   },
 }));
+
+// The computer running the tests may be in Spanish.
+jest.mock('../src/i18n/phoneLanguage', () => ({ phoneLanguage: () => 'en' }));

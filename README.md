@@ -8,11 +8,13 @@ Keep track of your mediation habits with the stadistics. Also, predefined medita
 - Configurable preparation and meditation phases with bell transitions
 - Saved, named timers (such as a 60 minute morning) alongside custom sessions
 - Guided meditations with audio
+- Past meditations added by hand, such as a weekly group sit
 - Animated circular countdown timer
 - Streak tracking (current and longest), with partial sessions still counting
 - Evening reminder at 8 PM when a streak of 6 or more days is about to end
 - Statistics screen with weekly, monthly and yearly reviews, written insights and full session history
 - Background-safe sessions: the timer keeps running with the screen off
+- English and Spanish, asked on the first open and changeable from the home screen
 - Calm, warm visual design with custom color palette and DM Sans / DM Serif Display fonts
 
 ## Tech Stack
@@ -33,8 +35,9 @@ Keep track of your mediation habits with the stadistics. Also, predefined medita
 src/
 ├── components/   Reusable UI (CircularTimer, StatCard, TimePicker, ...)
 ├── hooks/        Custom React hooks
+├── i18n/         Texts in English and Spanish, and the chosen language
 ├── navigation/   Stack navigator config
-├── screens/      HomeScreen, SessionScreen, CompleteScreen, StatsScreen, SessionsScreen
+├── screens/      LanguageScreen, HomeScreen, SessionScreen, CompleteScreen, StatsScreen, SessionsScreen
 ├── services/     Audio, background, persistence helpers
 ├── store/        Zustand store (useAppStore.js)
 └── utils/        Streak, date, timer, and session helpers

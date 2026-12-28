@@ -6,13 +6,17 @@ import {
   saveSettings,
   saveSessionDefaults,
   saveSavedTimers,
+  splitDeleted,
   DEFAULT_SETTINGS,
   DEFAULT_SESSION_DEFAULTS,
 } from '../utils/session';
+import { mergeSessions } from '../utils/history';
+import { createManualSession } from '../utils/manualSession';
 import { checkAllPresent, downloadMissing } from '../utils/audioDownloader';
 
 const useAppStore = create((set, get) => ({
   sessions: [],
+  deletedSessions: [], // only kept so that no history copy brings them back
   streak: { current: 0, longest: 0 },
   settings: { ...DEFAULT_SETTINGS },
   sessionDefaults: { ...DEFAULT_SESSION_DEFAULTS },
@@ -28,7 +32,7 @@ const useAppStore = create((set, get) => ({
   meditationsProgress: {},   // { [id]: 0..1 }
   meditationsCompletedCount: 0,
   meditationsTotalCount: 0,
-  meditationsError: null,
+  meditationsError: null,    // null | 'check' | 'all' | 'some', a text in src/i18n
 
   // Transient active-session state (not persisted). Shape when non-null:
   // { id, startedAt, prepSec, medSec, isPredefined, startBell, endBell,
@@ -81,13 +85,71 @@ const useAppStore = create((set, get) => ({
   // Resolves with `saved: false` if the session could not be written to the phone.
   // It stays in memory, so retrySaveSessions (or the next session) saves it too.
   commitCompletedSession: async ({ durationMinutes }) => {
-    set({ sessions: [...get().sessions, createSession(durationMinutes)] });
+    const session = createSession(durationMinutes);
+    set({ sessions: [...get().sessions, session] });
+    const result = await get().retrySaveSessions();
+    return { ...result, timestamp: session.timestamp };
+  },
+
+  // `ratings` replaces the session's earlier ones, e.g. { focus: 4, metta: 2 }.
+  rateSession: async (timestamp, ratings) => {
+    set({
+      sessions: get().sessions.map((s) =>
+        s.timestamp === timestamp
+          ? { ...s, ratings, ratedAt: Math.max(Date.now(), (s.ratedAt ?? 0) + 1) }
+          : s
+      ),
+    });
     return get().retrySaveSessions();
   },
 
+  // `values` is { date, startMinutes, duration }, for a meditation done without the
+  // timer. Resolves like commitCompletedSession.
+  addSession: async (values) => {
+    const { sessions, deletedSessions } = get();
+    const session = createManualSession(values, [...sessions, ...deletedSessions]);
+    set({ sessions: [...sessions, session] });
+    const result = await get().retrySaveSessions();
+    await get().rememberAdded(values);
+    return { ...result, timestamp: session.timestamp };
+  },
+
+  // Changing a session marks the old one as deleted and adds a new one with its
+  // ratings, in a single save. Only sessions added by hand can change.
+  editSession: async (timestamp, values) => {
+    const { sessions, deletedSessions } = get();
+    const old = sessions.find((s) => s.timestamp === timestamp && s.manual);
+    if (!old) return { saved: true, streak: get().streak };
+    const changed = createManualSession(values, [...sessions, ...deletedSessions]);
+    if (old.ratedAt) Object.assign(changed, { ratings: old.ratings, ratedAt: old.ratedAt });
+    set({
+      sessions: [...sessions.filter((s) => s !== old), changed],
+      deletedSessions: [...deletedSessions, { ...old, deletedAt: Date.now() }],
+    });
+    const result = await get().retrySaveSessions();
+    await get().rememberAdded(values);
+    return result;
+  },
+
+  deleteSession: async (timestamp) => {
+    const { sessions, deletedSessions } = get();
+    const old = sessions.find((s) => s.timestamp === timestamp && s.manual);
+    if (!old) return { saved: true, streak: get().streak };
+    set({
+      sessions: sessions.filter((s) => s !== old),
+      deletedSessions: [...deletedSessions, { ...old, deletedAt: Date.now() }],
+    });
+    return get().retrySaveSessions();
+  },
+
+  rememberAdded: ({ startMinutes, duration }) =>
+    get().updateSessionDefaults({ lastAdded: { startMinutes, duration } }),
+
   retrySaveSessions: async () => {
-    const { saved, sessions, streak } = await saveSessions(get().sessions);
-    set({ sessions, streak });
+    const all = () => [...get().sessions, ...get().deletedSessions];
+    const { saved, sessions, deletedSessions, streak } = await saveSessions(all());
+    // Merge, because a rating may have been tapped while this save was running.
+    set({ ...splitDeleted(mergeSessions([...sessions, ...deletedSessions], all())), streak });
     return { saved, streak };
   },
 
@@ -154,7 +216,7 @@ const useAppStore = create((set, get) => ({
         meditationsReady: false,
         meditationsCheckDone: true,
         meditationsStatus: 'failed',
-        meditationsError: "Couldn't check your meditations",
+        meditationsError: 'check',
       });
     }
   },
@@ -190,7 +252,7 @@ const useAppStore = create((set, get) => ({
       console.warn('downloadMissingMeditations failed:', e);
       set({
         meditationsStatus: 'failed',
-        meditationsError: "Couldn't download your meditations",
+        meditationsError: 'all',
       });
       return;
     }
@@ -206,7 +268,7 @@ const useAppStore = create((set, get) => ({
         meditationsStatus: 'failed',
         meditationsFailedIds: failedIds,
         meditationsMissingIds: failedIds,
-        meditationsError: "Couldn't download some meditations",
+        meditationsError: 'some',
       });
     }
   },

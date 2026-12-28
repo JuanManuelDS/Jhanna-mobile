@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, AccessibilityInfo } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Line, Rect } from 'react-native-svg';
 import Animated, {
   useSharedValue, useAnimatedStyle, withTiming, withDelay, runOnJS, Easing,
 } from 'react-native-reanimated';
@@ -13,48 +12,14 @@ import {
 import {
   DMSerifDisplay_400Regular, DMSerifDisplay_400Regular_Italic,
 } from '@expo-google-fonts/dm-serif-display';
+import RadiantLogo from '../components/RadiantLogo';
 import useAppStore from '../store/useAppStore';
+import { useLanguageStore, useStrings } from '../i18n';
 
 const MIN_SPLASH_MS = 3000;
 
-function RadiantLogo({ size = 180 }) {
-  const cx = size / 2;
-  const cy = size / 2;
-  const color = '#A0654A';
-  const rayCount = 36;
-  const innerR = size * 0.26;
-  const outerR = size * 0.47;
-  const barW = size * 0.34;
-  const barH = size * 0.078;
-  const barGap = size * 0.055;
-  const barR = barH / 2;
-
-  const rays = [];
-  for (let i = 0; i < rayCount; i++) {
-    const angle = (i / rayCount) * Math.PI * 2 - Math.PI / 2;
-    const x1 = cx + Math.cos(angle) * innerR;
-    const y1 = cy + Math.sin(angle) * innerR;
-    const x2 = cx + Math.cos(angle) * outerR;
-    const y2 = cy + Math.sin(angle) * outerR;
-    const sw = i % 3 === 0 ? 2.8 : i % 2 === 0 ? 2 : 1.3;
-    rays.push(
-      <Line key={i} x1={x1} y1={y1} x2={x2} y2={y2}
-        stroke={color} strokeWidth={sw} strokeLinecap="round" />
-    );
-  }
-
-  return (
-    <Svg testID="splash-radiant-logo" viewBox={`0 0 ${size} ${size}`} width={size} height={size}>
-      {rays}
-      <Rect x={cx - barW / 2} y={cy - barGap - barH}
-        width={barW} height={barH} rx={barR} fill={color} />
-      <Rect x={cx - barW / 2} y={cy + barGap}
-        width={barW} height={barH} rx={barR} fill={color} />
-    </Svg>
-  );
-}
-
 export default function SplashScreen({ navigation }) {
+  const t = useStrings();
   const [fontsLoaded] = useFonts({
     DMSans_300Light,
     DMSans_400Regular,
@@ -66,6 +31,8 @@ export default function SplashScreen({ navigation }) {
   });
 
   const hydrated = useAppStore((s) => s.hydrated);
+  const languageLoaded = useLanguageStore((s) => s.loaded);
+  const languageChosen = useLanguageStore((s) => s.chosen);
   const meditationsCheckDone = useAppStore((s) => s.meditationsCheckDone);
   const meditationsReady = useAppStore((s) => s.meditationsReady);
   const checkMeditationFiles = useAppStore((s) => s.checkMeditationFiles);
@@ -117,20 +84,23 @@ export default function SplashScreen({ navigation }) {
     return () => clearTimeout(timer);
   }, []);
 
-  // Kick off the file-presence check on mount. No flow other than Splash may
-  // navigate directly to Home — this keeps the duration prefetch on Home safe.
+  // Kick off the file-presence check on mount. Only Splash, and the language question
+  // that can follow it, may navigate directly to Home — this keeps the duration
+  // prefetch on Home safe.
   useEffect(() => {
     checkMeditationFiles();
   }, []);
 
-  // Exit when all four gates pass. Destination depends on whether meditation
-  // audio files are already on-device (happy path: Home) or need downloading.
+  // Exit when all five gates pass. The language is asked first if it never was. Then
+  // it depends on whether the meditation audio files are already on-device (happy
+  // path: Home) or need downloading.
   useEffect(() => {
-    if (!timerElapsed || !fontsLoaded || !hydrated || !meditationsCheckDone) return;
+    if (!timerElapsed || !fontsLoaded || !hydrated || !languageLoaded || !meditationsCheckDone) return;
     if (exitStarted.current) return;
     exitStarted.current = true;
 
-    const target = meditationsReady ? 'Home' : 'Download';
+    let target = meditationsReady ? 'Home' : 'Download';
+    if (!languageChosen) target = 'Language';
     const navigate = () => navigation.replace(target);
 
     if (reduceMotion) {
@@ -141,13 +111,16 @@ export default function SplashScreen({ navigation }) {
       opacity.value = withTiming(0, { duration: 500, easing: Easing.in(Easing.cubic) },
         (finished) => { if (finished) runOnJS(navigate)(); });
     }
-  }, [timerElapsed, fontsLoaded, hydrated, meditationsCheckDone, meditationsReady, reduceMotion]);
+  }, [
+    timerElapsed, fontsLoaded, hydrated, languageLoaded, languageChosen,
+    meditationsCheckDone, meditationsReady, reduceMotion,
+  ]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#F5E6D3' }} edges={['top', 'bottom']}>
       <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, contentStyle]}>
         <Animated.View style={logoStyle}>
-          <RadiantLogo size={180} />
+          <RadiantLogo size={180} testID="splash-radiant-logo" />
         </Animated.View>
         <Animated.View style={[{ alignItems: 'center', marginTop: 24 }, textStyle]}>
           <Text style={{
@@ -158,7 +131,7 @@ export default function SplashScreen({ navigation }) {
             fontFamily: 'DMSans_400Regular',
             fontSize: 12, color: '#A0654A', opacity: 0.5,
             letterSpacing: 3, textTransform: 'uppercase', marginTop: 2,
-          }}>Meditation Timer</Text>
+          }}>{t.splash.tagline}</Text>
         </Animated.View>
       </Animated.View>
     </SafeAreaView>

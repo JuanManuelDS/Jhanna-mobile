@@ -7,6 +7,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useEffect } from 'react';
+import { useStrings } from '../i18n';
 
 function BellIcon({ ringing }) {
   const scale = useSharedValue(1);
@@ -57,6 +58,7 @@ function BellIcon({ ringing }) {
 }
 
 export default function PhaseLabel({ phase, ringing, phaseKey }) {
+  const t = useStrings();
   const opacity = useSharedValue(0);
   const translateY = useSharedValue(-6);
 
@@ -72,7 +74,7 @@ export default function PhaseLabel({ phase, ringing, phaseKey }) {
     transform: [{ translateY: translateY.value }],
   }));
 
-  const label = phase === 'preparation' ? 'Preparation' : 'Meditation';
+  const label = phase === 'preparation' ? t.session.preparation : t.session.meditation;
 
   return (
     <Animated.View style={[styles.container, fadeStyle]}>

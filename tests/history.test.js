@@ -335,6 +335,8 @@ describe.each(['android', 'ios'])('on %s', (os) => {
       date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
       duration: 60,
       timestamp: 1767225600000 + i * 86400000,
+      ratings: { focus: 4, body: 3, metta: 5 },
+      ratedAt: 1767225660000 + i * 86400000,
     }));
     disk.store.sessions = JSON.stringify(many);
     const store = await openApp();
@@ -342,4 +344,289 @@ describe.each(['android', 'ios'])('on %s', (os) => {
     const bytes = disk.store.sessions.length + disk.files[FILE].length;
     expect(bytes).toBeLessThan(1024 * 1024);
   });
+
+  describe('ratings', () => {
+    const ratingsOf = (store) => store.getState().sessions.map((s) => s.ratings);
+    const RATED = { focus: 4, body: 3, metta: 5 };
+    const LAST = OLD[2].timestamp;
+
+    beforeEach(seedOldVersion);
+
+    test('are saved on their session only, in both copies, without adding a session', async () => {
+      const store = await openApp();
+      const { timestamp } = await store.getState().commitCompletedSession({ durationMinutes: 20 });
+      expect((await store.getState().rateSession(timestamp, RATED)).saved).toBe(true);
+      const inMemory = store.getState().sessions;
+      expect(ratingsOf(store)).toEqual([undefined, undefined, undefined, RATED]);
+      expect(JSON.parse(disk.store.sessions)).toEqual(inMemory);
+      expect(JSON.parse(disk.files[FILE]).sessions).toEqual(inMemory);
+      expect(inMemory.slice(0, 3)).toEqual(OLD);
+      for (let i = 0; i < 3; i++) expect((await openApp()).getState().sessions).toEqual(inMemory);
+    });
+
+    test('from the 1 to 10 version are never rewritten by loading or saving', async () => {
+      const old = [...OLD.slice(0, 2), { ...OLD[2], ratings: { focus: 7, outOf: 10 }, ratedAt: 1 }];
+      disk.store.sessions = JSON.stringify(old);
+      await (await openApp()).getState().commitCompletedSession({ durationMinutes: 20 });
+      const store = await openApp();
+      expect(minutes(store)).toEqual([11, 12, 13, 20]);
+      expect(store.getState().sessions.slice(0, 3)).toEqual(old);
+      expect(JSON.parse(disk.store.sessions)).toEqual(JSON.parse(disk.files[FILE]).sessions);
+    });
+
+    test('tapped quickly one after another are all kept', async () => {
+      const store = await openApp();
+      const { rateSession } = store.getState();
+      const saves = [rateSession(LAST, { focus: 4 })];
+      saves.push(rateSession(LAST, { focus: 4, body: 3 }), rateSession(LAST, RATED));
+      await saves[0];
+      expect(ratingsOf(store)[2]).toEqual(RATED);
+      await Promise.all(saves);
+      expect(ratingsOf(store)[2]).toEqual(RATED);
+      expect(ratingsOf(await openApp())[2]).toEqual(RATED);
+    });
+
+    test.each([['storeWrite'], ['fileWrite'], ['fileMove']])(
+      'a change or a cleared answer survives %s failing',
+      async (op) => {
+        const store = await openApp();
+        await store.getState().rateSession(LAST, RATED);
+        faults = { [op]: true };
+        expect((await store.getState().rateSession(LAST, { focus: 1 })).saved).toBe(true);
+        faults = {};
+        const reopened = await openApp();
+        expect(minutes(reopened)).toEqual([11, 12, 13]);
+        expect(ratingsOf(reopened)[2]).toEqual({ focus: 1 });
+        expect(JSON.parse(disk.store.sessions)).toEqual(JSON.parse(disk.files[FILE]).sessions);
+      }
+    );
+
+    test.each([
+      ['AsyncStorage', () => { disk.store = {}; }],
+      ['the file', () => { disk.files = {}; }],
+    ])('come back when %s is lost', async (_name, lose) => {
+      const store = await openApp();
+      await store.getState().rateSession(LAST, RATED);
+      lose();
+      expect(ratingsOf(await openApp())[2]).toEqual(RATED);
+    });
+
+    test('the latest answer wins even if the phone clock was set back', async () => {
+      const store = await openApp();
+      await store.getState().rateSession(LAST, { focus: 1 });
+      jest.spyOn(Date, 'now').mockReturnValue(1000);
+      await store.getState().rateSession(LAST, RATED);
+      expect(ratingsOf(await openApp())[2]).toEqual(RATED);
+    });
+
+    test('the app dying while rating never harms a session', async () => {
+      let n = 0;
+      let crashed;
+      do {
+        n++;
+        disk = { store: {}, files: {} };
+        seedOldVersion();
+        const store = await openApp();
+        crashed = await crashAt(n, () => store.getState().rateSession(LAST, RATED));
+        const reopened = await openApp();
+        expect(minutes(reopened)).toEqual([11, 12, 13]);
+        expect([undefined, RATED]).toContainEqual(ratingsOf(reopened)[2]);
+      } while (crashed);
+      // iOS saves in one step fewer: it doesn't rename a temp file.
+      expect(n).toBe(platform === 'ios' ? 8 : 9);
+    }, 20000);
+  });
+
+  describe('sessions added by hand', () => {
+    const GROUP = { date: '2026-05-04', startMinutes: 19 * 60 + 30, duration: 45 };
+    const LONGER = { ...GROUP, duration: 60 };
+    const RATED = { focus: 4, body: 3, metta: 5 };
+    const inBoth = () => {
+      const store = JSON.parse(disk.store.sessions);
+      expect(JSON.parse(disk.files[FILE]).sessions).toEqual(store);
+      return store;
+    };
+    const added = (store) => store.getState().sessions.find((s) => s.manual);
+
+    async function openWithGroup() {
+      const store = await openApp();
+      await store.getState().addSession(GROUP);
+      return store;
+    }
+
+    beforeEach(() => {
+      seedOldVersion();
+      jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 4, 5, 9).getTime());
+      jest.useFakeTimers({ now: new Date(2026, 4, 5, 9), doNotFake: ['setTimeout', 'nextTick', 'setImmediate', 'queueMicrotask'] });
+    });
+    afterEach(() => jest.useRealTimers());
+
+    test('are saved in both copies on the chosen day, and join the streak', async () => {
+      const store = await openApp();
+      expect(store.getState().streak.current).toBe(0);
+      const { saved, streak, timestamp } = await store.getState().addSession(GROUP);
+      expect(saved).toBe(true);
+      expect(streak.current).toBe(4);
+      expect(added(store)).toEqual({ date: '2026-05-04', duration: 45, timestamp, manual: true });
+      expect(new Date(timestamp)).toEqual(new Date(2026, 4, 4, 20, 15));
+      expect(inBoth()).toEqual(store.getState().sessions);
+      for (let i = 0; i < 3; i++) expect(minutes(await openApp())).toEqual([11, 12, 13, 45]);
+    });
+
+    test('can be rated, and the form remembers the last time and length', async () => {
+      const store = await openWithGroup();
+      await store.getState().rateSession(added(store).timestamp, RATED);
+      const reopened = await openApp();
+      expect(added(reopened).ratings).toEqual(RATED);
+      expect(reopened.getState().sessionDefaults.lastAdded).toEqual({ startMinutes: 1170, duration: 45 });
+    });
+
+    test('a changed one replaces the old one and keeps its ratings', async () => {
+      const store = await openWithGroup();
+      await store.getState().rateSession(added(store).timestamp, RATED);
+      expect((await store.getState().editSession(added(store).timestamp, LONGER)).saved).toBe(true);
+      for (const s of [store, await openApp(), await openApp()]) {
+        expect(minutes(s)).toEqual([11, 12, 13, 60]);
+        expect(added(s)).toMatchObject({ date: GROUP.date, ratings: RATED, manual: true });
+      }
+      inBoth();
+    });
+
+    test('changing one there and back again keeps it', async () => {
+      const store = await openWithGroup();
+      await store.getState().editSession(added(store).timestamp, LONGER);
+      await store.getState().editSession(added(store).timestamp, GROUP);
+      expect(minutes(store)).toEqual([11, 12, 13, 45]);
+      expect(minutes(await openApp())).toEqual([11, 12, 13, 45]);
+    });
+
+    test('a deleted one leaves the history and the streak, and stays away', async () => {
+      const store = await openWithGroup();
+      const { saved, streak } = await store.getState().deleteSession(added(store).timestamp);
+      expect(saved).toBe(true);
+      expect(streak.current).toBe(0);
+      expect(store.getState().sessions).toEqual(OLD);
+      await store.getState().commitCompletedSession({ durationMinutes: 20 });
+      for (let i = 0; i < 3; i++) expect(minutes(await openApp())).toEqual([11, 12, 13, 20]);
+    });
+
+    test('the same one can be added again after deleting it', async () => {
+      const store = await openWithGroup();
+      await store.getState().deleteSession(added(store).timestamp);
+      await store.getState().addSession(GROUP);
+      expect(minutes(await openApp())).toEqual([11, 12, 13, 45]);
+    });
+
+    test('sessions from the timer can never be changed or deleted', async () => {
+      const store = await openApp();
+      await store.getState().deleteSession(OLD[0].timestamp);
+      await store.getState().editSession(OLD[1].timestamp, GROUP);
+      expect(store.getState().sessions).toEqual(OLD);
+      // Not even by a stray mark in one of the copies.
+      disk.store.sessions = JSON.stringify(OLD.map((s) => ({ ...s, deletedAt: 1 })));
+      expect(minutes(await openApp())).toEqual([11, 12, 13]);
+    });
+
+    test.each([['storeWrite'], ['fileWrite'], ['fileMove']])(
+      '%s failing never brings a deleted one back, or loses a changed one',
+      async (op) => {
+        const store = await openWithGroup();
+        faults = { [op]: true };
+        expect((await store.getState().editSession(added(store).timestamp, LONGER)).saved).toBe(true);
+        faults = {};
+        const reopened = await openApp();
+        expect(minutes(reopened)).toEqual([11, 12, 13, 60]);
+        faults = { [op]: true };
+        expect((await reopened.getState().deleteSession(added(reopened).timestamp)).saved).toBe(true);
+        faults = {};
+        expect(minutes(await openApp())).toEqual([11, 12, 13]);
+        inBoth();
+      }
+    );
+
+    test('a deletion that could not be saved is saved by the next try', async () => {
+      const store = await openWithGroup();
+      faults = { storeWrite: true, fileWrite: true };
+      expect((await store.getState().deleteSession(added(store).timestamp)).saved).toBe(false);
+      expect(minutes(store)).toEqual([11, 12, 13]);
+      faults = {};
+      expect((await store.getState().retrySaveSessions()).saved).toBe(true);
+      expect(minutes(await openApp())).toEqual([11, 12, 13]);
+    });
+
+    test('a session finished or rated while another is deleted is kept', async () => {
+      const store = await openWithGroup();
+      const { deleteSession, rateSession, commitCompletedSession } = store.getState();
+      await Promise.all([
+        deleteSession(added(store).timestamp),
+        rateSession(OLD[2].timestamp, RATED),
+        commitCompletedSession({ durationMinutes: 20 }),
+      ]);
+      for (const s of [store, await openApp()]) {
+        expect(minutes(s)).toEqual([11, 12, 13, 20]);
+        expect(s.getState().sessions[2].ratings).toEqual(RATED);
+      }
+    });
+
+    test.each([
+      ['adding', (s) => s.addSession(GROUP), false, [[11, 12, 13], [11, 12, 13, 45]]],
+      ['changing', (s, at) => s.editSession(at, LONGER), true, [[11, 12, 13, 45], [11, 12, 13, 60]]],
+      ['deleting', (s, at) => s.deleteSession(at), true, [[11, 12, 13, 45], [11, 12, 13]]],
+    ])('the app dying while %s leaves it before or after, never in between', async (_name, act, exists, outcomes) => {
+      let n = 0;
+      let crashed;
+      do {
+        n++;
+        disk = { store: {}, files: {} };
+        seedOldVersion();
+        const store = exists ? await openWithGroup() : await openApp();
+        const at = added(store)?.timestamp;
+        crashed = await crashAt(n, () => act(store.getState(), at));
+        expect(outcomes).toContainEqual(minutes(await openApp()));
+      } while (crashed);
+      expect(n).toBeGreaterThan(8);
+    }, 30000);
+  });
+
+  test('random adding, changing and deleting with random failures ends as last reported', async () => {
+    let seed = 11;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    const timers = []; // durations over 100 come from the timer
+    const manual = new Map(); // date → duration
+    const sorted = (list) => [...list].sort((a, b) => a - b);
+    for (let i = 0; i < 250; i++) {
+      faults = {};
+      await openApp();
+      if (random() < 0.1) disk.store = {};
+      else if (random() < 0.1) disk.files = {};
+      const store = await openApp();
+      // One copy at a time misbehaves; with both, a save is reported as failed.
+      faults = [{}, { storeWrite: true }, { fileWrite: true }, { fileMove: true }][Math.floor(random() * 4)];
+      const { addSession, editSession, deleteSession, commitCompletedSession, sessions } = store.getState();
+      const duration = 1 + Math.floor(random() * 90);
+      const target = sessions.filter((s) => s.manual)[Math.floor(random() * manual.size)];
+      const action = random();
+      let result;
+      if (action < 0.2) {
+        result = await commitCompletedSession({ durationMinutes: 101 + i });
+        timers.push(101 + i);
+      } else if (action < 0.6 || !target) {
+        const date = new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10);
+        result = await addSession({ date, startMinutes: 600, duration });
+        manual.set(date, duration);
+      } else if (action < 0.8) {
+        result = await editSession(target.timestamp, { date: target.date, startMinutes: 660, duration });
+        manual.set(target.date, duration);
+      } else {
+        result = await deleteSession(target.timestamp);
+        manual.delete(target.date);
+      }
+      expect(result.saved).toBe(true);
+    }
+    faults = {};
+    expect(sorted(minutes(await openApp()))).toEqual(sorted([...timers, ...manual.values()]));
+  }, 20000);
 });

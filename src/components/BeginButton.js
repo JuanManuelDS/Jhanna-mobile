@@ -1,7 +1,7 @@
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-export default function BeginButton({ label = 'Begin Session', onPress, disabled = false }) {
+export default function BeginButton({ label, onPress, disabled = false }) {
   return (
     <Pressable
       onPress={onPress}

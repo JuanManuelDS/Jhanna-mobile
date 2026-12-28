@@ -1,15 +1,16 @@
 import { View, Text, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useStrings } from '../i18n';
+import { guidedName } from '../utils/predefinedMeditations';
 
-function formatPrep(seconds) {
-  if (seconds >= 60 && seconds % 60 === 0) {
-    const m = seconds / 60;
-    return `${m} min prep`;
-  }
-  return `${seconds}s prep`;
+function formatPrep(seconds, t) {
+  if (seconds >= 60 && seconds % 60 === 0) return t.guided.prepMinutes(seconds / 60);
+  return t.guided.prepSeconds(seconds);
 }
 
 export default function PredefinedMeditationCard({ meditation, selected, onPress }) {
+  const t = useStrings();
+  const name = guidedName(meditation, t);
   const minutesLabel =
     typeof meditation.meditationTime === 'number' ? `${meditation.meditationTime} min` : '— min';
 
@@ -18,7 +19,7 @@ export default function PredefinedMeditationCard({ meditation, selected, onPress
       onPress={() => onPress(meditation)}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={meditation.name}
+      accessibilityLabel={name}
       className="flex-row items-center justify-between rounded-2xl border bg-cream/60 px-4 py-3"
       style={{
         borderColor: selected ? '#E8936A' : 'rgba(200,169,110,0.18)',
@@ -27,7 +28,7 @@ export default function PredefinedMeditationCard({ meditation, selected, onPress
     >
       <View className="flex-1 gap-0.5 pr-3">
         <Text className="font-sans-medium text-[13px] text-brown">
-          {meditation.name}
+          {name}
         </Text>
         <View className="flex-row items-center gap-1.5">
           <Text className="font-sans text-[11px] text-sand">
@@ -35,7 +36,7 @@ export default function PredefinedMeditationCard({ meditation, selected, onPress
           </Text>
           <View className="h-0.5 w-0.5 rounded-full bg-sand/50" />
           <Text className="font-sans text-[11px] text-sand">
-            {formatPrep(meditation.prepTime)}
+            {formatPrep(meditation.prepTime, t)}
           </Text>
         </View>
       </View>

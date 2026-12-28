@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useAppStore from '../store/useAppStore';
+import { useLanguageStore } from '../i18n';
 import * as notifeeService from './notifeeService';
 import { todayLocalISO } from '../utils/date';
 import { fillPhrase, phrasesFor, pickPhrase, planReminder } from '../utils/streakReminder';
@@ -28,7 +29,7 @@ async function choosePhrase({ date, streak }) {
 
 async function sync() {
   const { hydrated, sessions, activeSession } = useAppStore.getState();
-  if (!hydrated) return;
+  if (!hydrated || !useLanguageStore.getState().loaded) return;
 
   if (activeSession || sessions.some((s) => s.date === todayLocalISO())) {
     await notifeeService.dismissStreakReminder();
@@ -56,7 +57,8 @@ export function syncStreakReminder() {
 
 /**
  * Call once at launch. The app can't run code at 8 PM while closed, so the reminder
- * is scheduled ahead and replaced or cancelled whenever the sessions change.
+ * is scheduled ahead and replaced or cancelled whenever the sessions or the language
+ * change.
  */
 export function startStreakReminders() {
   const unsubscribe = useAppStore.subscribe((state, prev) => {
@@ -68,6 +70,7 @@ export function startStreakReminders() {
       syncStreakReminder();
     }
   });
+  const unsubscribeLanguage = useLanguageStore.subscribe(syncStreakReminder);
   // Coming back to the app may mean a new day or another time zone.
   const appState = AppState.addEventListener('change', (next) => {
     if (next === 'active') syncStreakReminder();
@@ -76,6 +79,7 @@ export function startStreakReminders() {
 
   return () => {
     unsubscribe();
+    unsubscribeLanguage();
     appState.remove();
   };
 }
