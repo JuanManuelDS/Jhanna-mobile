@@ -1,3 +1,4 @@
+import { TextInput } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import EditableTimePickerCard from '../src/components/EditableTimePickerCard';
 
@@ -21,6 +22,14 @@ describe('EditableTimePickerCard', () => {
     expect(getByText('Settle into stillness')).toBeTruthy();
     expect(getByText('60')).toBeTruthy();
     expect(getByText('sec')).toBeTruthy();
+  });
+
+  it('labels the button that iOS adds over the number pad', () => {
+    const { getByLabelText, UNSAFE_getByType } = render(
+      <EditableTimePickerCard {...baseProps} value={60} onChange={jest.fn()} />
+    );
+    fireEvent.press(getByLabelText('Edit Preparation'));
+    expect(UNSAFE_getByType(TextInput).props.inputAccessoryViewButtonLabel).toBe('Done');
   });
 
   it('increments by step when + pressed', () => {
