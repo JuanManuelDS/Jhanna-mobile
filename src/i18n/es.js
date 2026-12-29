@@ -25,7 +25,7 @@ function mins(total) {
 }
 
 const allHigh = (best, total) =>
-  `${best} de ${total} sesiones ${best === 1 ? 'tuvo' : 'tuvieron'} 4 o 5 en ambas`;
+  `${best} de ${total} sesiones ${best === 1 ? 'tuvo' : 'tuvieron'} 4 o 5 en todo`;
 const groupSittings = (n) => count(n, 'meditación grupal', 'meditaciones grupales');
 
 export default {
@@ -282,8 +282,10 @@ export default {
   },
 
   sit: {
-    byHand: 'añadida a mano',
-    group: 'meditación grupal',
+    group: 'meditación grupal', // in the text of the check-in
+    details: ({ day, time, minutes }) => `${day}, ${time}, ${minutes} min`,
+    detailsByHand: ({ day, time, minutes }) => `${day}, ${time}, ${minutes} min, añadida a mano`,
+    detailsGroup: ({ day, time, minutes }) => `${day}, ${time}, ${minutes} min, meditación grupal`,
     edit: 'Editar hora y duración',
   },
 

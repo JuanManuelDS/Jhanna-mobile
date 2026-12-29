@@ -251,8 +251,10 @@ export default {
   },
 
   sit: {
-    byHand: 'added by hand',
-    group: 'group sitting',
+    group: 'group sitting', // in the text of the check-in
+    details: ({ day, time, minutes }) => `${day}, ${time}, ${minutes} min`,
+    detailsByHand: ({ day, time, minutes }) => `${day}, ${time}, ${minutes} min, added by hand`,
+    detailsGroup: ({ day, time, minutes }) => `${day}, ${time}, ${minutes} min, group sitting`,
     edit: 'Edit time and length',
   },
 
