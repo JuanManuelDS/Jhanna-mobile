@@ -40,7 +40,15 @@ describe('the comment that closes a review', () => {
 describe('the check itself', () => {
   const script = path.join(__dirname, '../.github/scripts/reviewSummary.js');
   const run = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'review-')), 'log.json');
+  let dir;
+  let file;
+
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'review-'));
+    file = path.join(dir, 'log.json');
+  });
+
+  afterAll(() => fs.rmSync(dir, { recursive: true }));
 
   it('passes with a review', () => {
     fs.writeFileSync(file, JSON.stringify([result]));

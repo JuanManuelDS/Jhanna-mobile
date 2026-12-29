@@ -34,17 +34,18 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
+      - run: git remote set-head origin claude/project-thread-fjg7ms
       - id: claude
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # With the Claude app instead, a PR that changes this file can't be reviewed.
           github_token: ${{ github.token }}
-          prompt: "/code-review high f2f3f6c...1a9982d"
+          prompt: "/code-review high 47"
           # Runs with a setup token use a smaller model unless told otherwise.
           claude_args: |
             --model opus
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*)"
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
       # Bugs are posted on their lines. This adds what Claude concluded, so that
       # a review without bugs is visible too, and fails if there was no review.
       - name: Post the conclusion
