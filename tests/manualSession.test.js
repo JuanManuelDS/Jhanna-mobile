@@ -72,14 +72,21 @@ describe('createManualSession', () => {
       manual: true,
     });
     expect(sessionStart(session)).toEqual(at(23, 19, 30));
-    expect(valuesOf(session)).toEqual(values);
+    expect(valuesOf(session)).toEqual({ ...values, group: false });
+  });
+
+  it('marks a group sitting', () => {
+    const session = createManualSession({ ...values, group: true }, []);
+    expect(session.group).toBe(true);
+    expect(valuesOf(session)).toEqual({ ...values, group: true });
+    expect(createManualSession({ ...values, group: false }, [])).not.toHaveProperty('group');
   });
 
   it('counts on the chosen day even if it ended after midnight', () => {
     const late = { date: '2026-12-23', startMinutes: 23 * 60 + 50, duration: 45 };
     const session = createManualSession(late, []);
     expect(session.date).toBe('2026-12-23');
-    expect(valuesOf(session)).toEqual(late);
+    expect(valuesOf(session)).toMatchObject(late);
   });
 
   it('never repeats a timestamp', () => {
@@ -87,6 +94,6 @@ describe('createManualSession', () => {
     const second = createManualSession(values, [first]);
     const third = createManualSession(values, [first, second]);
     expect(new Set([first, second, third].map((s) => s.timestamp)).size).toBe(3);
-    expect(valuesOf(third)).toEqual(values);
+    expect(valuesOf(third)).toMatchObject(values);
   });
 });

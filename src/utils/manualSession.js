@@ -1,5 +1,6 @@
 // Sessions added by hand, for meditations done without the timer. A form's values are
-// { date, startMinutes, duration }, with `startMinutes` counted from midnight.
+// { date, startMinutes, duration, group }, with `startMinutes` counted from midnight.
+// `group` is true for a group sitting.
 
 import { addDays, sessionStart, toISO } from './insights';
 import { clamp } from './timeFormat';
@@ -42,6 +43,7 @@ export function valuesOf(session) {
     date: session.date,
     startMinutes: minutesOf(sessionStart(session)),
     duration: session.duration,
+    group: session.group === true,
   };
 }
 
@@ -73,5 +75,6 @@ export function createManualSession(values, taken) {
   const used = new Set(taken.map((s) => s.timestamp));
   let timestamp = endTime(values);
   while (used.has(timestamp)) timestamp++;
-  return { date: values.date, duration: values.duration, timestamp, manual: true };
+  const session = { date: values.date, duration: values.duration, timestamp, manual: true };
+  return values.group ? { ...session, group: true } : session;
 }

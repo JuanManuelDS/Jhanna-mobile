@@ -12,6 +12,7 @@ Keep track of your mediation habits with the stadistics. Also, predefined medita
 - Animated circular countdown timer
 - Streak tracking (current and longest), with partial sessions still counting
 - Evening reminder at 8 PM when a streak of 6 or more days is about to end
+- A quick log after each sit: difficulties, equanimity and awareness, state of mind and a note
 - Statistics screen with weekly, monthly and yearly reviews, written insights and full session history
 - Background-safe sessions: the timer keeps running with the screen off
 - English and Spanish, asked on the first open and changeable from the home screen
@@ -37,7 +38,7 @@ src/
 ├── hooks/        Custom React hooks
 ├── i18n/         Texts in English and Spanish, and the chosen language
 ├── navigation/   Stack navigator config
-├── screens/      LanguageScreen, HomeScreen, SessionScreen, CompleteScreen, StatsScreen, SessionsScreen
+├── screens/      LanguageScreen, HomeScreen, SessionScreen, CompleteScreen, StatsScreen, SessionsScreen, SitScreen
 ├── services/     Audio, background, persistence helpers
 ├── store/        Zustand store (useAppStore.js)
 └── utils/        Streak, date, timer, and session helpers

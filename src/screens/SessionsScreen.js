@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { View, Text, SectionList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader';
 import SessionRow from '../components/SessionRow';
-import ManualSessionSheet from '../components/ManualSessionSheet';
 import useAppStore from '../store/useAppStore';
 import { groupByMonth } from '../utils/insights';
 import { useStrings } from '../i18n';
@@ -11,7 +10,6 @@ import { useStrings } from '../i18n';
 export default function SessionsScreen({ navigation }) {
   const t = useStrings();
   const sessions = useAppStore((s) => s.sessions);
-  const [editing, setEditing] = useState(null);
   const sections = useMemo(() => groupByMonth(sessions), [sessions, t]);
 
   return (
@@ -35,10 +33,13 @@ export default function SessionsScreen({ navigation }) {
           </View>
         )}
         renderItem={({ item, index }) => (
-          <SessionRow session={item} isFirst={index === 0} onEdit={setEditing} />
+          <SessionRow
+            session={item}
+            isFirst={index === 0}
+            onOpen={({ timestamp }) => navigation.navigate('Sit', { timestamp })}
+          />
         )}
       />
-      {editing ? <ManualSessionSheet session={editing} onClose={() => setEditing(null)} /> : null}
     </SafeAreaView>
   );
 }

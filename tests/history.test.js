@@ -437,6 +437,132 @@ describe.each(['android', 'ios'])('on %s', (os) => {
     }, 20000);
   });
 
+  describe('logs', () => {
+    const LAST = OLD[2].timestamp;
+    const RATED = { equanimity: 4, awareness: 3 };
+    const LOG = {
+      before: ['agitated', 'sleepy'],
+      difficulties: [{ id: 'restlessness', did: 'anapana' }, { id: 'pain' }],
+      after: ['calm'],
+      context: ['workedALot'],
+      note: 'Heat in the "left" knee\n¿y después?',
+    };
+    const lastOf = (store) => store.getState().sessions[2];
+    const inBoth = () => {
+      const store = JSON.parse(disk.store.sessions);
+      expect(JSON.parse(disk.files[FILE]).sessions).toEqual(store);
+      return store;
+    };
+
+    beforeEach(seedOldVersion);
+
+    test('are saved on their session only, in both copies, beside its ratings', async () => {
+      const store = await openApp();
+      await store.getState().logSession(LAST, LOG);
+      await store.getState().rateSession(LAST, RATED);
+      for (const s of [store, await openApp(), await openApp()]) {
+        expect(lastOf(s)).toMatchObject({ ...OLD[2], log: LOG, ratings: RATED });
+        expect(s.getState().sessions.slice(0, 2)).toEqual(OLD.slice(0, 2));
+      }
+      expect(inBoth()).toEqual(store.getState().sessions);
+    });
+
+    test('keep every part when they are tapped quickly one after another', async () => {
+      const store = await openApp();
+      const { logSession, rateSession } = store.getState();
+      await Promise.all([
+        ...Object.keys(LOG).map((part) => logSession(LAST, { [part]: LOG[part] })),
+        rateSession(LAST, RATED),
+      ]);
+      expect(lastOf(await openApp())).toMatchObject({ log: LOG, ratings: RATED });
+    });
+
+    test('do not keep the parts that were cleared', async () => {
+      const store = await openApp();
+      await store.getState().logSession(LAST, LOG);
+      await store.getState().logSession(LAST, { note: '', difficulties: [] });
+      const { note, difficulties, ...rest } = LOG;
+      expect(lastOf(await openApp()).log).toEqual(rest);
+    });
+
+    test.each([['storeWrite'], ['fileWrite'], ['fileMove']])(
+      'a change survives %s failing, and the older copy never wins',
+      async (op) => {
+        const store = await openApp();
+        await store.getState().logSession(LAST, LOG);
+        await store.getState().rateSession(LAST, RATED);
+        faults = { [op]: true };
+        expect((await store.getState().logSession(LAST, { note: 'new' })).saved).toBe(true);
+        faults = {};
+        expect(lastOf(await openApp())).toMatchObject({ log: { ...LOG, note: 'new' }, ratings: RATED });
+        inBoth();
+      }
+    );
+
+    test('when nothing can be written it says so, and the next change saves both', async () => {
+      const store = await openApp();
+      faults = { storeWrite: true, fileWrite: true };
+      expect((await store.getState().logSession(LAST, { note: 'first' })).saved).toBe(false);
+      faults = {};
+      expect((await store.getState().logSession(LAST, { before: ['calm'] })).saved).toBe(true);
+      expect(lastOf(await openApp()).log).toEqual({ note: 'first', before: ['calm'] });
+    });
+
+    test('a rating in one copy and a log in the other both come back', async () => {
+      disk.store.sessions = JSON.stringify([...OLD.slice(0, 2), { ...OLD[2], ratings: RATED, ratedAt: 5 }]);
+      disk.files[FILE] = JSON.stringify({
+        sessions: [...OLD.slice(0, 2), { ...OLD[2], log: LOG, loggedAt: 4 }],
+        longest: 9,
+      });
+      expect(lastOf(await openApp())).toMatchObject({ ratings: RATED, log: LOG });
+      inBoth();
+    });
+
+    test('the app dying while logging never harms a session', async () => {
+      let n = 0;
+      let crashed;
+      do {
+        n++;
+        disk = { store: {}, files: {} };
+        seedOldVersion();
+        const store = await openApp();
+        await store.getState().rateSession(LAST, RATED);
+        crashed = await crashAt(n, () => store.getState().logSession(LAST, LOG));
+        const reopened = await openApp();
+        expect(minutes(reopened)).toEqual([11, 12, 13]);
+        expect([undefined, LOG]).toContainEqual(lastOf(reopened).log);
+        expect(lastOf(reopened).ratings).toEqual(RATED);
+      } while (crashed);
+      expect(n).toBeGreaterThan(6); // fewer steps on iOS, which has no temp file
+    }, 20000);
+
+    test('move with a group sitting when its time or its mark changes', async () => {
+      const store = await openApp();
+      const values = { date: '2026-05-04', startMinutes: 1170, duration: 60 };
+      const { timestamp } = await store.getState().addSession(values);
+      await store.getState().logSession(timestamp, LOG);
+      const marked = await store.getState().editSession(timestamp, { ...values, group: true });
+      const moved = await store.getState().editSession(marked.timestamp, { ...values, group: true, duration: 45 });
+      expect(new Set([timestamp, marked.timestamp, moved.timestamp]).size).toBe(3);
+      const reopened = await openApp();
+      expect(minutes(reopened)).toEqual([11, 12, 13, 45]);
+      expect(reopened.getState().sessions[3]).toMatchObject({ group: true, log: LOG, timestamp: moved.timestamp });
+      inBoth();
+    });
+
+    test('years of full logs stay far below the backup limit and what AsyncStorage can read', async () => {
+      const three = Array.from({ length: 3 * 730 }, (_, i) => ({
+        ...OLD[0],
+        timestamp: 1767225600000 + i * 43200000,
+        ratings: RATED,
+        ratedAt: 1767225660000 + i * 43200000,
+        log: { ...LOG, note: 'x'.repeat(200) },
+        loggedAt: 1767225660000 + i * 43200000,
+      }));
+      expect(JSON.stringify(three).length).toBeLessThan(1.5 * 1024 * 1024);
+    });
+  });
+
   describe('sessions added by hand', () => {
     const GROUP = { date: '2026-05-04', startMinutes: 19 * 60 + 30, duration: 45 };
     const LONGER = { ...GROUP, duration: 60 };

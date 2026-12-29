@@ -25,7 +25,8 @@ function mins(total) {
 }
 
 const allHigh = (best, total) =>
-  `${best} de ${total} sesiones ${best === 1 ? 'tuvo' : 'tuvieron'} 4 o 5 en todo`;
+  `${best} de ${total} sesiones ${best === 1 ? 'tuvo' : 'tuvieron'} 4 o 5 en ambas`;
+const groupSittings = (n) => count(n, 'meditación grupal', 'meditaciones grupales');
 
 export default {
   common: {
@@ -186,8 +187,6 @@ export default {
     duration: 'Duración',
     streak: 'Racha',
     viewStatistics: 'Ver estadísticas',
-    ratingsNotSaved:
-      'Tu teléfono no pudo guardar estas puntuaciones. Libera espacio y toca aquí para reintentar.',
   },
 
   ratings: {
@@ -219,6 +218,75 @@ export default {
     outOfFive: (score) => `${score} de 5`,
   },
 
+  // The words for the mind agree with "la mente", so they don't depend on the user.
+  log: {
+    title: '¿Cómo fue esta sesión?',
+    optional: 'Todo es opcional. Se guarda al tocar.',
+    upToThree: 'Hasta 3, primero lo principal',
+    anyThatApply: 'Lo que corresponda',
+    ranked: (word, position) => `${word}, número ${position}`,
+    notSaved: 'Tu teléfono no pudo guardar esto. Libera espacio y toca aquí para reintentar.',
+    difficulties: {
+      question: '¿Qué fue difícil?',
+      words: {
+        wandering: 'Mente dispersa',
+        restlessness: 'Inquietud',
+        sleepiness: 'Sueño',
+        pain: 'Dolor',
+        craving: 'Deseo',
+        aversion: 'Aversión',
+        doubt: 'Duda',
+        none: 'Nada',
+      },
+    },
+    responses: {
+      question: (difficulty) => `${difficulty}: ¿qué hiciste?`,
+      words: {
+        vipassana: 'Seguí con Vipassana',
+        anapana: 'Pasé a Anapana',
+        harderBreath: 'Respiré un poco más fuerte',
+        posture: 'Abrí los ojos o cambié de postura',
+        carriedAway: 'Me dejé llevar',
+      },
+    },
+    mind: {
+      before: 'Tu mente antes',
+      after: 'Tu mente después',
+      words: {
+        calm: 'Tranquila',
+        agitated: 'Agitada',
+        dull: 'Embotada',
+        sleepy: 'Somnolienta',
+        heavy: 'Cargada de emoción',
+        balanced: 'Equilibrada',
+      },
+    },
+    context: {
+      question: 'Tu día',
+      words: {
+        sleptWell: 'Dormí bien',
+        sleptBadly: 'Dormí mal',
+        shortNight: 'Noche corta',
+        wokeRested: 'Desperté con energía',
+        workedALot: 'Trabajé mucho',
+        trainedHard: 'Entrené fuerte',
+        stressfulDay: 'Día estresante',
+        conflict: 'Conflicto con alguien',
+        restfulDay: 'Día de descanso',
+        unwell: 'Malestar físico',
+        ateRecently: 'Comí hace poco',
+      },
+    },
+    note: 'Nota',
+    notePlaceholder: 'Algo más que quieras recordar',
+  },
+
+  sit: {
+    byHand: 'añadida a mano',
+    group: 'meditación grupal',
+    edit: 'Editar hora y duración',
+  },
+
   manual: {
     addTitle: 'Añadir una meditación',
     editTitle: 'Editar meditación',
@@ -230,6 +298,7 @@ export default {
     later: '15 minutos después',
     length: 'Duración',
     lengthInMinutes: 'Duración en minutos',
+    group: 'Meditación grupal',
     shorter: (n) => `${n} minutos menos`,
     longer: (n) => `${n} minutos más`,
     inFuture: (time) =>
@@ -255,8 +324,9 @@ export default {
     noSessions: 'Aún no hay sesiones.',
     seeAll: (n) => `Ver las ${n} sesiones`,
     allSessions: 'Todas las sesiones',
-    editSession: (day, time, minutes) => `Editar ${day}, ${time}, ${minutes} min`,
+    openSession: (day, time, minutes) => `Abrir ${day}, ${time}, ${minutes} min`,
     addedByHand: (time) => `${time}, añadida a mano`,
+    groupSitting: (time) => `${time}, meditación grupal`,
     standsOut: 'Lo que destaca',
     noInsights: 'Aquí verás patrones de tu práctica después de unas cuantas sesiones.',
     fromScores: 'De todas tus puntuaciones',
