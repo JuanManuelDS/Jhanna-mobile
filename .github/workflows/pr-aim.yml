@@ -1,0 +1,23 @@
+name: PR aim
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  aim:
+    name: The aim is filled in
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The description is passed as a variable, never written into the command,
+      # so nothing in it can run.
+      - run: node .github/scripts/checkPrAim.js
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}

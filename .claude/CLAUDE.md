@@ -33,6 +33,12 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - Every text the user sees or hears lives in `src/i18n/en.js` and `src/i18n/es.js`, with the same keys. Never write one in a component
 - One file per screen in `src/screens/`, shared components in `src/components/`, logic without UI in `src/utils/`, notifications and session lifecycle in `src/services/`
 
+## Pull requests
+- Every PR description uses the headings of `.github/pull_request_template.md`, also when a tool or an agent opens the PR. Lines above the first heading are fine
+- "Aim" says in one or two sentences what the PR achieves and why. A check fails while it is empty
+- Every change in the PR must serve that aim. Anything else goes in its own PR
+- Claude reviews each PR once, when it is opened or stops being a draft (`.github/workflows/claude-review.yml`)
+
 ## Behavior that isn't obvious from the code
 
 ### Language
