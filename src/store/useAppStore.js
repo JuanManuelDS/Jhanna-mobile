@@ -10,7 +10,8 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_SESSION_DEFAULTS,
 } from '../utils/session';
-import { mergeSessions } from '../utils/history';
+import { CHANGEABLE, mergeSessions } from '../utils/history';
+import { cleanLog } from '../utils/sitLog';
 import { createManualSession } from '../utils/manualSession';
 import { checkAllPresent, downloadMissing } from '../utils/audioDownloader';
 
@@ -103,7 +104,23 @@ const useAppStore = create((set, get) => ({
     return get().retrySaveSessions();
   },
 
-  // `values` is { date, startMinutes, duration }, for a meditation done without the
+  // `patch` has the parts of the log that changed, see src/utils/sitLog.js.
+  logSession: async (timestamp, patch) => {
+    set({
+      sessions: get().sessions.map((s) =>
+        s.timestamp === timestamp
+          ? {
+              ...s,
+              log: cleanLog({ ...s.log, ...patch }),
+              loggedAt: Math.max(Date.now(), (s.loggedAt ?? 0) + 1),
+            }
+          : s
+      ),
+    });
+    return get().retrySaveSessions();
+  },
+
+  // `values` is { date, startMinutes, duration, group }, for a meditation done without the
   // timer. Resolves like commitCompletedSession.
   addSession: async (values) => {
     const { sessions, deletedSessions } = get();
@@ -115,20 +132,22 @@ const useAppStore = create((set, get) => ({
   },
 
   // Changing a session marks the old one as deleted and adds a new one with its
-  // ratings, in a single save. Only sessions added by hand can change.
+  // ratings and log, in a single save. Only sessions added by hand can change.
   editSession: async (timestamp, values) => {
     const { sessions, deletedSessions } = get();
     const old = sessions.find((s) => s.timestamp === timestamp && s.manual);
     if (!old) return { saved: true, streak: get().streak };
     const changed = createManualSession(values, [...sessions, ...deletedSessions]);
-    if (old.ratedAt) Object.assign(changed, { ratings: old.ratings, ratedAt: old.ratedAt });
+    for (const [field, changedAt] of CHANGEABLE) {
+      if (old[changedAt]) Object.assign(changed, { [field]: old[field], [changedAt]: old[changedAt] });
+    }
     set({
       sessions: [...sessions.filter((s) => s !== old), changed],
       deletedSessions: [...deletedSessions, { ...old, deletedAt: Date.now() }],
     });
     const result = await get().retrySaveSessions();
     await get().rememberAdded(values);
-    return result;
+    return { ...result, timestamp: changed.timestamp };
   },
 
   deleteSession: async (timestamp) => {

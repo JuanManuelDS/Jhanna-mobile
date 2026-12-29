@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, Alert, Keyboard, Platform } from 'react-native';
+import { View, Text, TextInput, Pressable, Switch, Alert, Keyboard, Platform } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import BottomSheet from './BottomSheet';
 import DayPicker from './DayPicker';
@@ -84,8 +84,9 @@ function DurationInput({ value, onChange }) {
 }
 
 // Adds a meditation done without the timer or, given a `session` that was added
-// this way, changes or deletes it. `onAdded` gets the params for the complete screen.
-export default function ManualSessionSheet({ session, onClose, onAdded }) {
+// this way, changes or deletes it. `onAdded` gets the params for the complete screen, and
+// `onChanged` { timestamp }, with the new one, or without it if the session was deleted.
+export default function ManualSessionSheet({ session, onClose, onAdded, onChanged }) {
   const t = useStrings();
   const sessions = useAppStore((s) => s.sessions);
   const lastAdded = useAppStore((s) => s.sessionDefaults.lastAdded);
@@ -102,6 +103,7 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
   const setValue = (key) => (next) => setValues((prev) => ({ ...prev, [key]: next }));
   const setStart = setValue('startMinutes');
   const setDuration = setValue('duration');
+  const setGroup = setValue('group');
   const { startMinutes, duration } = values;
 
   const formatTime = t.format.time;
@@ -149,6 +151,11 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
     whenSaved(result, retrySaveSessions, (last) => onDone({ ...result, ...last }));
   };
 
+  const finish = ({ timestamp }) => {
+    onClose();
+    onChanged?.({ timestamp });
+  };
+
   const handleSave = () => {
     if (endsInFuture(values)) return;
     if (!session) {
@@ -166,7 +173,7 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
       return;
     }
     const changed = Object.keys(initial).some((key) => initial[key] !== values[key]);
-    if (changed) saveWith(() => editSession(session.timestamp, values), onClose);
+    if (changed) saveWith(() => editSession(session.timestamp, values), finish);
     else onClose();
   };
 
@@ -176,7 +183,7 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
       {
         text: t.common.delete,
         style: 'destructive',
-        onPress: () => saveWith(() => deleteSession(session.timestamp), onClose),
+        onPress: () => saveWith(() => deleteSession(session.timestamp), finish),
       },
     ]);
   };
@@ -258,6 +265,16 @@ export default function ManualSessionSheet({ session, onClose, onAdded }) {
         <DurationInput value={duration} onChange={setDuration} />
         <Text className="font-sans text-xs text-brown">min</Text>
       </StepperRow>
+      <View className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-sand/30 bg-offwhite/50 px-4 py-2">
+        <Text className="font-sans-medium text-sm text-ink">{t.manual.group}</Text>
+        <Switch
+          value={values.group === true}
+          onValueChange={setGroup}
+          accessibilityLabel={t.manual.group}
+          trackColor={{ false: 'rgba(160,101,74,0.25)', true: '#E8936A' }}
+          thumbColor="#FFF8F0"
+        />
+      </View>
       {message ? (
         <Text accessibilityLiveRegion="polite" className="px-1 font-sans text-sm leading-[19px] text-ink">
           {message}

@@ -21,17 +21,26 @@ const session = (day, hour, duration, extra) => ({
   timestamp: new Date(2026, 11, day, hour, duration).getTime(),
   ...extra,
 });
-const GROUP = session(16, 19, 45, { manual: true, ratings: { focus: 4 }, ratedAt: 5 });
+const GROUP = session(16, 19, 45, {
+  manual: true,
+  ratings: { equanimity: 4 },
+  ratedAt: 5,
+  log: { before: ['calm'], note: 'kept' },
+  loggedAt: 6,
+});
 
 let alert;
 const onClose = jest.fn();
 const onAdded = jest.fn();
-const open = (props) => render(<ManualSessionSheet onClose={onClose} onAdded={onAdded} {...props} />);
+const onChanged = jest.fn();
+const open = (props) => render(<ManualSessionSheet onClose={onClose} onAdded={onAdded} onChanged={onChanged} {...props} />);
 const press = async (element) => {
   await act(async () => {
     fireEvent.press(element);
   });
 };
+// Android's switch calls it `on`.
+const isOn = (element) => element.props.on ?? element.props.value;
 const stored = () => useAppStore.getState().sessions;
 const pressAlert = (text) =>
   act(async () => {
@@ -85,6 +94,17 @@ describe('adding', () => {
       sessionTimestamp: timestamp,
       addedFor: 'Wednesday, December 23, 7:30 PM',
     });
+  });
+
+  it('marks a group sitting only when the switch is on, and never remembers it', async () => {
+    const view = open();
+    const group = view.getByLabelText('Group sitting');
+    expect(isOn(group)).toBe(false);
+    fireEvent(group, 'valueChange', true);
+    await press(view.getByLabelText('Add'));
+    expect(stored().at(-1)).toMatchObject({ manual: true, group: true });
+    view.unmount();
+    expect(isOn(open().getByLabelText('Group sitting'))).toBe(false);
   });
 
   it('on iOS picks the time under the row, because the Android dialog does not exist', async () => {
@@ -172,7 +192,7 @@ describe('adding', () => {
 describe('changing', () => {
   beforeEach(() => useAppStore.setState({ sessions: [GROUP, ...stored()] }));
 
-  it('saves a new length with the ratings it had', async () => {
+  it('saves a new length with the ratings and log it had', async () => {
     const view = open({ session: GROUP });
     expect(view.getByText('Edit meditation')).toBeTruthy();
     expect(view.queryByText(/already have/)).toBeNull();
@@ -182,6 +202,22 @@ describe('changing', () => {
       { ...GROUP, duration: 50, timestamp: GROUP.timestamp + 5 * 60000 },
     ]);
     expect(onClose).toHaveBeenCalled();
+    expect(onChanged).toHaveBeenCalledWith({ timestamp: GROUP.timestamp + 5 * 60000 });
+  });
+
+  it('can mark a past one as a group sitting, and take it back', async () => {
+    const view = open({ session: GROUP });
+    fireEvent(view.getByLabelText('Group sitting'), 'valueChange', true);
+    await press(view.getByLabelText('Save'));
+    const marked = stored().find((s) => s.manual);
+    expect(marked).toMatchObject({ duration: 45, group: true, ratings: GROUP.ratings, log: GROUP.log });
+    view.unmount();
+
+    const again = open({ session: marked });
+    expect(isOn(again.getByLabelText('Group sitting'))).toBe(true);
+    fireEvent(again.getByLabelText('Group sitting'), 'valueChange', false);
+    await press(again.getByLabelText('Save'));
+    expect(stored().find((s) => s.manual)).not.toHaveProperty('group');
   });
 
   it('writes nothing when nothing changed', async () => {
@@ -199,19 +235,25 @@ describe('changing', () => {
     expect(stored()).toHaveLength(2);
     expect(stored().some((s) => s.manual)).toBe(false);
     expect(onClose).toHaveBeenCalled();
+    expect(onChanged).toHaveBeenCalledWith({ timestamp: undefined });
   });
 });
 
-it('only sessions added by hand can be pressed in a list', () => {
-  const onEdit = jest.fn();
-  const byHand = render(<SessionRow session={GROUP} onEdit={onEdit} />);
-  fireEvent.press(byHand.getByLabelText('Edit Dec 16, 7:00 PM, 45 min'));
-  expect(onEdit).toHaveBeenCalledWith(GROUP);
+it('every session in a list can be opened, and says what it was', () => {
+  const onOpen = jest.fn();
+  const row = (s) => render(<SessionRow session={s} onOpen={onOpen} />);
+  const byHand = row(GROUP);
+  fireEvent.press(byHand.getByLabelText('Open Dec 16, 7:00 PM, 45 min'));
+  expect(onOpen).toHaveBeenLastCalledWith(GROUP);
   expect(byHand.getByText('7:00 PM, added by hand')).toBeTruthy();
   byHand.unmount();
 
-  const timed = render(<SessionRow session={session(22, 7, 30)} onEdit={onEdit} />);
+  const group = row({ ...GROUP, group: true });
+  expect(group.getByText('7:00 PM, group sitting')).toBeTruthy();
+  group.unmount();
+
+  const timed = row(session(22, 7, 30));
   fireEvent.press(timed.getByTestId('session-row'));
-  expect(onEdit).toHaveBeenCalledTimes(1);
-  expect(timed.queryByLabelText(/^Edit/)).toBeNull();
+  expect(onOpen).toHaveBeenLastCalledWith(session(22, 7, 30));
+  expect(timed.getByText('7:00 AM')).toBeTruthy();
 });

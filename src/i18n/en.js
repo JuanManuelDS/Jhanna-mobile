@@ -176,8 +176,6 @@ export default {
     duration: 'Duration',
     streak: 'Streak',
     viewStatistics: 'View Statistics',
-    ratingsNotSaved:
-      "Your phone couldn't save these ratings. Free up some storage, then tap here to try again.",
   },
 
   ratings: {
@@ -187,6 +185,76 @@ export default {
     body: { name: 'Body', question: 'How clearly did you feel your body?', low: 'Barely', high: 'Clearly' },
     metta: { name: 'Metta', question: 'How easy was the metta?', low: 'Hard', high: 'Easy' },
     outOfFive: (score) => `${score} of 5`,
+  },
+
+  // What is logged after a sit. The keys of the words are stored on the phone.
+  log: {
+    title: 'How was this sit?',
+    optional: 'All optional. It saves as you tap.',
+    upToThree: 'Up to 3, the main one first',
+    anyThatApply: 'Any that apply',
+    ranked: (word, position) => `${word}, number ${position}`,
+    notSaved: "Your phone couldn't save this. Free up some storage, then tap here to try again.",
+    difficulties: {
+      question: 'What was difficult?',
+      words: {
+        wandering: 'Wandering',
+        restlessness: 'Restlessness',
+        sleepiness: 'Sleepiness',
+        pain: 'Pain',
+        craving: 'Craving',
+        aversion: 'Aversion',
+        doubt: 'Doubt',
+        none: 'None',
+      },
+    },
+    responses: {
+      question: (difficulty) => `${difficulty}: what did you do?`,
+      words: {
+        vipassana: 'Stayed with Vipassana',
+        anapana: 'Switched to Anapana',
+        harderBreath: 'Breathed slightly harder',
+        posture: 'Opened my eyes or changed posture',
+        carriedAway: 'Got carried away',
+      },
+    },
+    mind: {
+      before: 'Your mind before',
+      after: 'Your mind after',
+      words: {
+        calm: 'Calm',
+        agitated: 'Agitated',
+        dull: 'Dull',
+        sleepy: 'Sleepy',
+        heavy: 'Heavy with emotion',
+        balanced: 'Balanced',
+      },
+    },
+    context: {
+      question: 'Your day',
+      words: {
+        sleptWell: 'Slept well',
+        sleptBadly: 'Slept badly',
+        shortNight: 'Short night',
+        wokeRested: 'Woke up rested',
+        workedALot: 'Worked a lot',
+        trainedHard: 'Trained hard',
+        stressfulDay: 'Stressful day',
+        conflict: 'Conflict with someone',
+        restfulDay: 'Restful day',
+        unwell: 'Unwell',
+        ateRecently: 'Ate recently',
+      },
+    },
+    note: 'Note',
+    notePlaceholder: 'Anything else worth remembering',
+  },
+
+  sit: {
+    details: ({ day, time, minutes }) => `${day}, ${time}, ${minutes} min`,
+    detailsByHand: ({ day, time, minutes }) => `${day}, ${time}, ${minutes} min, added by hand`,
+    detailsGroup: ({ day, time, minutes }) => `${day}, ${time}, ${minutes} min, group sitting`,
+    edit: 'Edit time and length',
   },
 
   manual: {
@@ -200,6 +268,7 @@ export default {
     later: '15 minutes later',
     length: 'Length',
     lengthInMinutes: 'Length in minutes',
+    group: 'Group sitting',
     shorter: (n) => `${n} minutes shorter`,
     longer: (n) => `${n} minutes longer`,
     inFuture: (time) =>
@@ -225,8 +294,9 @@ export default {
     noSessions: 'No sessions yet.',
     seeAll: (n) => `See all ${n} sessions`,
     allSessions: 'All sessions',
-    editSession: (day, time, minutes) => `Edit ${day}, ${time}, ${minutes} min`,
+    openSession: (day, time, minutes) => `Open ${day}, ${time}, ${minutes} min`,
     addedByHand: (time) => `${time}, added by hand`,
+    groupSitting: (time) => `${time}, group sitting`,
     standsOut: 'What stands out',
     noInsights: 'Patterns in your practice will show up here after a few sessions.',
     fromScores: 'From all your scores',

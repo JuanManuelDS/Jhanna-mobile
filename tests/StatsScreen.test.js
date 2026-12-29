@@ -221,6 +221,12 @@ describe('StatsScreen', () => {
     expect(getByLabelText(/^Equanimity/).props.accessibilityState.selected).toBe(true);
   });
 
+  it('opens a sit from the recent ones', () => {
+    const { getAllByTestId } = renderStats();
+    fireEvent.press(getAllByTestId('session-row')[0]);
+    expect(mockNavigation.navigate).toHaveBeenCalledWith('Sit', { timestamp: SESSIONS.at(-1).timestamp });
+  });
+
   it('has no month arrows until an earlier month has ratings', () => {
     const { queryByLabelText } = renderStats();
     expect(queryByLabelText('Previous month')).toBeNull();
