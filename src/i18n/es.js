@@ -12,6 +12,7 @@ const short = (name) => name.slice(0, 3);
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const days = (n) => count(n, 'día', 'días');
 const sessions = (n) => count(n, 'sesión', 'sesiones');
+const groupSittings = (n) => count(n, 'meditación grupal', 'meditaciones grupales');
 // "a la 1:15", but "a las 2:15".
 const atTime = (time) => `${time.startsWith('1:') ? 'a la' : 'a las'} ${time}`;
 const started = (n) => (n === 1 ? 'empezó' : 'empezaron');
@@ -26,7 +27,6 @@ function mins(total) {
 
 const allHigh = (best, total) =>
   `${best} de ${total} sesiones ${best === 1 ? 'tuvo' : 'tuvieron'} 4 o 5 en todo`;
-const groupSittings = (n) => count(n, 'meditación grupal', 'meditaciones grupales');
 
 export default {
   common: {
