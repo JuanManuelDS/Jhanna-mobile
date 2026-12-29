@@ -8,6 +8,7 @@
 // The ids are stored with the session, so don't rename them. Their texts are in src/i18n.
 
 import { dayPartOf } from './insights';
+import { RATING_IDS, getScore } from './ratings';
 
 export const MAX_WORDS = 3;
 export const NOTE_MAX = 1000;
@@ -58,4 +59,10 @@ export function toggleWord(chosen, id, { max = MAX_WORDS, alone } = {}) {
 // Without its empty parts.
 export function cleanLog(log) {
   return Object.fromEntries(Object.entries(log).filter(([, value]) => value?.length > 0));
+}
+
+export function isLogged(session) {
+  return (
+    Object.keys(session.log ?? {}).length > 0 || RATING_IDS.some((id) => getScore(session, id))
+  );
 }

@@ -10,6 +10,7 @@ import StatTiles from '../components/StatTiles';
 import InsightsCard from '../components/InsightsCard';
 import RecentSessionsCard from '../components/RecentSessionsCard';
 import ScoresSection from '../components/ScoresSection';
+import CheckInCard from '../components/CheckInCard';
 import useAppStore from '../store/useAppStore';
 import { getReview } from '../utils/insights';
 import { getPatterns } from '../utils/patterns';
@@ -50,6 +51,8 @@ export default function StatsScreen({ navigation }) {
         <ScreenHeader title={t.stats.title} onBack={() => navigation.goBack()}>
           <StreakChip days={streak.current} />
         </ScreenHeader>
+
+        <CheckInCard today={today} onOpen={() => navigation.navigate('CheckIn')} />
 
         <PeriodTabs value={period} onChange={setPeriod} />
 

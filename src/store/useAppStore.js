@@ -11,6 +11,8 @@ import {
   DEFAULT_SESSION_DEFAULTS,
 } from '../utils/session';
 import { CHANGEABLE, mergeSessions } from '../utils/history';
+import { DEFAULT_PLAN, openCheckIn, planAfter } from '../utils/checkIns';
+import { mergeCheckIns, saveCheckIns } from '../utils/checkInStorage';
 import { cleanLog } from '../utils/sitLog';
 import { createManualSession } from '../utils/manualSession';
 import { checkAllPresent, downloadMissing } from '../utils/audioDownloader';
@@ -22,6 +24,8 @@ const useAppStore = create((set, get) => ({
   settings: { ...DEFAULT_SETTINGS },
   sessionDefaults: { ...DEFAULT_SESSION_DEFAULTS },
   savedTimers: [], // [{ id, name, prepSeconds, meditationTime, startBell, endBell }]
+  plan: { ...DEFAULT_PLAN }, // { morning, evening, group }, see src/utils/checkIns.js
+  checkIns: [],
   hydrated: false,
 
   // Meditation CDN download state (transient — not persisted, re-checked on each launch).
@@ -170,6 +174,52 @@ const useAppStore = create((set, get) => ({
     // Merge, because a rating may have been tapped while this save was running.
     set({ ...splitDeleted(mergeSessions([...sessions, ...deletedSessions], all())), streak });
     return { saved, streak };
+  },
+
+  // Resolves with `saved: false` if it could not be written to the phone. It stays in
+  // memory, and the next change saves it too.
+  changeCheckIns: async (change) => {
+    set(change);
+    const pick = ({ plan, checkIns }) => ({ plan, checkIns });
+    const { saved, ...stored } = await saveCheckIns(pick(get()));
+    set(mergeCheckIns(stored, pick(get())));
+    return { saved };
+  },
+
+  updatePlan: (patch) => {
+    const { plan } = get();
+    const changedAt = Math.max(Date.now(), (plan.changedAt ?? 0) + 1);
+    return get().changeCheckIns({ plan: { ...plan, ...patch, changedAt } });
+  },
+
+  // Changes the check-in in progress, or starts one.
+  updateCheckIn: (patch) => {
+    const { checkIns } = get();
+    const now = Date.now();
+    // `startedAt` tells the check-ins apart when the copies are merged, so it is never repeated.
+    const lastStart = Math.max(0, ...checkIns.map((c) => c.startedAt));
+    const open = openCheckIn(checkIns) ?? { startedAt: Math.max(now, lastStart + 1) };
+    const updatedAt = Math.max(now, (open.updatedAt ?? 0) + 1);
+    return get().changeCheckIns({
+      checkIns: [...checkIns.filter((c) => c !== open), { ...open, ...patch, updatedAt }],
+    });
+  },
+
+  // `step` is 'add', 'stay' or 'back': what happens to the evening sit.
+  finishCheckIn: (step) => {
+    const { plan, checkIns } = get();
+    const open = openCheckIn(checkIns);
+    if (!open) return Promise.resolve({ saved: true });
+    const now = Date.now();
+    const next = planAfter(plan, step);
+    return get().changeCheckIns({
+      checkIns: checkIns.map((c) =>
+        c === open ? { ...c, step, closedAt: now, updatedAt: Math.max(now, (c.updatedAt ?? 0) + 1) } : c
+      ),
+      ...(next.evening !== plan.evening && {
+        plan: { ...next, changedAt: Math.max(now, (plan.changedAt ?? 0) + 1) },
+      }),
+    });
   },
 
   updateSettings: async (patch) => {

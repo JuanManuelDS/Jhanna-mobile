@@ -4,6 +4,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import BottomSheet from './BottomSheet';
 import DayPicker from './DayPicker';
 import SheetButton from './SheetButton';
+import StepperRow from './StepperRow';
 import useAppStore from '../store/useAppStore';
 import { sessionStart } from '../utils/insights';
 import {
@@ -22,39 +23,6 @@ import { todayLocalISO } from '../utils/date';
 import { whenSaved } from '../utils/saveAlert';
 import { clamp, parseNumeric } from '../utils/timeFormat';
 import { useStrings } from '../i18n';
-
-function StepButton({ symbol, label, disabled, onPress }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={6}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      className="h-[34px] w-[34px] items-center justify-center rounded-[10px] border-[1.5px] border-sand/70"
-      style={disabled ? { opacity: 0.35 } : null}
-    >
-      <Text className="font-sans text-base leading-none text-brown">{symbol}</Text>
-    </Pressable>
-  );
-}
-
-function StepperRow({ label, detail, less, more, children }) {
-  return (
-    <View className="flex-row items-center justify-between rounded-2xl border border-sand/30 bg-offwhite/50 px-4 py-3">
-      <View className="shrink">
-        <Text className="font-sans-medium text-sm text-ink">{label}</Text>
-        {detail ? <Text className="font-sans text-[13px] text-brown">{detail}</Text> : null}
-      </View>
-      <View className="flex-row items-center gap-3">
-        <StepButton symbol="−" {...less} />
-        <View className="h-12 w-[84px] items-center justify-center">{children}</View>
-        <StepButton symbol="+" {...more} />
-      </View>
-    </View>
-  );
-}
 
 function DurationInput({ value, onChange }) {
   const t = useStrings();
