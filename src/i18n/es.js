@@ -52,6 +52,7 @@ export default {
       `${capital(WEEKDAYS[date.getDay()])}, ${date.getDate()} de ${MONTHS[date.getMonth()]}`,
     time: (date) => `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`,
     is24Hour: true,
+    locale: 'es-ES',
     mins,
     days,
     score: (value) => value.toFixed(1).replace('.', ','),

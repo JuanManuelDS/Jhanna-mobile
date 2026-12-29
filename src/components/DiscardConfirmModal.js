@@ -10,7 +10,7 @@ import Animated, {
 import { useEffect } from 'react';
 import { useStrings } from '../i18n';
 
-export default function DiscardConfirmModal({ visible, onConfirm, onCancel }) {
+export default function DiscardConfirmModal({ visible, onConfirm, onCancel, onDismiss }) {
   const t = useStrings();
   const backdropOpacity = useSharedValue(0);
   const cardOpacity = useSharedValue(0);
@@ -46,6 +46,7 @@ export default function DiscardConfirmModal({ visible, onConfirm, onCancel }) {
       transparent
       animationType="none"
       onRequestClose={onCancel}
+      onDismiss={onDismiss}
       statusBarTranslucent
     >
       <Animated.View

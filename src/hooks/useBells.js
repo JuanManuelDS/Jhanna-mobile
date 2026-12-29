@@ -3,6 +3,7 @@ import { Audio } from 'expo-av';
 import { Vibration } from 'react-native';
 import { getBellModule, NONE_BELL } from '../utils/bells';
 import { markInAppBellPlayed } from '../services/bellRegistry';
+import { cancelBackupBell } from '../services/notifeeService';
 import { logBellEvent } from '../utils/bellLog';
 
 const LOAD_WAIT_MS = 2000;
@@ -80,6 +81,11 @@ async function ensureLoaded(slot) {
   }
 }
 
+function confirmPlayed(notifId) {
+  markInAppBellPlayed(notifId);
+  cancelBackupBell(notifId);
+}
+
 async function playBell({ slot, bellName, notifId, label }) {
   if (bellName === NONE_BELL) return;
 
@@ -92,7 +98,7 @@ async function playBell({ slot, bellName, notifId, label }) {
 
   try {
     await sound.replayAsync();
-    markInAppBellPlayed(notifId);
+    confirmPlayed(notifId);
     logBellEvent('bellPlayed', { notifId, label });
     return;
   } catch (e) {
@@ -102,7 +108,7 @@ async function playBell({ slot, bellName, notifId, label }) {
   // One retry on the same player, then a last-resort fresh player.
   try {
     await sound.replayAsync();
-    markInAppBellPlayed(notifId);
+    confirmPlayed(notifId);
     logBellEvent('bellPlayed', { notifId, label, retried: true });
     return;
   } catch (e) {
@@ -112,7 +118,7 @@ async function playBell({ slot, bellName, notifId, label }) {
   try {
     const { sound: fresh } = await Audio.Sound.createAsync(slot.mod, { shouldPlay: true });
     slot.soundRef.current = fresh;
-    markInAppBellPlayed(notifId);
+    confirmPlayed(notifId);
     logBellEvent('bellPlayed', { notifId, label, freshPlayer: true });
   } catch (e) {
     console.warn(`${label} bell fully failed:`, e);

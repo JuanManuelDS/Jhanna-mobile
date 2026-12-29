@@ -44,6 +44,8 @@ export default {
     longDay: (date) => `${WEEKDAYS[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()}`,
     time: (date) => date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
     is24Hour: false,
+    // For the iOS time picker, which takes its hours and words from it.
+    locale: 'en-US',
     mins,
     days,
     score: (value) => value.toFixed(1),

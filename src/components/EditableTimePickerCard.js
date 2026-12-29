@@ -106,6 +106,7 @@ export default function EditableTimePickerCard({
               inputMode="numeric"
               maxLength={6}
               returnKeyType="done"
+              inputAccessoryViewButtonLabel={t.common.done}
               className="font-serif text-[28px] leading-none text-brown"
               style={{ minWidth: 60, textAlign: 'center', padding: 0 }}
             />

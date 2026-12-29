@@ -15,6 +15,7 @@ export default function StopConfirmModal({
   onConfirm,
   onDiscard,
   onCancel,
+  onDismiss,
   showExtraTimeSplit,
   onSaveWithoutExtra,
 }) {
@@ -53,6 +54,7 @@ export default function StopConfirmModal({
       transparent
       animationType="none"
       onRequestClose={onCancel}
+      onDismiss={onDismiss}
       statusBarTranslucent
     >
       <Animated.View

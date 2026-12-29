@@ -38,6 +38,13 @@ describe('texts', () => {
     }
   });
 
+  it('give the iOS time picker a region with the hours the app shows', () => {
+    for (const { format } of [en, es]) {
+      const { hour12 } = new Intl.DateTimeFormat(format.locale, { hour: 'numeric' }).resolvedOptions();
+      expect(hour12).toBe(!format.is24Hour);
+    }
+  });
+
   it('take the same values', () => {
     for (const [path, text] of english) {
       if (typeof text !== 'function' || path === 'home.dayStreak') continue;

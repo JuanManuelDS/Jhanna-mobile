@@ -1,10 +1,21 @@
-import { Modal, View, Text, Pressable, ScrollView, KeyboardAvoidingView } from 'react-native';
+import {
+  Modal,
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStrings } from '../i18n';
 
 export default function BottomSheet({ title, onClose, children, footer }) {
   const t = useStrings();
   const insets = useSafeAreaInsets();
+  // The space above the sheet closes it. An iPhone has no back button, so there it must
+  // reach below the clock and the camera, however tall the sheet is.
+  const closeSpace = Platform.OS === 'ios' ? insets.top + 36 : 60;
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
@@ -13,7 +24,8 @@ export default function BottomSheet({ title, onClose, children, footer }) {
         style={{ flex: 1, backgroundColor: 'rgba(30,22,16,0.45)' }}
       >
         <Pressable
-          className="min-h-[60px] flex-1"
+          className="flex-1"
+          style={{ minHeight: closeSpace }}
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel={t.common.close}

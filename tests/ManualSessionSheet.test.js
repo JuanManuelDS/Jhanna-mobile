@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { render, fireEvent, act } from '@testing-library/react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import ManualSessionSheet from '../src/components/ManualSessionSheet';
@@ -9,6 +9,8 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@react-native-community/datetimepicker', () => ({
+  __esModule: true,
+  default: 'DateTimePicker',
   DateTimePickerAndroid: { open: jest.fn() },
 }));
 
@@ -37,13 +39,18 @@ const press = async (element) => {
     fireEvent.press(element);
   });
 };
+// Android's switch calls it `on`.
+const isOn = (element) => element.props.on ?? element.props.value;
 const stored = () => useAppStore.getState().sessions;
 const pressAlert = (text) =>
   act(async () => {
     await alert.mock.calls.at(-1)[2].find((b) => b.text === text).onPress();
   });
 
+const originalOS = Platform.OS;
+
 beforeEach(() => {
+  Platform.OS = 'android';
   jest.clearAllMocks();
   jest.useFakeTimers({ now: NOW });
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -55,6 +62,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  Platform.OS = originalOS;
   jest.useRealTimers();
   alert.mockRestore();
 });
@@ -91,12 +99,32 @@ describe('adding', () => {
   it('marks a group sitting only when the switch is on, and never remembers it', async () => {
     const view = open();
     const group = view.getByLabelText('Group sitting');
-    expect(group.props.value).toBe(false);
+    expect(isOn(group)).toBe(false);
     fireEvent(group, 'valueChange', true);
     await press(view.getByLabelText('Add'));
     expect(stored().at(-1)).toMatchObject({ manual: true, group: true });
     view.unmount();
-    expect(open().getByLabelText('Group sitting').props.value).toBe(false);
+    expect(isOn(open().getByLabelText('Group sitting'))).toBe(false);
+  });
+
+  it('on iOS picks the time under the row, because the Android dialog does not exist', async () => {
+    Platform.OS = 'ios';
+    const view = open();
+    fireEvent.press(view.getByLabelText('Yesterday'));
+    fireEvent.press(view.getByLabelText('Start time, 5:40 PM'));
+    expect(DateTimePickerAndroid.open).not.toHaveBeenCalled();
+    const picker = view.getByTestId('ios-time-picker');
+    expect(picker.props.value).toEqual(new Date(2026, 11, 23, 17, 40));
+    act(() => picker.props.onChange({ type: 'dismissed' }, new Date(2026, 11, 23, 9)));
+    act(() => picker.props.onChange({ type: 'set' }, new Date(2026, 11, 23, 19, 37)));
+    fireEvent.press(view.getByLabelText('Start time, 7:37 PM'));
+    expect(view.queryByTestId('ios-time-picker')).toBeNull();
+    fireEvent.changeText(view.getByLabelText('Length in minutes'), '45');
+    await press(view.getByLabelText('Add'));
+    const timestamp = new Date(2026, 11, 23, 20, 22).getTime();
+    expect(stored().filter((s) => s.manual)).toEqual([
+      { date: '2026-12-23', duration: 45, timestamp, manual: true },
+    ]);
   });
 
   it('cannot add one that has not ended', async () => {
@@ -186,7 +214,7 @@ describe('changing', () => {
     view.unmount();
 
     const again = open({ session: marked });
-    expect(again.getByLabelText('Group sitting').props.value).toBe(true);
+    expect(isOn(again.getByLabelText('Group sitting'))).toBe(true);
     fireEvent(again.getByLabelText('Group sitting'), 'valueChange', false);
     await press(again.getByLabelText('Save'));
     expect(stored().find((s) => s.manual)).not.toHaveProperty('group');
