@@ -460,10 +460,11 @@ export function getMonthScores(sessions, todayISO, monthsBack = 0) {
   const current = between(sessions, firstDay, monthsBack ? lastDay : todayISO);
   const previous = between(sessions, toISO(prevFirst), addDays(firstDay, -1));
 
-  // The old questions only show in the months that have them, and the current ones
-  // don't show in a month that only has the old ones.
+  // The old questions only show in the months that have them. The current ones show
+  // together, except in a month that only has the old ones.
   const answered = ALL_RATING_IDS.filter((id) => averageScore(current, id) !== null);
-  const always = !monthsBack || !answered.length ? RATING_IDS : [];
+  const onlyOld = answered.length > 0 && !answered.some((id) => RATING_IDS.includes(id));
+  const always = monthsBack && onlyOld ? [] : RATING_IDS;
   const ids = ALL_RATING_IDS.filter((id) => answered.includes(id) || always.includes(id));
 
   const questions = ids.map((id) => {

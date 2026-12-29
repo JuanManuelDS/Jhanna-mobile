@@ -28,14 +28,18 @@ jest.mock('react-native-safe-area-context', () => {
 const navigation = { navigate: jest.fn(), replace: jest.fn(), goBack: jest.fn(), popToTop: jest.fn(), reset: jest.fn() };
 
 const TODAY = new Date();
-const session = (daysAgo, hour, focus, extra) => {
+const session = (daysAgo, hour, ratings, extra) => {
   const end = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - daysAgo, hour, 30);
   const iso = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
-  return { date: iso, duration: 30, timestamp: end.getTime(), ratings: { focus, body: 3, metta: 4 }, ratedAt: 1, ...extra };
+  return { date: iso, duration: 30, timestamp: end.getTime(), ratings, ratedAt: 1, ...extra };
 };
-const SESSIONS = Array.from({ length: 40 }, (_, i) =>
-  i % 2 ? session(i + 1, 7, 5) : session(i + 1, 21, 2, { manual: true })
-);
+// Enough scores for clear patterns. Some also have the old questions, which "How it felt" shows.
+const SESSIONS = Array.from({ length: 40 }, (_, i) => {
+  const old = i % 4 < 2 ? { focus: 3, body: 3, metta: 4 } : {};
+  return i % 2
+    ? session(i + 1, 7, { equanimity: 5, awareness: 4, ...old })
+    : session(i + 1, 21, { equanimity: 2, awareness: 2, ...old }, { manual: true });
+});
 
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -100,8 +104,12 @@ describe('in Spanish', () => {
   });
 
   it.each(['Semana', 'Mes', 'Año'])('Statistics by %s has no English left', (period) => {
-    const { toJSON, getByLabelText } = render(<StatsScreen navigation={navigation} />);
+    const { toJSON, getByLabelText, getByText } = render(<StatsScreen navigation={navigation} />);
     fireEvent.press(getByLabelText(period));
+    // The texts made from the scores are there to be checked, also the folded ones.
+    getByText('Tienes más ecuanimidad por la mañana');
+    getByText(/tuvieron 4 o 5 en ambas/);
+    fireEvent.press(getByText(/^Sin un patrón claro aún/));
     expectSpanish(toJSON());
   });
 

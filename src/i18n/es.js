@@ -25,7 +25,7 @@ function mins(total) {
 }
 
 const allHigh = (best, total) =>
-  `${best} de ${total} sesiones ${best === 1 ? 'tuvo' : 'tuvieron'} 4 o 5 en todo`;
+  `${best} de ${total} sesiones ${best === 1 ? 'tuvo' : 'tuvieron'} 4 o 5 en ambas`;
 
 export default {
   common: {

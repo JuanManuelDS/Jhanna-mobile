@@ -334,7 +334,7 @@ describe('getMonthScores', () => {
     ];
     const ids = (today, back) => getMonthScores(sessions, today, back).questions.map((q) => q.id);
     expect(ids('2027-01-05', 0)).toEqual(['equanimity', 'awareness']);
-    expect(ids('2027-01-05', 1)).toEqual(['equanimity', 'focus']);
+    expect(ids('2027-01-05', 1)).toEqual(['equanimity', 'awareness', 'focus']);
     expect(ids('2027-01-05', 2)).toEqual(['focus', 'metta']);
     expect(ids('2026-12-31', 0)).toEqual(['equanimity', 'awareness', 'focus']);
     expect(ids('2027-01-05', 4)).toEqual(['equanimity', 'awareness']); // a month without any
