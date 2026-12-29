@@ -1,3 +1,4 @@
+import { ScrollView } from 'react-native';
 import { render, fireEvent, act, within } from '@testing-library/react-native';
 import CompleteScreen from '../src/screens/CompleteScreen';
 import useAppStore from '../src/store/useAppStore';
@@ -170,6 +171,39 @@ describe('the log', () => {
     await act(async () => { view.unmount(); });
     expect(stored().log.note).toBe('Changed');
     jest.useRealTimers();
+  });
+
+  it('keeps a note that was written from Statistics, which opens over this screen', async () => {
+    jest.useFakeTimers();
+    const view = open();
+    const type = async (text) => {
+      fireEvent.changeText(view.getByLabelText('Note'), text);
+      await act(async () => { jest.advanceTimersByTime(1000); });
+    };
+    await type('First');
+    await act(() => useAppStore.getState().logSession(TIMESTAMP, { note: 'Longer, from Statistics' }));
+    expect(view.getByLabelText('Note').props.value).toBe('Longer, from Statistics');
+    // Its own saving must not touch what is being typed, such as a last space.
+    await type('Longer, from Statistics and ');
+    expect(view.getByLabelText('Note').props.value).toBe('Longer, from Statistics and ');
+    expect(stored().log.note).toBe('Longer, from Statistics and');
+    jest.useRealTimers();
+  });
+
+  it('goes away when the session was changed or deleted from Statistics', async () => {
+    const view = open();
+    expect(view.getByText('How was this sit?')).toBeTruthy();
+    await act(async () => useAppStore.setState({ sessions: [] }));
+    expect(view.queryByText('How was this sit?')).toBeNull();
+    expect(view.getByLabelText('Done')).toBeTruthy();
+  });
+
+  it('takes a tap on a word while the keyboard is open', () => {
+    const { UNSAFE_getByType } = open();
+    expect(UNSAFE_getByType(ScrollView).props).toMatchObject({
+      keyboardShouldPersistTaps: 'handled',
+      automaticallyAdjustKeyboardInsets: true,
+    });
   });
 
   it('can be skipped', () => {
