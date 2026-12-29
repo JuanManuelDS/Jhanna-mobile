@@ -10,10 +10,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_SESSION_DEFAULTS,
 } from '../utils/session';
-import { CHANGEABLE, mergeSessions } from '../utils/history';
-import { DEFAULT_PLAN, openCheckIn, planAfter } from '../utils/checkIns';
-import { mergeCheckIns, saveCheckIns } from '../utils/checkInStorage';
-import { cleanLog } from '../utils/sitLog';
+import { mergeSessions } from '../utils/history';
 import { createManualSession } from '../utils/manualSession';
 import { checkAllPresent, downloadMissing } from '../utils/audioDownloader';
 
@@ -24,8 +21,6 @@ const useAppStore = create((set, get) => ({
   settings: { ...DEFAULT_SETTINGS },
   sessionDefaults: { ...DEFAULT_SESSION_DEFAULTS },
   savedTimers: [], // [{ id, name, prepSeconds, meditationTime, startBell, endBell }]
-  plan: { ...DEFAULT_PLAN }, // { morning, evening, group }, see src/utils/checkIns.js
-  checkIns: [],
   hydrated: false,
 
   // Meditation CDN download state (transient — not persisted, re-checked on each launch).
@@ -96,7 +91,7 @@ const useAppStore = create((set, get) => ({
     return { ...result, timestamp: session.timestamp };
   },
 
-  // `ratings` replaces the session's earlier ones, e.g. { focus: 4, metta: 2 }.
+  // `ratings` replaces the session's earlier ones, e.g. { equanimity: 4, awareness: 2 }.
   rateSession: async (timestamp, ratings) => {
     set({
       sessions: get().sessions.map((s) =>
@@ -108,23 +103,7 @@ const useAppStore = create((set, get) => ({
     return get().retrySaveSessions();
   },
 
-  // `patch` has the parts of the log that changed, see src/utils/sitLog.js.
-  logSession: async (timestamp, patch) => {
-    set({
-      sessions: get().sessions.map((s) =>
-        s.timestamp === timestamp
-          ? {
-              ...s,
-              log: cleanLog({ ...s.log, ...patch }),
-              loggedAt: Math.max(Date.now(), (s.loggedAt ?? 0) + 1),
-            }
-          : s
-      ),
-    });
-    return get().retrySaveSessions();
-  },
-
-  // `values` is { date, startMinutes, duration, group }, for a meditation done without the
+  // `values` is { date, startMinutes, duration }, for a meditation done without the
   // timer. Resolves like commitCompletedSession.
   addSession: async (values) => {
     const { sessions, deletedSessions } = get();
@@ -136,22 +115,20 @@ const useAppStore = create((set, get) => ({
   },
 
   // Changing a session marks the old one as deleted and adds a new one with its
-  // ratings and log, in a single save. Only sessions added by hand can change.
+  // ratings, in a single save. Only sessions added by hand can change.
   editSession: async (timestamp, values) => {
     const { sessions, deletedSessions } = get();
     const old = sessions.find((s) => s.timestamp === timestamp && s.manual);
     if (!old) return { saved: true, streak: get().streak };
     const changed = createManualSession(values, [...sessions, ...deletedSessions]);
-    for (const [field, changedAt] of CHANGEABLE) {
-      if (old[changedAt]) Object.assign(changed, { [field]: old[field], [changedAt]: old[changedAt] });
-    }
+    if (old.ratedAt) Object.assign(changed, { ratings: old.ratings, ratedAt: old.ratedAt });
     set({
       sessions: [...sessions.filter((s) => s !== old), changed],
       deletedSessions: [...deletedSessions, { ...old, deletedAt: Date.now() }],
     });
     const result = await get().retrySaveSessions();
     await get().rememberAdded(values);
-    return { ...result, timestamp: changed.timestamp };
+    return result;
   },
 
   deleteSession: async (timestamp) => {
@@ -174,52 +151,6 @@ const useAppStore = create((set, get) => ({
     // Merge, because a rating may have been tapped while this save was running.
     set({ ...splitDeleted(mergeSessions([...sessions, ...deletedSessions], all())), streak });
     return { saved, streak };
-  },
-
-  // Resolves with `saved: false` if it could not be written to the phone. It stays in
-  // memory, and the next change saves it too.
-  changeCheckIns: async (change) => {
-    set(change);
-    const pick = ({ plan, checkIns }) => ({ plan, checkIns });
-    const { saved, ...stored } = await saveCheckIns(pick(get()));
-    set(mergeCheckIns(stored, pick(get())));
-    return { saved };
-  },
-
-  updatePlan: (patch) => {
-    const { plan } = get();
-    const changedAt = Math.max(Date.now(), (plan.changedAt ?? 0) + 1);
-    return get().changeCheckIns({ plan: { ...plan, ...patch, changedAt } });
-  },
-
-  // Changes the check-in in progress, or starts one.
-  updateCheckIn: (patch) => {
-    const { checkIns } = get();
-    const now = Date.now();
-    // `startedAt` tells the check-ins apart when the copies are merged, so it is never repeated.
-    const lastStart = Math.max(0, ...checkIns.map((c) => c.startedAt));
-    const open = openCheckIn(checkIns) ?? { startedAt: Math.max(now, lastStart + 1) };
-    const updatedAt = Math.max(now, (open.updatedAt ?? 0) + 1);
-    return get().changeCheckIns({
-      checkIns: [...checkIns.filter((c) => c !== open), { ...open, ...patch, updatedAt }],
-    });
-  },
-
-  // `step` is 'add', 'stay' or 'back': what happens to the evening sit.
-  finishCheckIn: (step) => {
-    const { plan, checkIns } = get();
-    const open = openCheckIn(checkIns);
-    if (!open) return Promise.resolve({ saved: true });
-    const now = Date.now();
-    const next = planAfter(plan, step);
-    return get().changeCheckIns({
-      checkIns: checkIns.map((c) =>
-        c === open ? { ...c, step, closedAt: now, updatedAt: Math.max(now, (c.updatedAt ?? 0) + 1) } : c
-      ),
-      ...(next.evening !== plan.evening && {
-        plan: { ...next, changedAt: Math.max(now, (plan.changedAt ?? 0) + 1) },
-      }),
-    });
   },
 
   updateSettings: async (patch) => {

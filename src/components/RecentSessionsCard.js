@@ -5,7 +5,7 @@ import { useStrings } from '../i18n';
 
 const RECENT_COUNT = 3;
 
-export default function RecentSessionsCard({ sessions, onSeeAll, onOpen }) {
+export default function RecentSessionsCard({ sessions, onSeeAll, onEdit }) {
   const t = useStrings();
   const recent = [...sessions].sort((a, b) => b.timestamp - a.timestamp).slice(0, RECENT_COUNT);
 
@@ -15,7 +15,7 @@ export default function RecentSessionsCard({ sessions, onSeeAll, onOpen }) {
         <Text className="mt-2 font-sans text-[13px] text-ink">{t.stats.noSessions}</Text>
       )}
       {recent.map((s, i) => (
-        <SessionRow key={s.timestamp} session={s} isFirst={i === 0} onOpen={onOpen} />
+        <SessionRow key={s.timestamp} session={s} isFirst={i === 0} onEdit={onEdit} />
       ))}
       {sessions.length > RECENT_COUNT && (
         <Pressable

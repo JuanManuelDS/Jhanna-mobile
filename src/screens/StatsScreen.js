@@ -9,8 +9,8 @@ import ReviewChart from '../components/ReviewChart';
 import StatTiles from '../components/StatTiles';
 import InsightsCard from '../components/InsightsCard';
 import RecentSessionsCard from '../components/RecentSessionsCard';
+import ManualSessionSheet from '../components/ManualSessionSheet';
 import ScoresSection from '../components/ScoresSection';
-import CheckInCard from '../components/CheckInCard';
 import useAppStore from '../store/useAppStore';
 import { getReview } from '../utils/insights';
 import { getPatterns } from '../utils/patterns';
@@ -35,6 +35,7 @@ function StreakChip({ days }) {
 export default function StatsScreen({ navigation }) {
   const t = useStrings();
   const [period, setPeriod] = useState('month');
+  const [editing, setEditing] = useState(null);
   const sessions = useAppStore((s) => s.sessions);
   const streak = useAppStore((s) => s.streak);
   const today = todayLocalISO();
@@ -51,8 +52,6 @@ export default function StatsScreen({ navigation }) {
         <ScreenHeader title={t.stats.title} onBack={() => navigation.goBack()}>
           <StreakChip days={streak.current} />
         </ScreenHeader>
-
-        <CheckInCard today={today} onOpen={() => navigation.navigate('CheckIn')} />
 
         <PeriodTabs value={period} onChange={setPeriod} />
 
@@ -79,10 +78,11 @@ export default function StatsScreen({ navigation }) {
         <RecentSessionsCard
           sessions={sessions}
           onSeeAll={() => navigation.navigate('Sessions')}
-          onOpen={({ timestamp }) => navigation.navigate('Sit', { timestamp })}
+          onEdit={setEditing}
         />
         <ScoresSection sessions={sessions} today={today} />
       </ScrollView>
+      {editing ? <ManualSessionSheet session={editing} onClose={() => setEditing(null)} /> : null}
     </SafeAreaView>
   );
 }

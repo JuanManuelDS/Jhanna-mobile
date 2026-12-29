@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react';
-import { View, Text, TextInput, Pressable, Switch, Alert, Keyboard, Platform } from 'react-native';
+import { View, Text, TextInput, Pressable, Alert, Keyboard, Platform } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import BottomSheet from './BottomSheet';
 import DayPicker from './DayPicker';
 import SheetButton from './SheetButton';
-import StepperRow from './StepperRow';
 import useAppStore from '../store/useAppStore';
 import { sessionStart } from '../utils/insights';
 import {
@@ -23,6 +22,39 @@ import { todayLocalISO } from '../utils/date';
 import { whenSaved } from '../utils/saveAlert';
 import { clamp, parseNumeric } from '../utils/timeFormat';
 import { useStrings } from '../i18n';
+
+function StepButton({ symbol, label, disabled, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      className="h-[34px] w-[34px] items-center justify-center rounded-[10px] border-[1.5px] border-sand/70"
+      style={disabled ? { opacity: 0.35 } : null}
+    >
+      <Text className="font-sans text-base leading-none text-brown">{symbol}</Text>
+    </Pressable>
+  );
+}
+
+function StepperRow({ label, detail, less, more, children }) {
+  return (
+    <View className="flex-row items-center justify-between rounded-2xl border border-sand/30 bg-offwhite/50 px-4 py-3">
+      <View className="shrink">
+        <Text className="font-sans-medium text-sm text-ink">{label}</Text>
+        {detail ? <Text className="font-sans text-[13px] text-brown">{detail}</Text> : null}
+      </View>
+      <View className="flex-row items-center gap-3">
+        <StepButton symbol="−" {...less} />
+        <View className="h-12 w-[84px] items-center justify-center">{children}</View>
+        <StepButton symbol="+" {...more} />
+      </View>
+    </View>
+  );
+}
 
 function DurationInput({ value, onChange }) {
   const t = useStrings();
@@ -52,9 +84,8 @@ function DurationInput({ value, onChange }) {
 }
 
 // Adds a meditation done without the timer or, given a `session` that was added
-// this way, changes or deletes it. `onAdded` gets the params for the complete screen, and
-// `onChanged` { timestamp }, with the new one, or without it if the session was deleted.
-export default function ManualSessionSheet({ session, onClose, onAdded, onChanged }) {
+// this way, changes or deletes it. `onAdded` gets the params for the complete screen.
+export default function ManualSessionSheet({ session, onClose, onAdded }) {
   const t = useStrings();
   const sessions = useAppStore((s) => s.sessions);
   const lastAdded = useAppStore((s) => s.sessionDefaults.lastAdded);
@@ -71,7 +102,6 @@ export default function ManualSessionSheet({ session, onClose, onAdded, onChange
   const setValue = (key) => (next) => setValues((prev) => ({ ...prev, [key]: next }));
   const setStart = setValue('startMinutes');
   const setDuration = setValue('duration');
-  const setGroup = setValue('group');
   const { startMinutes, duration } = values;
 
   const formatTime = t.format.time;
@@ -119,11 +149,6 @@ export default function ManualSessionSheet({ session, onClose, onAdded, onChange
     whenSaved(result, retrySaveSessions, (last) => onDone({ ...result, ...last }));
   };
 
-  const finish = ({ timestamp }) => {
-    onClose();
-    onChanged?.({ timestamp });
-  };
-
   const handleSave = () => {
     if (endsInFuture(values)) return;
     if (!session) {
@@ -141,7 +166,7 @@ export default function ManualSessionSheet({ session, onClose, onAdded, onChange
       return;
     }
     const changed = Object.keys(initial).some((key) => initial[key] !== values[key]);
-    if (changed) saveWith(() => editSession(session.timestamp, values), finish);
+    if (changed) saveWith(() => editSession(session.timestamp, values), onClose);
     else onClose();
   };
 
@@ -151,7 +176,7 @@ export default function ManualSessionSheet({ session, onClose, onAdded, onChange
       {
         text: t.common.delete,
         style: 'destructive',
-        onPress: () => saveWith(() => deleteSession(session.timestamp), finish),
+        onPress: () => saveWith(() => deleteSession(session.timestamp), onClose),
       },
     ]);
   };
@@ -233,16 +258,6 @@ export default function ManualSessionSheet({ session, onClose, onAdded, onChange
         <DurationInput value={duration} onChange={setDuration} />
         <Text className="font-sans text-xs text-brown">min</Text>
       </StepperRow>
-      <View className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-sand/30 bg-offwhite/50 px-4 py-2">
-        <Text className="font-sans-medium text-sm text-ink">{t.manual.group}</Text>
-        <Switch
-          value={values.group === true}
-          onValueChange={setGroup}
-          accessibilityLabel={t.manual.group}
-          trackColor={{ false: 'rgba(160,101,74,0.25)', true: '#E8936A' }}
-          thumbColor="#FFF8F0"
-        />
-      </View>
       {message ? (
         <Text accessibilityLiveRegion="polite" className="px-1 font-sans text-sm leading-[19px] text-ink">
           {message}

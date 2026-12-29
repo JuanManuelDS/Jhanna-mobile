@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -12,8 +12,6 @@ import ManualSessionSheet from '../components/ManualSessionSheet';
 import GuidedSheet from '../components/GuidedSheet';
 import LanguageButton from '../components/LanguageButton';
 import LanguageSheet from '../components/LanguageSheet';
-import { getCheckIn } from '../utils/checkIns';
-import { todayLocalISO } from '../utils/date';
 import { getPredefinedById } from '../utils/predefinedMeditations';
 import useAppStore from '../store/useAppStore';
 import { useStrings } from '../i18n';
@@ -32,13 +30,6 @@ export default function HomeScreen({ navigation }) {
   const t = useStrings();
   const greeting = t.home.greeting(new Date().getHours());
   const streak = useAppStore((s) => s.streak);
-  const sessions = useAppStore((s) => s.sessions);
-  const checkIns = useAppStore((s) => s.checkIns);
-  const today = todayLocalISO();
-  const checkInReady = useMemo(
-    () => !!getCheckIn(checkIns, sessions, today)?.due,
-    [checkIns, sessions, today]
-  );
   const settings = useAppStore((s) => s.settings);
   const savedTimers = useAppStore((s) => s.savedTimers);
   const sessionDefaults = useAppStore((s) => s.sessionDefaults);
@@ -115,7 +106,7 @@ export default function HomeScreen({ navigation }) {
       <View className="flex-row items-center justify-between gap-2 px-5 pb-2 pt-2">
         <StreakBadge count={streak.current} />
         <View className="flex-row gap-2">
-          <StatsButton ready={checkInReady} onPress={() => navigation.navigate('Stats')} />
+          <StatsButton onPress={() => navigation.navigate('Stats')} />
           <LanguageButton onPress={() => setSheet({ type: 'language' })} />
         </View>
       </View>

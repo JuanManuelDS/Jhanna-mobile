@@ -65,7 +65,6 @@ const mockStoreOverrides = { current: {} };
 jest.mock('../src/store/useAppStore', () => {
   const baseStore = {
     sessions: [],
-    checkIns: [],
     streak: { current: 14, longest: 31 },
     settings: {
       prepSeconds: 60,
@@ -117,21 +116,6 @@ describe('HomeScreen', () => {
     const { getByText } = render(<HomeScreen navigation={mockNavigation} />);
     expect(getByText('14')).toBeTruthy();
     expect(getByText('day streak')).toBeTruthy();
-  });
-
-  it('puts a dot on the Statistics button when a check-in is ready', () => {
-    const logged = (daysAgo) => {
-      const timestamp = Date.now() - daysAgo * 86400000;
-      return { date: '2026-12-01', duration: 10, timestamp, log: { before: ['calm'] }, loggedAt: 1 };
-    };
-    mockStoreOverrides.current = { sessions: [logged(3)] };
-    const early = render(<HomeScreen navigation={{ navigate: jest.fn() }} />);
-    expect(early.queryByTestId('check-in-dot')).toBeNull();
-    early.unmount();
-    mockStoreOverrides.current = { sessions: [logged(15)] };
-    const ready = render(<HomeScreen navigation={{ navigate: jest.fn() }} />);
-    expect(ready.getByTestId('check-in-dot')).toBeTruthy();
-    expect(ready.getByLabelText('Statistics, Check-in ready')).toBeTruthy();
   });
 
   it('renders a pressable Statistics button', () => {

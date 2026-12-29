@@ -1,5 +1,6 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, BackHandler, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Svg, { Path, Circle } from 'react-native-svg';
 import Animated, {
@@ -10,8 +11,9 @@ import Animated, {
   withDelay,
   Easing,
 } from 'react-native-reanimated';
-import KeyboardScreen from '../components/KeyboardScreen';
-import SitLog from '../components/SitLog';
+import RatingRow from '../components/RatingRow';
+import useAppStore from '../store/useAppStore';
+import { RATING_IDS } from '../utils/ratings';
 import { useStrings } from '../i18n';
 
 function LotusIcon({ size = 68, color = '#E8936A' }) {
@@ -153,6 +155,47 @@ function SecondaryButton({ label, onPress }) {
   );
 }
 
+function Ratings({ sessionTimestamp }) {
+  const t = useStrings();
+  const rateSession = useAppStore((s) => s.rateSession);
+  const [ratings, setRatings] = useState({});
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  // Called on every tap, so nothing is lost if the app is closed from here.
+  const save = async (next) => {
+    const { saved } = await rateSession(sessionTimestamp, next);
+    setSaveFailed(!saved);
+  };
+
+  const rate = (id, value) => {
+    const next = { ...ratings };
+    if (value == null) delete next[id];
+    else next[id] = value;
+    setRatings(next);
+    save(next);
+  };
+
+  return (
+    <View className="w-full" style={{ marginTop: 32, gap: 14 }}>
+      {RATING_IDS.map((id) => (
+        <RatingRow
+          key={id}
+          {...t.ratings[id]}
+          value={ratings[id]}
+          onChange={(value) => rate(id, value)}
+        />
+      ))}
+      {saveFailed && (
+        <Pressable onPress={() => save(ratings)} accessibilityRole="button" className="py-2">
+          <Text className="text-center font-sans text-[13px] text-ink">
+            {t.complete.ratingsNotSaved}
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 export default function CompleteScreen({ route, navigation }) {
   const t = useStrings();
   // `addedFor` is only there for a session added by hand: when it took place.
@@ -180,51 +223,43 @@ export default function CompleteScreen({ route, navigation }) {
   );
 
   return (
-    <KeyboardScreen edges={['top', 'bottom']}>
+    <SafeAreaView className="flex-1 bg-cream" edges={['top', 'bottom']}>
       <ScrollView
         className="flex-1"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <BreathRing>
-          <LotusIcon size={40} color="#E8936A" />
+          <LotusIcon size={64} color="#E8936A" />
         </BreathRing>
 
         <Text
-          className="text-center font-serif text-[26px] leading-[32px] text-[#6B4A35]"
-          style={{ marginTop: 12 }}
+          className="text-center font-serif text-[32px] leading-[38px] text-[#6B4A35]"
+          style={{ marginTop: 30 }}
         >
           {addedFor ? t.complete.addedTitle : t.complete.title}
         </Text>
         <Text
           className="text-center font-sans text-[15px] leading-[22px] text-brown opacity-85"
-          style={{ marginTop: 4 }}
+          style={{ marginTop: 10 }}
         >
           {addedFor ?? t.complete.text}
         </Text>
 
-        <View className="w-full flex-row items-center" style={{ marginTop: 18 }}>
+        <View className="w-full flex-row items-center" style={{ marginTop: 44 }}>
           <Stat label={t.complete.duration} value={formattedDuration} valueTestID="duration-value" />
           <View style={styles.statDivider} />
           <Stat label={t.complete.streak} value={formattedStreak} valueTestID="streak-value" />
         </View>
 
-        {sessionTimestamp != null && (
-          <View className="w-full border-t border-brown/20 pt-6" style={{ marginTop: 22 }}>
-            <Text accessibilityRole="header" className="font-serif text-[22px] text-brown">
-              {t.log.title}
-            </Text>
-            <Text className="mb-5 font-sans text-[13px] text-ink">{t.log.optional}</Text>
-            <SitLog timestamp={sessionTimestamp} />
-          </View>
-        )}
+        {sessionTimestamp != null && <Ratings sessionTimestamp={sessionTimestamp} />}
       </ScrollView>
 
-      <View className="flex-row px-5 pb-4 pt-3" style={{ gap: 12 }}>
-        <SecondaryButton label={t.complete.viewStatistics} onPress={handleViewStats} />
+      <View className="px-6 pb-5 pt-3" style={{ gap: 12 }}>
         <PrimaryButton label={t.common.done} onPress={handleReturnHome} />
+        <SecondaryButton label={t.complete.viewStatistics} onPress={handleViewStats} />
       </View>
-    </KeyboardScreen>
+    </SafeAreaView>
   );
 }
 
@@ -233,34 +268,34 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 28,
     paddingVertical: 16,
   },
   ringOuter: {
-    width: 116,
-    height: 116,
+    width: 190,
+    height: 190,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ring1: {
     position: 'absolute',
-    width: 98,
-    height: 98,
+    width: 160,
+    height: 160,
     borderRadius: 999,
     borderWidth: 1.5,
     borderColor: 'rgba(160,101,74,0.25)',
   },
   ring2: {
     position: 'absolute',
-    width: 116,
-    height: 116,
+    width: 190,
+    height: 190,
     borderRadius: 999,
     borderWidth: 1.5,
     borderColor: 'rgba(160,101,74,0.12)',
   },
   ringInner: {
-    width: 80,
-    height: 80,
+    width: 130,
+    height: 130,
     borderRadius: 999,
     backgroundColor: 'rgba(232,147,106,0.14)',
     alignItems: 'center',
@@ -272,7 +307,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(160,101,74,0.2)',
   },
   primaryButton: {
-    flex: 1,
+    width: '100%',
     borderRadius: 16,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
@@ -280,7 +315,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   secondaryButton: {
-    flex: 1,
+    width: '100%',
     borderRadius: 16,
   },
   pressed: {

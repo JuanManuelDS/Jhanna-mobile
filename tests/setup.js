@@ -177,5 +177,3 @@ jest.mock('expo-av', () => ({
 
 // The computer running the tests may be in Spanish.
 jest.mock('../src/i18n/phoneLanguage', () => ({ phoneLanguage: () => 'en' }));
-
-jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));

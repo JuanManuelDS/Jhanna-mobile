@@ -50,8 +50,6 @@ function setStore(partial) {
   const store = {
     sessions: [],
     streak: { current: 0, longest: 0 },
-    plan: { morning: 60, evening: 17, group: 1 },
-    checkIns: [],
     settings: { prepTime: 1, meditationTime: 10 },
     hydrated: true,
     ...partial,
@@ -221,32 +219,6 @@ describe('StatsScreen', () => {
     expect(getByLabelText('November 10, 5 of 5')).toBeTruthy();
     fireEvent.press(getByLabelText('Next month'));
     expect(getByLabelText(/^Equanimity/).props.accessibilityState.selected).toBe(true);
-  });
-
-  it('opens a sit from the recent ones', () => {
-    const { getAllByTestId } = renderStats();
-    fireEvent.press(getAllByTestId('session-row')[0]);
-    expect(mockNavigation.navigate).toHaveBeenCalledWith('Sit', { timestamp: SESSIONS.at(-1).timestamp });
-  });
-
-  describe('check-in card', () => {
-    const logged = (s) => ({ ...s, log: { before: ['calm'] }, loggedAt: 1 });
-    const START = session('2026-12-09', 60);
-
-    it('waits for a first logged sit', () => {
-      const { getByText, queryByLabelText } = renderStats();
-      expect(getByText('The first one comes two weeks after your first logged sit.')).toBeTruthy();
-      expect(queryByLabelText(/^Check-in/)).toBeNull();
-      expect(getByText('Morning 60 min, evening 17 min, 1 group sitting a week')).toBeTruthy();
-    });
-
-    it('says when the next one is, and when it is ready', () => {
-      setStore({ sessions: [logged(session('2026-12-10', 60)), ...SESSIONS] });
-      expect(renderStats().getByText('The next one is on Dec 24')).toBeTruthy();
-      setStore({ sessions: [logged(START), ...SESSIONS] });
-      fireEvent.press(renderStats().getByLabelText('Check-in. Your two-week check-in is ready'));
-      expect(mockNavigation.navigate).toHaveBeenCalledWith('CheckIn');
-    });
   });
 
   it('has no month arrows until an earlier month has ratings', () => {

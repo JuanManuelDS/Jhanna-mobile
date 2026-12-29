@@ -26,7 +26,6 @@ function mins(total) {
 
 const allHigh = (best, total) =>
   `${best} de ${total} sesiones ${best === 1 ? 'tuvo' : 'tuvieron'} 4 o 5 en ambas`;
-const groupSittings = (n) => count(n, 'meditación grupal', 'meditaciones grupales');
 
 export default {
   common: {
@@ -187,6 +186,8 @@ export default {
     duration: 'Duración',
     streak: 'Racha',
     viewStatistics: 'Ver estadísticas',
+    ratingsNotSaved:
+      'Tu teléfono no pudo guardar estas puntuaciones. Libera espacio y toca aquí para reintentar.',
   },
 
   ratings: {
@@ -218,180 +219,6 @@ export default {
     outOfFive: (score) => `${score} de 5`,
   },
 
-  // The words for the mind agree with "la mente", so they don't depend on the user.
-  log: {
-    title: '¿Cómo fue esta sesión?',
-    optional: 'Todo es opcional. Se guarda al tocar.',
-    upToThree: 'Hasta 3, primero lo principal',
-    anyThatApply: 'Lo que corresponda',
-    ranked: (word, position) => `${word}, número ${position}`,
-    notSaved: 'Tu teléfono no pudo guardar esto. Libera espacio y toca aquí para reintentar.',
-    difficulties: {
-      question: '¿Qué fue difícil?',
-      words: {
-        wandering: 'Mente dispersa',
-        restlessness: 'Inquietud',
-        sleepiness: 'Sueño',
-        pain: 'Dolor',
-        craving: 'Deseo',
-        aversion: 'Aversión',
-        doubt: 'Duda',
-        none: 'Nada',
-      },
-    },
-    responses: {
-      question: (difficulty) => `${difficulty}: ¿qué hiciste?`,
-      words: {
-        vipassana: 'Seguí con Vipassana',
-        anapana: 'Pasé a Anapana',
-        harderBreath: 'Respiré un poco más fuerte',
-        posture: 'Abrí los ojos o cambié de postura',
-        carriedAway: 'Me dejé llevar',
-      },
-    },
-    mind: {
-      before: 'Tu mente antes',
-      after: 'Tu mente después',
-      words: {
-        calm: 'Tranquila',
-        agitated: 'Agitada',
-        dull: 'Embotada',
-        sleepy: 'Somnolienta',
-        heavy: 'Cargada de emoción',
-        balanced: 'Equilibrada',
-      },
-    },
-    context: {
-      question: 'Tu día',
-      words: {
-        sleptWell: 'Dormí bien',
-        sleptBadly: 'Dormí mal',
-        shortNight: 'Noche corta',
-        wokeRested: 'Desperté con energía',
-        workedALot: 'Trabajé mucho',
-        trainedHard: 'Entrené fuerte',
-        stressfulDay: 'Día estresante',
-        conflict: 'Conflicto con alguien',
-        restfulDay: 'Día de descanso',
-        unwell: 'Malestar físico',
-        ateRecently: 'Comí hace poco',
-      },
-    },
-    note: 'Nota',
-    notePlaceholder: 'Algo más que quieras recordar',
-  },
-
-  sit: {
-    byHand: 'añadida a mano',
-    group: 'meditación grupal',
-    edit: 'Editar hora y duración',
-  },
-
-  plan: {
-    title: 'Mi plan de práctica',
-    summary: (morning, evening, group) =>
-      `Mañana ${morning} min, tarde ${evening} min, ${groupSittings(group)} por semana`,
-    note: 'Solo sirve para comparar en tu revisión. No cambia tus temporizadores.',
-    morning: 'Mañana',
-    evening: 'Tarde',
-    group: 'Meditaciones grupales',
-    minutes: 'min',
-    aWeek: 'por semana',
-    less: (label) => `${label}, menos`,
-    more: (label) => `${label}, más`,
-    timerTitle: (name, minutes) => `¿Poner también "${name}" en ${minutes} min?`,
-    timerText: (before, now) => `Tu sesión de la tarde pasa de ${before} a ${now} min.`,
-    timerKeep: 'Dejarlo igual',
-    timerUpdate: 'Actualizar',
-  },
-
-  checkIn: {
-    title: 'Revisión',
-    notYet: 'La primera llega dos semanas después de tu primera sesión con registro.',
-    next: (day) => `La próxima es el ${day}`,
-    ready: 'Tu revisión de dos semanas está lista',
-    dueLabel: 'Revisión lista',
-    period: (from, to) => `Del ${from} al ${to}`,
-    sits: (n, logged) => `${sessions(n)}, ${logged} con registro`,
-    reflect: '1. Reflexiona',
-    reflectHint: 'Bastan unas palabras. Puedes dejar en blanco las que quieras.',
-    questions: {
-      balance: 'En la vida diaria, ¿con qué rapidez notaste la negatividad y recuperaste el equilibrio?',
-      kindness: '¿Actuaste con más amabilidad y ayudaste más a los demás?',
-      sila: '¿Cómo estuvo tu sila?',
-    },
-    copy: '2. Cópiala para la IA',
-    copyHint: 'Lleva las instrucciones, tus sesiones con sus notas y tu reflexión. Pégala siempre en el mismo chat.',
-    copyButton: 'Copiar revisión',
-    copied: 'Copiada. Pégala en tu chat con la IA.',
-    copyFailed: 'No se pudo copiar. Inténtalo de nuevo.',
-    step: '3. Elige tu próximo paso',
-    stepHint: 'Después de leer la respuesta, elige tu sesión de la tarde para las próximas dos semanas. Así se cierra la revisión.',
-    stepLocked: 'Primero copia la revisión.',
-    steps: {
-      add: (minutes) => `Sumar un minuto: ${minutes} min`,
-      stay: (minutes) => `Seguir en ${minutes} min`,
-      back: (minutes) => `Volver a ${minutes} min`,
-    },
-    finish: 'Cerrar la revisión',
-  },
-
-  checkInText: {
-    instructions: [
-      'Me ayudas a notar patrones en mi práctica de Vipassana, en la tradición de S.N. Goenka. Eres un espejo, no un maestro.',
-      '',
-      'Respeta estos límites:',
-      '- Basa cualquier consejo de práctica solo en los textos que te di: los discursos de 10 días, "For the Benefit of Many" y la guía para la práctica (https://www.sela.dhamma.org/guidelines-for-practice). Nombra la fuente cada vez. Si no puedes abrirlos, o no tratan algo, dilo y sugiere preguntar a un profesor asistente.',
-      '- Nunca traigas otras técnicas, juzgues logros ni trates las sesiones tranquilas o agradables como progreso. Fíjate en la ecuanimidad, la consciencia y la vida diaria.',
-      '- Cuando mi mente haya estado a menudo agitada o embotada, pregunta si usé Anapana, o sugiérelo.',
-      '- Las dificultades van en orden de importancia, primero la principal. La app hizo las cuentas, así que usa sus números. No afirmes un patrón con pocas sesiones, y dilo cuando sean muy pocas.',
-      '- Compárame solo con mi propio plan de práctica. Nunca me empujes a meditar más tiempo ni digas que una sesión es demasiado corta.',
-      '- Si mis notas muestran un malestar serio, no lo analices. Anímame a hablar con un profesor y con un profesional de la salud.',
-      '',
-      'Escríbeme con calidez, como en una conversación entre amistades, en párrafos cortos y sencillos. Deja los números en segundo plano. Incluye esto, en unas 300 palabras:',
-      '1. Cómo fue este periodo, con el contexto de mis días.',
-      '2. Qué se repitió y qué pareció ayudar. El registro dice qué hice, no si funcionó, así que pregúntame cuando no tengas certeza.',
-      '3. Si medité claramente menos de lo planeado, menciónalo con amabilidad y pregunta qué lo impidió. Si no, no lo menciones.',
-      '4. Mi próximo paso para la sesión de la tarde: sumar un minuto, seguir igual o volver uno atrás.',
-      '5. Una frase corta de los textos que pueda ayudarme ahora, con su fuente.',
-      '6. Una pregunta para reflexionar.',
-      '',
-      'Si en este chat hay revisiones anteriores, dales seguimiento en lugar de repetirlas.',
-    ],
-    period: (from, to) => `MI PRÁCTICA, del ${from} al ${to}`,
-    noSits: 'No hay sesiones registradas.',
-    plan: (morning, evening, group) =>
-      `Mi plan de práctica: ${morning} min por la mañana, ${evening} min por la tarde y ${groupSittings(group)} por semana.`,
-    parts: { morning: 'Mañanas', evening: 'Tardes' },
-    satOn: (part, sat, total, minutes) =>
-      `${part}: medité ${sat} de ${days(total)}${sat ? `, ${minutes} min en promedio` : ''}.`,
-    groups: (n) => `Meditaciones grupales: ${n}.`,
-    notLogged: (n, total) => `${n} de ${sessions(total)} no ${n === 1 ? 'tiene' : 'tienen'} registro.`,
-    average: (name, score) => `${name} ${score} en promedio`,
-    weeks: 'SEMANA A SEMANA',
-    week: (from, to, n, time) => `Del ${from} al ${to}: ${sessions(n)}, ${time}`,
-    difficulties: 'DIFICULTADES',
-    difficulty: (name, n, main, mornings) =>
-      `${name}: ${sessions(n)}, la principal en ${main}. ${mornings} por la mañana y ${n - mornings} por la tarde.`,
-    responses: 'Qué hice:',
-    response: (name, n, equanimity) =>
-      `${name} (${n}${equanimity === null ? '' : `, ecuanimidad ${equanimity}`})`,
-    sits: 'CADA SESIÓN',
-    sitParts: { morning: 'mañana', evening: 'tarde' },
-    noLog: 'Sin registro',
-    labels: {
-      before: 'Mente antes',
-      difficulties: 'Dificultades',
-      after: 'Mente después',
-      context: 'Día',
-      note: 'Nota',
-    },
-    reflection: 'MI REFLEXIÓN SOBRE LA VIDA DIARIA',
-    earlier: 'REVISIONES ANTERIORES',
-    nextStep: 'Próximo paso que elegí',
-    steps: { add: 'sumar un minuto', stay: 'seguir igual', back: 'volver un minuto atrás' },
-  },
-
   manual: {
     addTitle: 'Añadir una meditación',
     editTitle: 'Editar meditación',
@@ -403,7 +230,6 @@ export default {
     later: '15 minutos después',
     length: 'Duración',
     lengthInMinutes: 'Duración en minutos',
-    group: 'Meditación grupal',
     shorter: (n) => `${n} minutos menos`,
     longer: (n) => `${n} minutos más`,
     inFuture: (time) =>
@@ -429,9 +255,8 @@ export default {
     noSessions: 'Aún no hay sesiones.',
     seeAll: (n) => `Ver las ${n} sesiones`,
     allSessions: 'Todas las sesiones',
-    openSession: (day, time, minutes) => `Abrir ${day}, ${time}, ${minutes} min`,
+    editSession: (day, time, minutes) => `Editar ${day}, ${time}, ${minutes} min`,
     addedByHand: (time) => `${time}, añadida a mano`,
-    groupSitting: (time) => `${time}, meditación grupal`,
     standsOut: 'Lo que destaca',
     noInsights: 'Aquí verás patrones de tu práctica después de unas cuantas sesiones.',
     fromScores: 'De todas tus puntuaciones',
