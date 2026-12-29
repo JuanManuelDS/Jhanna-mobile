@@ -91,7 +91,7 @@ const useAppStore = create((set, get) => ({
     return { ...result, timestamp: session.timestamp };
   },
 
-  // `ratings` replaces the session's earlier ones, e.g. { focus: 4, metta: 2 }.
+  // `ratings` replaces the session's earlier ones, e.g. { equanimity: 4, awareness: 2 }.
   rateSession: async (timestamp, ratings) => {
     set({
       sessions: get().sessions.map((s) =>

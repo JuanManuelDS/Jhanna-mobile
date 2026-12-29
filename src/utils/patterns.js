@@ -24,7 +24,7 @@ const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
 // --- What counts as a pattern ---
 
 // How many standard errors wide a difference must be, by the number of
-// comparisons made. This is strict, because the nine statistics look at many
+// comparisons made. This is strict, because the eight statistics look at many
 // things at once, and chance would often look like a pattern.
 const MIN_ERRORS = { 1: 2.65, 2: 2.85, 3: 3, 4: 3.1, 5: 3.15, 6: 3.2, 7: 3.25 };
 // The standard errors added to a difference to get the most it could really be.
@@ -98,7 +98,7 @@ export function compareGroups(groups, { scale = SCORES, minGroups = 2, looks = 1
   return { verdict: close ? 'same' : 'unsure' };
 }
 
-// --- Statistics that look at focus, body and metta side by side ---
+// --- Statistics that look at equanimity and awareness side by side ---
 
 // `groupsOf(rated)` splits the sessions into { when, at, rest, test }: `when`
 // ends the title, and `at` and `rest` follow the averages of the group and of
@@ -123,7 +123,7 @@ function compareScores(rated, groupsOf, options) {
   };
 }
 
-// "Focus 4.1 in the morning, 2.8 in the evening. Metta 4.3 and 3.5."
+// "Equanimity 4.1 in the morning, 2.8 in the evening. Awareness 4.3 and 3.5."
 function describe(clear) {
   const { format, ratings, patterns: t } = getStrings();
   const [first] = clear;
@@ -372,11 +372,12 @@ function steadiness(rated) {
     })
   );
   if (result?.verdict !== 'clear') return withoutPattern(t, result?.verdict);
-  const { group, average, restAverage, higher } = result;
+  // With two scores, the one that stands apart is always the one that moves more.
+  const { group, average, restAverage } = result;
   return {
     name: t.name,
     icon: 'pulse',
-    title: (higher ? t.changesMost : t.steadiest)[group.id],
+    title: t.changesMost[group.id],
     detail: t.detail(format.score(average), format.score(restAverage)),
   };
 }
@@ -397,12 +398,11 @@ export function getPatterns(sessions, todayISO) {
   const all = [
     timeOfDay(rated),
     sessionLength(rated),
-    link(t.focusAndMetta, rated, 'focus', 'metta', 'heart-outline'),
+    link(t.awarenessAndEquanimity, rated, 'awareness', 'equanimity', 'meditation'),
     bestSits(rated),
     trend(rated, todayISO),
     regularity(rated, sessions),
     dayOfWeek(rated),
-    link(t.bodyAndFocus, rated, 'body', 'focus', 'meditation'),
     steadiness(rated),
   ];
   return { missing, clear: all.filter((p) => p.title), unclear: all.filter((p) => !p.title) };

@@ -97,9 +97,8 @@ describe('CompleteScreen', () => {
 });
 
 describe('ratings', () => {
-  const FOCUS = 'How easy was it to stay focused?';
-  const BODY = 'How clearly did you feel your body?';
-  const METTA = 'How easy was the metta?';
+  const EQUANIMITY = 'How equanimous were you with what came up?';
+  const AWARENESS = 'How steady was your awareness?';
   const originalRateSession = useAppStore.getState().rateSession;
   let rateSession;
 
@@ -116,21 +115,20 @@ describe('ratings', () => {
 
   it('saves every tap with all the answers so far', async () => {
     const { getByLabelText } = open();
-    fireEvent.press(getByLabelText(`${FOCUS} 4 of 5`));
-    fireEvent.press(getByLabelText(`${BODY} 2 of 5`));
-    fireEvent.press(getByLabelText(`${METTA} 5 of 5`));
-    await waitFor(() => expect(rateSession).toHaveBeenCalledTimes(3));
-    expect(rateSession).toHaveBeenNthCalledWith(1, 123, { focus: 4 });
-    expect(rateSession).toHaveBeenLastCalledWith(123, { focus: 4, body: 2, metta: 5 });
-    expect(getByLabelText(`${BODY} 2 of 5`).props.accessibilityState.selected).toBe(true);
+    fireEvent.press(getByLabelText(`${EQUANIMITY} 4 of 5`));
+    fireEvent.press(getByLabelText(`${AWARENESS} 2 of 5`));
+    await waitFor(() => expect(rateSession).toHaveBeenCalledTimes(2));
+    expect(rateSession).toHaveBeenNthCalledWith(1, 123, { equanimity: 4 });
+    expect(rateSession).toHaveBeenLastCalledWith(123, { equanimity: 4, awareness: 2 });
+    expect(getByLabelText(`${AWARENESS} 2 of 5`).props.accessibilityState.selected).toBe(true);
   });
 
   it('changes a rating, and clears it when the same value is tapped again', async () => {
     const { getByLabelText } = open();
-    fireEvent.press(getByLabelText(`${FOCUS} 4 of 5`));
-    fireEvent.press(getByLabelText(`${FOCUS} 3 of 5`));
-    expect(rateSession).toHaveBeenLastCalledWith(123, { focus: 3 });
-    fireEvent.press(getByLabelText(`${FOCUS} 3 of 5`));
+    fireEvent.press(getByLabelText(`${EQUANIMITY} 4 of 5`));
+    fireEvent.press(getByLabelText(`${EQUANIMITY} 3 of 5`));
+    expect(rateSession).toHaveBeenLastCalledWith(123, { equanimity: 3 });
+    fireEvent.press(getByLabelText(`${EQUANIMITY} 3 of 5`));
     expect(rateSession).toHaveBeenLastCalledWith(123, {});
     await waitFor(() => expect(rateSession).toHaveBeenCalledTimes(3));
   });
@@ -145,9 +143,9 @@ describe('ratings', () => {
   it('says so when a rating could not be saved, and retries the same answers', async () => {
     rateSession.mockResolvedValueOnce({ saved: false });
     const { getByLabelText, findByText, queryByText } = open();
-    fireEvent.press(getByLabelText(`${FOCUS} 4 of 5`));
+    fireEvent.press(getByLabelText(`${EQUANIMITY} 4 of 5`));
     fireEvent.press(await findByText(/couldn't save these ratings/));
     await waitFor(() => expect(queryByText(/couldn't save these ratings/)).toBeNull());
-    expect(rateSession).toHaveBeenLastCalledWith(123, { focus: 4 });
+    expect(rateSession).toHaveBeenLastCalledWith(123, { equanimity: 4 });
   });
 });

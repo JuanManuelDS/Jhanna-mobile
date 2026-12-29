@@ -191,6 +191,18 @@ export default {
   },
 
   ratings: {
+    equanimity: {
+      name: 'Ecuanimidad',
+      question: '¿Con cuánta ecuanimidad viviste lo que surgía?',
+      low: 'Poca',
+      high: 'Mucha',
+    },
+    awareness: {
+      name: 'Consciencia',
+      question: '¿Con cuánta constancia mantuviste la consciencia?',
+      low: 'Poca',
+      high: 'Mucha',
+    },
     focus: {
       name: 'Atención',
       question: '¿Te fue fácil mantener la atención?',
@@ -250,7 +262,7 @@ export default {
     fromScores: 'De todas tus puntuaciones',
     missingScores: (n) =>
       `Cuando puntúes ${sessions(n)} más, la app empezará a buscar ` +
-      'qué acompaña a una mejor atención, cuerpo y metta.',
+      'qué acompaña a una mayor ecuanimidad y consciencia.',
     noPattern: (n) => `Sin un patrón claro aún (${n})`,
     howItFelt: 'Cómo te sentiste',
     howItFeltHint: (month) => `${month}, según lo que puntúas después de cada sesión`,
@@ -343,14 +355,12 @@ export default {
 
   patterns: {
     higher: {
-      focus: (when) => `Te concentras más ${when}`,
-      body: (when) => `Sientes más el cuerpo ${when}`,
-      metta: (when) => `La metta es más fácil ${when}`,
+      equanimity: (when) => `Tienes más ecuanimidad ${when}`,
+      awareness: (when) => `Tu consciencia es más constante ${when}`,
     },
     lower: {
-      focus: (when) => `Te concentras menos ${when}`,
-      body: (when) => `Sientes menos el cuerpo ${when}`,
-      metta: (when) => `La metta es más difícil ${when}`,
+      equanimity: (when) => `Tienes menos ecuanimidad ${when}`,
+      awareness: (when) => `Tu consciencia es menos constante ${when}`,
     },
     // With "y", because the numbers already have commas in them.
     averages: (name, one, at, other, rest) => `${name}: ${one} ${at} y ${other} ${rest}.`,
@@ -406,46 +416,36 @@ export default {
       lastWeeks: (n) => `en las últimas ${n} semanas`,
       before: 'antes',
       rising: {
-        focus: 'Tu atención está mejorando',
-        body: 'Últimamente sientes más el cuerpo',
-        metta: 'La metta te resulta cada vez más fácil',
+        equanimity: 'Tu ecuanimidad está creciendo',
+        awareness: 'Tu consciencia es cada vez más constante',
       },
       falling: {
-        focus: 'Tu atención ha bajado últimamente',
-        body: 'Últimamente sientes menos el cuerpo',
-        metta: 'Últimamente la metta te cuesta más',
+        equanimity: 'Tu ecuanimidad ha bajado últimamente',
+        awareness: 'Tu consciencia es menos constante últimamente',
       },
       same: 'Tus puntuaciones se han mantenido estables en las últimas semanas.',
       unsure: 'Aún no se sabe si tus puntuaciones están cambiando.',
       needs: 'Hacen falta algunas sesiones puntuadas en dos semanas distintas.',
     },
-    focusAndMetta: {
-      name: 'Atención y metta',
-      together: 'La metta es más fácil cuando te concentras',
-      opposite: 'La metta es más fácil cuando te cuesta concentrarte',
-      detail: (high, low) => `Metta: ${high} cuando la atención es 4 o 5 y ${low} cuando es menor.`,
-      same: 'Tu metta es parecida, te hayas concentrado o no.',
-      unsure: 'Aún no se sabe si la atención y la metta van juntas.',
-      needs: 'Hacen falta algunas sesiones con la atención alta y otras con la atención baja.',
-    },
-    bodyAndFocus: {
-      name: 'Cuerpo y atención',
-      together: 'Te concentras más cuando sientes el cuerpo',
-      opposite: 'Te concentras más cuando sientes menos el cuerpo',
-      detail: (high, low) => `Atención: ${high} cuando el cuerpo es 4 o 5 y ${low} cuando es menor.`,
-      same: 'Tu atención es parecida, sientas mucho o poco el cuerpo.',
-      unsure: 'Aún no se sabe si el cuerpo y la atención van juntos.',
-      needs: 'Hacen falta algunas sesiones con el cuerpo alto y otras con el cuerpo bajo.',
+    awarenessAndEquanimity: {
+      name: 'Consciencia y ecuanimidad',
+      together: 'Tienes más ecuanimidad cuando tu consciencia es constante',
+      opposite: 'Tienes más ecuanimidad cuando tu consciencia es menos constante',
+      detail: (high, low) =>
+        `Ecuanimidad: ${high} cuando la consciencia es 4 o 5 y ${low} cuando es menor.`,
+      same: 'Tu ecuanimidad es parecida, haya sido constante o no tu consciencia.',
+      unsure: 'Aún no se sabe si la consciencia y la ecuanimidad van juntas.',
+      needs: 'Hacen falta algunas sesiones con la consciencia alta y otras con la consciencia baja.',
     },
     best: {
-      name: 'Tus mejores sesiones',
-      needs: 'Hacen falta más sesiones con las tres puntuaciones.',
-      none: 'Ninguna sesión ha tenido 4 o 5 en todo aún.',
-      mostly: (when) => `Tus mejores sesiones suelen ser ${when}`,
+      name: 'Tus sesiones más equilibradas',
+      needs: 'Hacen falta más sesiones con las dos puntuaciones.',
+      none: 'Ninguna sesión ha tenido 4 o 5 en ambas aún.',
+      mostly: (when) => `Tus sesiones más equilibradas suelen ser ${when}`,
       mostlyDetail: (best, total, inPart, when) =>
         `${allHigh(best, total)}, ${inPart === best ? 'todas' : `${inPart} de esas ${best}`} ${when}.`,
-      longer: 'Tus mejores sesiones son las más largas',
-      shorter: 'Tus mejores sesiones son las más cortas',
+      longer: 'Tus sesiones más equilibradas son las más largas',
+      shorter: 'Tus sesiones más equilibradas son las más cortas',
       lengthDetail: (best, total, bestMins, restMins) =>
         `${allHigh(best, total)}. Duran ${bestMins} min en promedio, y las demás ${restMins}.`,
       nothing: (best, total) => `${allHigh(best, total)}. Aún no hay nada claro que las distinga.`,
@@ -453,19 +453,13 @@ export default {
     steadiness: {
       name: 'Estabilidad',
       changesMost: {
-        focus: 'La atención es lo que más cambia entre sesiones',
-        body: 'El cuerpo es lo que más cambia entre sesiones',
-        metta: 'La metta es lo que más cambia entre sesiones',
+        equanimity: 'La ecuanimidad es lo que más cambia entre sesiones',
+        awareness: 'La consciencia es lo que más cambia entre sesiones',
       },
-      steadiest: {
-        focus: 'La atención es tu puntuación más estable',
-        body: 'El cuerpo es tu puntuación más estable',
-        metta: 'La metta es tu puntuación más estable',
-      },
-      detail: (one, others) =>
-        `Cambia ${one} puntos en promedio de una sesión a la siguiente, y las demás ${others}.`,
+      detail: (one, other) =>
+        `Cambia ${one} puntos en promedio de una sesión a la siguiente, y la otra ${other}.`,
       same: 'Tus puntuaciones cambian más o menos lo mismo entre sesiones.',
-      unsure: 'Aún no se sabe si una puntuación cambia más que las demás.',
+      unsure: 'Aún no se sabe si una puntuación cambia más que la otra.',
       needs: 'Hacen falta más sesiones puntuadas.',
     },
   },
