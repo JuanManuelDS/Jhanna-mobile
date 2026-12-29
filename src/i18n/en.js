@@ -181,6 +181,8 @@ export default {
   },
 
   ratings: {
+    equanimity: { name: 'Equanimity', question: 'How equanimous were you with what came up?', low: 'Barely', high: 'Very' },
+    awareness: { name: 'Awareness', question: 'How steady was your awareness?', low: 'Barely', high: 'Very' },
     focus: { name: 'Focus', question: 'How easy was it to stay focused?', low: 'Hard', high: 'Easy' },
     body: { name: 'Body', question: 'How clearly did you feel your body?', low: 'Barely', high: 'Clearly' },
     metta: { name: 'Metta', question: 'How easy was the metta?', low: 'Hard', high: 'Easy' },
@@ -230,7 +232,7 @@ export default {
     fromScores: 'From all your scores',
     missingScores: (n) =>
       `After ${n} more scored ${n === 1 ? 'sit' : 'sits'}, the app will start looking ` +
-      'for what goes with a better focus, body and metta.',
+      'for what goes with more equanimity and awareness.',
     noPattern: (n) => `No clear pattern yet (${n})`,
     howItFelt: 'How it felt',
     howItFeltHint: (month) => `${month}, from the scores you give after each sit`,
@@ -325,14 +327,12 @@ export default {
   // `when` ends a title. `at` and `rest` follow the two averages in the detail.
   patterns: {
     higher: {
-      focus: (when) => `You’re more focused ${when}`,
-      body: (when) => `You feel your body more ${when}`,
-      metta: (when) => `Metta is easier ${when}`,
+      equanimity: (when) => `You’re more equanimous ${when}`,
+      awareness: (when) => `Your awareness is steadier ${when}`,
     },
     lower: {
-      focus: (when) => `You’re less focused ${when}`,
-      body: (when) => `You feel your body less ${when}`,
-      metta: (when) => `Metta is harder ${when}`,
+      equanimity: (when) => `You’re less equanimous ${when}`,
+      awareness: (when) => `Your awareness is less steady ${when}`,
     },
     averages: (name, one, at, other, rest) => `${name} ${one} ${at}, ${other} ${rest}.`,
     averagesAgain: (name, one, other) => `${name} ${one} and ${other}.`,
@@ -387,69 +387,52 @@ export default {
       lastWeeks: (n) => `in the last ${n} weeks`,
       before: 'before',
       rising: {
-        focus: 'Your focus is rising',
-        body: 'You feel your body more lately',
-        metta: 'Metta is getting easier',
+        equanimity: 'Your equanimity is growing',
+        awareness: 'Your awareness is getting steadier',
       },
       falling: {
-        focus: 'Your focus is lower lately',
-        body: 'You feel your body less lately',
-        metta: 'Metta is harder lately',
+        equanimity: 'Your equanimity is lower lately',
+        awareness: 'Your awareness is less steady lately',
       },
       same: 'Your scores have been steady over the last weeks.',
       unsure: 'Can’t tell yet whether your scores are changing.',
       needs: 'Needs a few scored sits in two different weeks.',
     },
-    focusAndMetta: {
-      name: 'Focus and metta',
-      together: 'Metta is easier when you’re focused',
-      opposite: 'Metta is easier when focus is hard',
-      detail: (high, low) => `Metta ${high} when focus is 4 or 5, ${low} when it is lower.`,
-      same: 'Your metta is about the same whether or not you were focused.',
-      unsure: 'Can’t tell yet whether focus and metta go together.',
-      needs: 'Needs a few scored sits with a high focus and a few with a low one.',
-    },
-    bodyAndFocus: {
-      name: 'Body and focus',
-      together: 'You’re more focused when you feel your body',
-      opposite: 'You’re more focused when you feel your body less',
-      detail: (high, low) => `Focus ${high} when body is 4 or 5, ${low} when it is lower.`,
-      same: 'Your focus is about the same whether you feel your body a lot or a little.',
-      unsure: 'Can’t tell yet whether body and focus go together.',
-      needs: 'Needs a few scored sits with a high body and a few with a low one.',
+    awarenessAndEquanimity: {
+      name: 'Awareness and equanimity',
+      together: 'You’re more equanimous when your awareness is steady',
+      opposite: 'You’re more equanimous when your awareness is less steady',
+      detail: (high, low) => `Equanimity ${high} when awareness is 4 or 5, ${low} when it is lower.`,
+      same: 'Your equanimity is about the same whether or not your awareness was steady.',
+      unsure: 'Can’t tell yet whether awareness and equanimity go together.',
+      needs: 'Needs a few scored sits with a high awareness and a few with a low one.',
     },
     best: {
-      name: 'Your best sits',
-      needs: 'Needs a few more sits with all three scores.',
-      none: 'No sit has scored 4 or 5 on everything yet.',
-      mostly: (when) => `Your best sits are mostly ${when}`,
+      name: 'Your most balanced sits',
+      needs: 'Needs a few more sits with both scores.',
+      none: 'No sit has scored 4 or 5 on both yet.',
+      mostly: (when) => `Your most balanced sits are mostly ${when}`,
       mostlyDetail: (best, total, inPart, when) =>
-        `${best} of ${total} sits scored 4 or 5 on everything, ` +
+        `${best} of ${total} sits scored 4 or 5 on both, ` +
         `${inPart === best ? 'all of them' : `${inPart} of those ${best}`} ${when}.`,
-      longer: 'Your best sits are the longer ones',
-      shorter: 'Your best sits are the shorter ones',
+      longer: 'Your most balanced sits are the longer ones',
+      shorter: 'Your most balanced sits are the shorter ones',
       lengthDetail: (best, total, bestMins, restMins) =>
-        `${best} of ${total} sits scored 4 or 5 on everything. ` +
+        `${best} of ${total} sits scored 4 or 5 on both. ` +
         `They last ${bestMins} min on average, the others ${restMins}.`,
       nothing: (best, total) =>
-        `${best} of ${total} sits scored 4 or 5 on everything. Nothing clear sets them apart yet.`,
+        `${best} of ${total} sits scored 4 or 5 on both. Nothing clear sets them apart yet.`,
     },
     steadiness: {
       name: 'Steadiness',
       changesMost: {
-        focus: 'Focus changes most from sit to sit',
-        body: 'Body changes most from sit to sit',
-        metta: 'Metta changes most from sit to sit',
+        equanimity: 'Equanimity changes most from sit to sit',
+        awareness: 'Awareness changes most from sit to sit',
       },
-      steadiest: {
-        focus: 'Focus is your steadiest score',
-        body: 'Body is your steadiest score',
-        metta: 'Metta is your steadiest score',
-      },
-      detail: (one, others) =>
-        `It moves ${one} points on average from one sit to the next, the others ${others}.`,
+      detail: (one, other) =>
+        `It moves ${one} points on average from one sit to the next, the other ${other}.`,
       same: 'Your scores change about as much as each other from sit to sit.',
-      unsure: 'Can’t tell yet whether one score changes more than the others.',
+      unsure: 'Can’t tell yet whether one score changes more than the other.',
       needs: 'Needs a few more scored sits.',
     },
   },

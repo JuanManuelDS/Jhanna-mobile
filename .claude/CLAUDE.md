@@ -61,10 +61,11 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - One that hasn't ended yet can't be added. An overlap with another session only warns
 
 ### Ratings
-- After a saved session, the complete screen asks for optional 1–5 ratings: focus, body and metta (the loving-kindness practice at the end). 5 is always the "more" end
+- After a saved session, the complete screen asks for two optional 1–5 ratings: equanimity and awareness. 5 is always the "more" end
+- They replaced focus, body and metta. Those stay stored and are only shown in "How it felt", in months that have them. Everything else uses the two new ones
 - The session is saved first, and every tap then saves the ratings onto it. When the two history copies differ, the latest `ratedAt` wins
 - `ratings` only holds the answered questions, and is missing on sessions that were never rated
-- For a short time ratings were 1–10, saved with `outOf: 10`. They stay stored as given and are halved when read, so always read scores through `getScore` (`src/utils/ratings.js`)
+- For a short time the old ones were 1–10, saved with `outOf: 10`. They stay stored as given and are halved when read, so always read scores through `getScore` (`src/utils/ratings.js`)
 
 ### Bells
 - The start and end bells are chosen per timer from `src/utils/bells.js`, or "None". Stored names are Spanish (`Aguda`), shown names depend on the language ("Sharp"). Don't rename the stored ones
@@ -115,7 +116,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
       "endBell": "Grave"
     }
   ],
-  "sessions": [{ "date": "2026-04-26", "duration": 10, "timestamp": 1745654400000, "ratings": { "focus": 4, "body": 3, "metta": 5 }, "ratedAt": 1745654460000 }],
+  "sessions": [{ "date": "2026-04-26", "duration": 10, "timestamp": 1745654400000, "ratings": { "equanimity": 4, "awareness": 3 }, "ratedAt": 1745654460000 }],
   "streak": { "current": 5, "longest": 12 }
 }
 ```

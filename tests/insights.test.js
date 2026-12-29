@@ -318,44 +318,58 @@ describe('getMonthScores', () => {
 
   it('averages each question over the sessions that answered it', () => {
     const scores = getMonthScores(
-      [rated('2026-12-01', { focus: 4, body: 3 }), rated('2026-12-02', { focus: 3 }), session('2026-12-03', 30)],
+      [rated('2026-12-01', { equanimity: 4 }), rated('2026-12-02', { equanimity: 3 }), session('2026-12-03', 30)],
       TODAY
     );
     expect(scores.month).toBe('December');
-    expect(byId(scores, 'focus')).toMatchObject({ average: '3.5', detail: '2 sessions' });
-    expect(byId(scores, 'body')).toMatchObject({ average: '3.0', detail: '1 session' });
-    expect(byId(scores, 'metta')).toMatchObject({ average: '–', detail: 'No scores yet' });
+    expect(byId(scores, 'equanimity')).toMatchObject({ average: '3.5', detail: '2 sessions' });
+    expect(byId(scores, 'awareness')).toMatchObject({ average: '–', detail: 'No scores yet' });
   });
 
-  it('halves the scores given on the short-lived 1 to 10 scale, and leaves the rest alone', () => {
-    const outOfTen = rated('2026-12-01', { focus: 7, body: 1, metta: 10, outOf: 10 });
+  it('shows the old questions only in the months that have them', () => {
+    const sessions = [
+      rated('2026-11-10', { focus: 4, metta: 2 }),
+      rated('2026-12-01', { focus: 3 }),
+      rated('2026-12-30', { equanimity: 4 }),
+    ];
+    const ids = (today, back) => getMonthScores(sessions, today, back).questions.map((q) => q.id);
+    expect(ids('2027-01-05', 0)).toEqual(['equanimity', 'awareness']);
+    expect(ids('2027-01-05', 1)).toEqual(['equanimity', 'focus']);
+    expect(ids('2027-01-05', 2)).toEqual(['focus', 'metta']);
+    expect(ids('2026-12-31', 0)).toEqual(['equanimity', 'awareness', 'focus']);
+    expect(ids('2027-01-05', 4)).toEqual(['equanimity', 'awareness']); // a month without any
+  });
+
+  it('halves the old scores given on the short-lived 1 to 10 scale, and leaves the rest alone', () => {
+    // Scored again later with the new questions: those were never out of 10.
+    const outOfTen = rated('2026-12-01', { focus: 7, body: 1, metta: 10, outOf: 10, equanimity: 4 });
     const scores = getMonthScores([outOfTen, rated('2026-12-02', { focus: 5 })], TODAY);
-    expect(scores.days[0].scores).toEqual({ focus: 4, body: 1, metta: 5 });
+    expect(scores.days[0].scores).toEqual({ focus: 4, body: 1, metta: 5, equanimity: 4, awareness: null });
     expect(scores.days[1].scores.focus).toBe(5);
     expect(byId(scores, 'focus').average).toBe('4.5');
   });
 
   it('compares with the month before, also across a new year', () => {
     const sessions = [
-      rated('2026-10-31', { focus: 1 }),
-      rated('2026-11-01', { focus: 2 }),
-      rated('2026-11-30', { focus: 3 }),
-      rated('2026-12-31', { focus: 5 }),
+      rated('2026-10-31', { equanimity: 1 }),
+      rated('2026-11-01', { equanimity: 2 }),
+      rated('2026-11-30', { equanimity: 3 }),
+      rated('2026-12-31', { equanimity: 5 }),
     ];
-    expect(byId(getMonthScores(sessions, '2026-12-31'), 'focus')).toMatchObject({ average: '5.0', detail: '2.5 in Nov' });
-    expect(byId(getMonthScores(sessions, '2027-01-01'), 'focus')).toMatchObject({ average: '–', detail: '5.0 in Dec' });
+    expect(byId(getMonthScores(sessions, '2026-12-31'), 'equanimity')).toMatchObject({ average: '5.0', detail: '2.5 in Nov' });
+    expect(byId(getMonthScores(sessions, '2027-01-01'), 'equanimity')).toMatchObject({ average: '–', detail: '5.0 in Dec' });
   });
 
   it('tells scored, unscored and missed days apart', () => {
     const { days } = getMonthScores(
-      [rated('2026-12-01', { focus: 4 }), session('2026-12-02', 30), rated('2026-12-04', {})],
+      [rated('2026-12-01', { equanimity: 4 }), session('2026-12-02', 30), rated('2026-12-04', {})],
       TODAY
     );
     expect(days).toHaveLength(31);
-    expect(days[0]).toMatchObject({ day: 1, practised: true, scores: { focus: 4, body: null } });
-    expect(days[1]).toMatchObject({ practised: true, scores: { focus: null } });
-    expect(days[2]).toMatchObject({ practised: false, scores: { focus: null } });
-    expect(days[3]).toMatchObject({ practised: true, scores: { focus: null } });
+    expect(days[0]).toMatchObject({ day: 1, practised: true, scores: { equanimity: 4, awareness: null } });
+    expect(days[1]).toMatchObject({ practised: true, scores: { equanimity: null } });
+    expect(days[2]).toMatchObject({ practised: false, scores: { equanimity: null } });
+    expect(days[3]).toMatchObject({ practised: true, scores: { equanimity: null } });
   });
 
   it('averages several sessions on one day, ignoring the unscored ones', () => {

@@ -266,13 +266,13 @@ describe('Spanish', () => {
 
   it('describes the scores', () => {
     const sessions = [
-      session('2026-11-02', 30, 7, { focus: 3 }), session('2026-11-03', 30, 7, { focus: 4 }),
-      session('2026-12-01', 30, 7, { focus: 4 }),
+      session('2026-11-02', 30, 7, { equanimity: 3 }), session('2026-11-03', 30, 7, { equanimity: 4 }),
+      session('2026-12-01', 30, 7, { equanimity: 4 }),
     ];
     const { title, questions } = getMonthScores(sessions, TODAY);
     expect(title).toBe('Diciembre');
-    expect(questions[0]).toMatchObject({ name: 'Atención', average: '4,0', detail: '3,5 en nov' });
-    expect(questions[1]).toMatchObject({ name: 'Cuerpo', average: '–', detail: 'Sin puntuar aún' });
+    expect(questions[0]).toMatchObject({ name: 'Ecuanimidad', average: '4,0', detail: '3,5 en nov' });
+    expect(questions[1]).toMatchObject({ name: 'Consciencia', average: '–', detail: 'Sin puntuar aún' });
   });
 
   it('finds the same patterns as in English', () => {
@@ -280,8 +280,8 @@ describe('Spanish', () => {
       const date = new Date(2026, 10, 28 + i);
       const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
       return i % 2
-        ? session(iso, 30, 7, { focus: 5, body: 3, metta: 4 })
-        : session(iso, 30, 20, { focus: 2, body: 3, metta: 4 });
+        ? session(iso, 30, 7, { equanimity: 5, awareness: 3 })
+        : session(iso, 30, 20, { equanimity: 2, awareness: 3 });
     });
     const spanish = getPatterns(sessions, TODAY);
     useLanguageStore.setState({ language: 'en' });
@@ -291,8 +291,8 @@ describe('Spanish', () => {
     expect(spanish.clear[0]).toEqual({
       name: 'Momento del día',
       icon: 'weather-sunny',
-      title: 'Te concentras más por la mañana',
-      detail: 'Atención: 5,0 por la mañana y 2,0 al final del día.',
+      title: 'Tienes más ecuanimidad por la mañana',
+      detail: 'Ecuanimidad: 5,0 por la mañana y 2,0 al final del día.',
     });
   });
 });
