@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, ScrollView } from 'react-native';
+import { View, Text } from 'react-native';
 import KeyboardScreen from '../components/KeyboardScreen';
 import ManualSessionSheet from '../components/ManualSessionSheet';
 import ScreenHeader from '../components/ScreenHeader';
@@ -32,23 +32,21 @@ export default function SitScreen({ route, navigation }) {
   }
 
   return (
-    <KeyboardScreen edges={['bottom']}>
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <ScreenHeader title={t.log.title} onBack={() => navigation.goBack()} />
-        <Text testID="sit-details" className="font-sans-medium text-[15px] text-ink">
-          {details?.join(', ')}
-        </Text>
-        <Text className="mb-6 mt-1 font-sans text-[13px] text-ink">{t.log.optional}</Text>
-        <SitLog key={timestamp} timestamp={timestamp} />
-        {session?.manual ? (
-          <View className="mt-7 flex-row">
-            <SheetButton label={t.sit.edit} onPress={() => setEditing(session)} />
-          </View>
-        ) : null}
-      </ScrollView>
+    <KeyboardScreen
+      edges={['bottom']}
+      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
+    >
+      <ScreenHeader title={t.log.title} onBack={() => navigation.goBack()} />
+      <Text testID="sit-details" className="font-sans-medium text-[15px] text-ink">
+        {details?.join(', ')}
+      </Text>
+      <Text className="mb-6 mt-1 font-sans text-[13px] text-ink">{t.log.optional}</Text>
+      <SitLog key={timestamp} timestamp={timestamp} />
+      {session?.manual ? (
+        <View className="mt-7 flex-row">
+          <SheetButton label={t.sit.edit} onPress={() => setEditing(session)} />
+        </View>
+      ) : null}
       {editing ? (
         <ManualSessionSheet
           session={editing}

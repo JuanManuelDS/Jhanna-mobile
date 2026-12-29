@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import { View, Text, Pressable, ScrollView, BackHandler, StyleSheet } from 'react-native';
+import { View, Text, Pressable, BackHandler, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Svg, { Path, Circle } from 'react-native-svg';
 import Animated, {
@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import KeyboardScreen from '../components/KeyboardScreen';
 import SitLog from '../components/SitLog';
+import useAppStore from '../store/useAppStore';
 import { useStrings } from '../i18n';
 
 function LotusIcon({ size = 68, color = '#E8936A' }) {
@@ -158,6 +159,9 @@ export default function CompleteScreen({ route, navigation }) {
   // `addedFor` is only there for a session added by hand: when it took place.
   const { duration = 0, streakCount = 1, sessionTimestamp, addedFor } = route?.params ?? {};
 
+  // Gone if it was changed or deleted from Statistics, which can open over this screen.
+  const hasSession = useAppStore((s) => s.sessions.some((x) => x.timestamp === sessionTimestamp));
+
   const formattedDuration = `${duration} min`;
   const formattedStreak = t.format.days(streakCount);
 
@@ -180,50 +184,48 @@ export default function CompleteScreen({ route, navigation }) {
   );
 
   return (
-    <KeyboardScreen edges={['top', 'bottom']}>
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <BreathRing>
-          <LotusIcon size={40} color="#E8936A" />
-        </BreathRing>
-
-        <Text
-          className="text-center font-serif text-[26px] leading-[32px] text-[#6B4A35]"
-          style={{ marginTop: 12 }}
-        >
-          {addedFor ? t.complete.addedTitle : t.complete.title}
-        </Text>
-        <Text
-          className="text-center font-sans text-[15px] leading-[22px] text-brown opacity-85"
-          style={{ marginTop: 4 }}
-        >
-          {addedFor ?? t.complete.text}
-        </Text>
-
-        <View className="w-full flex-row items-center" style={{ marginTop: 18 }}>
-          <Stat label={t.complete.duration} value={formattedDuration} valueTestID="duration-value" />
-          <View style={styles.statDivider} />
-          <Stat label={t.complete.streak} value={formattedStreak} valueTestID="streak-value" />
+    <KeyboardScreen
+      edges={['top', 'bottom']}
+      contentContainerStyle={styles.content}
+      footer={
+        <View className="flex-row px-5 pb-4 pt-3" style={{ gap: 12 }}>
+          <SecondaryButton label={t.complete.viewStatistics} onPress={handleViewStats} />
+          <PrimaryButton label={t.common.done} onPress={handleReturnHome} />
         </View>
+      }
+    >
+      <BreathRing>
+        <LotusIcon size={40} color="#E8936A" />
+      </BreathRing>
 
-        {sessionTimestamp != null && (
-          <View className="w-full border-t border-brown/20 pt-6" style={{ marginTop: 22 }}>
-            <Text accessibilityRole="header" className="font-serif text-[22px] text-brown">
-              {t.log.title}
-            </Text>
-            <Text className="mb-5 font-sans text-[13px] text-ink">{t.log.optional}</Text>
-            <SitLog timestamp={sessionTimestamp} />
-          </View>
-        )}
-      </ScrollView>
+      <Text
+        className="text-center font-serif text-[26px] leading-[32px] text-[#6B4A35]"
+        style={{ marginTop: 12 }}
+      >
+        {addedFor ? t.complete.addedTitle : t.complete.title}
+      </Text>
+      <Text
+        className="text-center font-sans text-[15px] leading-[22px] text-brown opacity-85"
+        style={{ marginTop: 4 }}
+      >
+        {addedFor ?? t.complete.text}
+      </Text>
 
-      <View className="flex-row px-5 pb-4 pt-3" style={{ gap: 12 }}>
-        <SecondaryButton label={t.complete.viewStatistics} onPress={handleViewStats} />
-        <PrimaryButton label={t.common.done} onPress={handleReturnHome} />
+      <View className="w-full flex-row items-center" style={{ marginTop: 18 }}>
+        <Stat label={t.complete.duration} value={formattedDuration} valueTestID="duration-value" />
+        <View style={styles.statDivider} />
+        <Stat label={t.complete.streak} value={formattedStreak} valueTestID="streak-value" />
       </View>
+
+      {hasSession && (
+        <View className="w-full border-t border-brown/20 pt-6" style={{ marginTop: 22 }}>
+          <Text accessibilityRole="header" className="font-serif text-[22px] text-brown">
+            {t.log.title}
+          </Text>
+          <Text className="mb-5 font-sans text-[13px] text-ink">{t.log.optional}</Text>
+          <SitLog timestamp={sessionTimestamp} />
+        </View>
+      )}
     </KeyboardScreen>
   );
 }
