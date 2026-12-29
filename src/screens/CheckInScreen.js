@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView } from 'react-native';
+import { View, Text, TextInput, Pressable } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import KeyboardScreen from '../components/KeyboardScreen';
 import ScreenHeader from '../components/ScreenHeader';
@@ -80,78 +80,76 @@ export default function CheckInScreen({ navigation }) {
   const steps = plan.evening ? STEPS : ['stay'];
 
   return (
-    <KeyboardScreen edges={['bottom']}>
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <ScreenHeader title={t.checkIn.title} onBack={() => navigation.goBack()} />
-        <Text className="font-sans-medium text-[15px] text-ink">
-          {t.checkIn.period(formatDay(period.from), formatDay(today))}
-        </Text>
-        <Text testID="check-in-sits" className="font-sans text-[13px] text-ink">
-          {t.checkIn.sits(period.sessions.length, period.sessions.filter(isLogged).length)}
-        </Text>
+    <KeyboardScreen
+      edges={['bottom']}
+      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
+    >
+      <ScreenHeader title={t.checkIn.title} onBack={() => navigation.goBack()} />
+      <Text className="font-sans-medium text-[15px] text-ink">
+        {t.checkIn.period(formatDay(period.from), formatDay(today))}
+      </Text>
+      <Text testID="check-in-sits" className="font-sans text-[13px] text-ink">
+        {t.checkIn.sits(period.sessions.length, period.sessions.filter(isLogged).length)}
+      </Text>
 
-        <StatsCard title={t.checkIn.reflect} className="mt-4">
-          <Hint>{t.checkIn.reflectHint}</Hint>
-          {REFLECTION_IDS.map((id) => (
-            <View key={id} className="mt-4 gap-2">
-              <Text className="font-sans-medium text-sm leading-[19px] text-ink">
-                {t.checkIn.questions[id]}
-              </Text>
-              <TextInput
-                value={reflection[id] ?? ''}
-                onChangeText={(text) => write(id, text)}
-                onBlur={flushReflection}
-                multiline
-                maxLength={NOTE_MAX}
-                accessibilityLabel={t.checkIn.questions[id]}
-                className="min-h-[64px] rounded-2xl border border-brown/40 bg-cream/50 px-3.5 py-2.5 font-sans text-[15px] text-ink"
-                style={{ textAlignVertical: 'top' }}
+      <StatsCard title={t.checkIn.reflect} className="mt-4">
+        <Hint>{t.checkIn.reflectHint}</Hint>
+        {REFLECTION_IDS.map((id) => (
+          <View key={id} className="mt-4 gap-2">
+            <Text className="font-sans-medium text-sm leading-[19px] text-ink">
+              {t.checkIn.questions[id]}
+            </Text>
+            <TextInput
+              value={reflection[id] ?? ''}
+              onChangeText={(text) => write(id, text)}
+              onBlur={flushReflection}
+              multiline
+              maxLength={NOTE_MAX}
+              accessibilityLabel={t.checkIn.questions[id]}
+              className="min-h-[64px] rounded-2xl border border-brown/40 bg-cream/50 px-3.5 py-2.5 font-sans text-[15px] text-ink"
+              style={{ textAlignVertical: 'top' }}
+            />
+          </View>
+        ))}
+      </StatsCard>
+
+      <StatsCard title={t.checkIn.copy} className="mt-3.5">
+        <Hint>{t.checkIn.copyHint}</Hint>
+        <View className="mt-3.5 flex-row">
+          <SheetButton label={t.checkIn.copyButton} primary={!copied} onPress={copy} />
+        </View>
+        {message ? (
+          <Text accessibilityLiveRegion="polite" className="mt-2.5 font-sans-medium text-sm text-ink">
+            {message}
+          </Text>
+        ) : null}
+      </StatsCard>
+
+      <StatsCard title={t.checkIn.step} className="mt-3.5">
+        <Hint>{copied ? t.checkIn.stepHint : t.checkIn.stepLocked}</Hint>
+        {steps.map((step) => {
+          const minutes = planAfter(plan, step).evening;
+          return (
+            <View key={step} className="mt-2.5 flex-row">
+              <SheetButton
+                label={plan.evening ? t.checkIn.steps[step](minutes) : t.checkIn.finish}
+                disabled={!copied || (step !== 'stay' && minutes === plan.evening)}
+                onPress={() => choose(step)}
               />
             </View>
-          ))}
-        </StatsCard>
+          );
+        })}
+      </StatsCard>
 
-        <StatsCard title={t.checkIn.copy} className="mt-3.5">
-          <Hint>{t.checkIn.copyHint}</Hint>
-          <View className="mt-3.5 flex-row">
-            <SheetButton label={t.checkIn.copyButton} primary={!copied} onPress={copy} />
-          </View>
-          {message ? (
-            <Text accessibilityLiveRegion="polite" className="mt-2.5 font-sans-medium text-sm text-ink">
-              {message}
-            </Text>
-          ) : null}
-        </StatsCard>
-
-        <StatsCard title={t.checkIn.step} className="mt-3.5">
-          <Hint>{copied ? t.checkIn.stepHint : t.checkIn.stepLocked}</Hint>
-          {steps.map((step) => {
-            const minutes = planAfter(plan, step).evening;
-            return (
-              <View key={step} className="mt-2.5 flex-row">
-                <SheetButton
-                  label={plan.evening ? t.checkIn.steps[step](minutes) : t.checkIn.finish}
-                  disabled={!copied || (step !== 'stay' && minutes === plan.evening)}
-                  onPress={() => choose(step)}
-                />
-              </View>
-            );
-          })}
-        </StatsCard>
-
-        {saveFailed ? (
-          <Pressable
-            onPress={() => track(updateCheckIn({ reflection }))}
-            accessibilityRole="button"
-            className="mt-2 py-2"
-          >
-            <Text className="text-center font-sans text-[13px] text-ink">{t.log.notSaved}</Text>
-          </Pressable>
-        ) : null}
-      </ScrollView>
+      {saveFailed ? (
+        <Pressable
+          onPress={() => track(updateCheckIn({ reflection }))}
+          accessibilityRole="button"
+          className="mt-2 py-2"
+        >
+          <Text className="text-center font-sans text-[13px] text-ink">{t.log.notSaved}</Text>
+        </Pressable>
+      ) : null}
     </KeyboardScreen>
   );
 }
