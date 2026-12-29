@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable } from 'react-native';
 import RatingRow from './RatingRow';
 import WordChips from './WordChips';
@@ -94,14 +94,26 @@ export default function SitLog({ timestamp }) {
   const logSession = useAppStore((s) => s.logSession);
   const retrySaveSessions = useAppStore((s) => s.retrySaveSessions);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [note, setNote] = useState(session?.log?.note ?? '');
+  const storedNote = session?.log?.note ?? '';
+  const [note, setNote] = useState(storedNote);
+  // The note as this form last knew it. The same sit can be open in two forms, and a
+  // different stored note was written in the other one.
+  const knownNote = useRef(storedNote);
+  useEffect(() => {
+    if (storedNote === knownNote.current) return;
+    knownNote.current = storedNote;
+    setNote(storedNote);
+  }, [storedNote]);
 
   const track = async (saving) => {
     const { saved } = await saving;
     setSaveFailed(!saved);
   };
   const save = (patch) => track(logSession(timestamp, patch));
-  const [saveNote, flushNote] = useAutoSave((text) => save({ note: text.trim() }));
+  const [saveNote, flushNote] = useAutoSave((text) => {
+    knownNote.current = text.trim();
+    save({ note: knownNote.current });
+  });
 
   if (!session) return null;
   const { before = [], difficulties = [], after = [], context = [] } = session.log ?? {};

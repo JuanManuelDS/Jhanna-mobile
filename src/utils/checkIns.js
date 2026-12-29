@@ -38,19 +38,23 @@ export const openCheckIn = (checkIns) => checkIns.find((c) => !c.closedAt) ?? nu
 export const closedCheckIns = (checkIns) => checkIns.filter((c) => c.closedAt);
 
 const dayOf = (timestamp) => toISO(new Date(timestamp));
+const byTime = (a, b) => a.timestamp - b.timestamp;
 // Where a closed check-in ends and the next one begins.
 const endOf = (checkIn) => checkIn.copiedAt ?? checkIn.closedAt;
 
 // The check-in to do now or next, or null until a first sit has been logged:
-// { from, dueOn, due, sessions }. `from` is a day, and `sessions` the sits since the
+// { from, dueOn, due, sessions, late }. `from` is a day, and `sessions` the sits since the
 // last check-in, or since the first logged sit, so doing it late leaves nothing out.
+// `late` are sits from before the last copy that were added by hand after it.
 export function getCheckIn(checkIns, sessions, todayISO) {
   const last = closedCheckIns(checkIns).at(-1);
   let covered;
   let from;
+  let late = [];
   if (last) {
     const start = endOf(last);
     covered = sessions.filter((s) => s.timestamp > start);
+    late = sessions.filter((s) => s.timestamp <= start && s.addedAt > start);
     from = dayOf(start);
   } else {
     const logged = sessions.filter(isLogged).map((s) => s.timestamp);
@@ -64,7 +68,8 @@ export function getCheckIn(checkIns, sessions, todayISO) {
     from,
     dueOn,
     due: todayISO >= dueOn,
-    sessions: [...covered].sort((a, b) => a.timestamp - b.timestamp),
+    sessions: [...covered].sort(byTime),
+    late: late.sort(byTime),
   };
 }
 

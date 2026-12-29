@@ -128,7 +128,11 @@ const useAppStore = create((set, get) => ({
   // timer. Resolves like commitCompletedSession.
   addSession: async (values) => {
     const { sessions, deletedSessions } = get();
-    const session = createManualSession(values, [...sessions, ...deletedSessions]);
+    // `addedAt` lets the check-in find a sit added after it copied that time.
+    const session = {
+      ...createManualSession(values, [...sessions, ...deletedSessions]),
+      addedAt: Date.now(),
+    };
     set({ sessions: [...sessions, session] });
     const result = await get().retrySaveSessions();
     await get().rememberAdded(values);
@@ -136,12 +140,13 @@ const useAppStore = create((set, get) => ({
   },
 
   // Changing a session marks the old one as deleted and adds a new one with its
-  // ratings and log, in a single save. Only sessions added by hand can change.
+  // ratings, log and `addedAt`, in a single save. Only sessions added by hand can change.
   editSession: async (timestamp, values) => {
     const { sessions, deletedSessions } = get();
     const old = sessions.find((s) => s.timestamp === timestamp && s.manual);
     if (!old) return { saved: true, streak: get().streak };
     const changed = createManualSession(values, [...sessions, ...deletedSessions]);
+    if (old.addedAt) changed.addedAt = old.addedAt;
     for (const [field, changedAt] of CHANGEABLE) {
       if (old[changedAt]) Object.assign(changed, { [field]: old[field], [changedAt]: old[changedAt] });
     }

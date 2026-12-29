@@ -5,6 +5,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Clipboard from 'expo-clipboard';
 import CheckInCard from '../src/components/CheckInCard';
 import CheckInScreen from '../src/screens/CheckInScreen';
+import SitLog from '../src/components/SitLog';
 import useAppStore from '../src/store/useAppStore';
 
 jest.mock('react-native-safe-area-context', () => {
@@ -131,5 +132,48 @@ describe('the sitting plan', () => {
     await press(view.getByLabelText('Save'));
     expect(state().plan.evening).toBe(18);
     expect(alert).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The complete screen stays open under Statistics, where the same sit can be opened.
+describe('the note of a sit open in two places', () => {
+  const SIT = session(15, 20, 17);
+  const Two = ({ second }) => (
+    <>
+      <SitLog timestamp={SIT.timestamp} />
+      {second ? <SitLog timestamp={SIT.timestamp} /> : null}
+    </>
+  );
+  const note = (view, i) => view.getAllByLabelText('Note')[i];
+  const type = (view, i, text) => act(async () => { fireEvent.changeText(note(view, i), text); });
+  const pause = () => act(async () => { jest.advanceTimersByTime(800); });
+  beforeEach(() => useAppStore.setState({ sessions: [SIT] }));
+
+  it('shows in the first what was written in the second, and keeps it', async () => {
+    const view = render(<Two second />);
+    await type(view, 1, 'Written later');
+    await pause();
+    view.rerender(<Two second={false} />);
+    expect(note(view, 0).props.value).toBe('Written later');
+    await type(view, 0, `${note(view, 0).props.value}, and more`);
+    await pause();
+    expect(state().sessions[0].log.note).toBe('Written later, and more');
+  });
+
+  it('is emptied in the first when it was cleared in the second', async () => {
+    const view = render(<Two second />);
+    await type(view, 0, 'First');
+    await pause();
+    await type(view, 1, '');
+    await pause();
+    expect(note(view, 0).props.value).toBe('');
+  });
+
+  it('is left as typed while it saves itself', async () => {
+    const view = render(<Two />);
+    await type(view, 0, 'Two words ');
+    await pause();
+    expect(state().sessions[0].log.note).toBe('Two words');
+    expect(note(view, 0).props.value).toBe('Two words ');
   });
 });

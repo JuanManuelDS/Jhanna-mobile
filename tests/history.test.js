@@ -718,7 +718,8 @@ describe.each(['android', 'ios'])('on %s', (os) => {
       const { saved, streak, timestamp } = await store.getState().addSession(GROUP);
       expect(saved).toBe(true);
       expect(streak.current).toBe(4);
-      expect(added(store)).toEqual({ date: '2026-05-04', duration: 45, timestamp, manual: true });
+      const addedAt = Date.now();
+      expect(added(store)).toEqual({ date: '2026-05-04', duration: 45, timestamp, manual: true, addedAt });
       expect(new Date(timestamp)).toEqual(new Date(2026, 4, 4, 20, 15));
       expect(inBoth()).toEqual(store.getState().sessions);
       for (let i = 0; i < 3; i++) expect(minutes(await openApp())).toEqual([11, 12, 13, 45]);
@@ -741,6 +742,28 @@ describe.each(['android', 'ios'])('on %s', (os) => {
         expect(added(s)).toMatchObject({ date: GROUP.date, ratings: RATED, manual: true });
       }
       inBoth();
+    });
+
+    test('keep when they were added, through a change and the loss of either copy', async () => {
+      const addedAt = Date.now();
+      const store = await openWithGroup();
+      jest.setSystemTime(addedAt + 60000);
+      await store.getState().editSession(added(store).timestamp, LONGER);
+      expect(added(store).addedAt).toBe(addedAt);
+      inBoth();
+      delete disk.store.sessions;
+      expect(added(await openApp()).addedAt).toBe(addedAt);
+      delete disk.files[FILE];
+      expect(added(await openApp()).addedAt).toBe(addedAt);
+    });
+
+    test('added before an update, and then changed, are not taken as newly added', async () => {
+      const store = await openWithGroup();
+      const { addedAt, ...old } = added(store);
+      store.setState({ sessions: [old] });
+      disk = { store: {}, files: {} };
+      await store.getState().editSession(old.timestamp, LONGER);
+      expect(added(store)).not.toHaveProperty('addedAt');
     });
 
     test('changing one there and back again keeps it', async () => {

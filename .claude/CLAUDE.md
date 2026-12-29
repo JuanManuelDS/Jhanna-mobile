@@ -61,6 +61,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - "Add a past meditation" on Home is for meditations done without the timer. They count everywhere, streak included, so a past day can join two runs
 - They have `manual: true`. `date` is the chosen day, even if the session ended after midnight. `timestamp` is the end time, moved by a millisecond if another session has it
 - "Group sitting" starts off, and saves `group: true`. A group sitting also counts as that day's morning or evening sit
+- `addedAt` is when it was added, and stays when it is changed. The check-in needs it
 - One that hasn't ended yet can't be added. An overlap with another session only warns
 
 ### The log of a sit
@@ -79,7 +80,7 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 ### Two-week check-in
 - The app has no AI. It writes a text with instructions, counts, every sit with its note and the reflection (`src/utils/checkInText.js`), and the user pastes it into an AI chat, the same one each time. Nothing is sent by the app
 - The practice is Vipassana as taught by S.N. Goenka. The instructions keep the AI to that tradition's texts, name the source, and never push for longer sits. Keep those limits in both languages
-- The first one is due 14 days after the first logged sit. The next period starts when the last one was copied, so a late one leaves nothing out. No notifications: only a dot on Statistics
+- The first one is due 14 days after the first logged sit. The next period starts when the last one was copied, so a late one leaves nothing out. A sit added by hand after that copy but dated before it gets its own section in the next text, outside the counts. No notifications: only a dot on Statistics
 - Order: reflection, copy, next step. The step (add a minute, stay, go back one) closes it and changes the evening length of the sitting plan. The app then offers to change the saved timer that had the old length
 - The sitting plan (morning, evening, group sittings a week) is only for comparing. It never starts or changes a timer by itself
 - A sit that starts after midnight and before 4:00 counts as the evening of the day before
