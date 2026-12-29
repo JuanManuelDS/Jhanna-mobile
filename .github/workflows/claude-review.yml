@@ -8,7 +8,7 @@ name: Claude review
 # Closing and reopening a PR asks for another review.
 on:
   pull_request:
-    types: [synchronize]
+    types: [opened, ready_for_review, reopened]
 
 jobs:
   review:
@@ -34,14 +34,15 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - run: git remote set-head origin claude/project-thread-fjg7ms
+      # The review reads REVIEW.md from the default branch, which checkout doesn't set.
+      - run: git remote set-head origin ${{ github.event.repository.default_branch }}
       - id: claude
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # With the Claude app instead, a PR that changes this file can't be reviewed.
           github_token: ${{ github.token }}
-          prompt: "/code-review high 47"
+          prompt: "/code-review high --comment ${{ github.event.pull_request.number }}"
           # Runs with a setup token use a smaller model unless told otherwise.
           claude_args: |
             --model opus
