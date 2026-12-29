@@ -176,6 +176,7 @@ export function checkInText({ period, plan, reflection, checkIns, sessions, toda
       ...bullets(counted.difficulties.map(difficultyLine)),
     ],
     period.sessions.length > 0 && [t.sits, ...bullets(period.sessions.map(sitLine))],
+    period.late.length > 0 && [t.late, ...bullets(period.late.map(sitLine))],
     reflections.length > 0 && [t.reflection, ...bullets(reflections)],
     ...earlier.map((c, i) => [...(i ? [] : [t.earlier]), ...earlierLines(c, checkIns, sessions)]),
   ];

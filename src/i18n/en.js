@@ -347,6 +347,7 @@ export default {
     response: (name, n, equanimity) =>
       `${name} (${n}${equanimity === null ? '' : `, equanimity ${equanimity}`})`,
     sits: 'EVERY SIT',
+    late: 'SITS FROM BEFORE THIS PERIOD, ADDED SINCE (not counted above)',
     sitParts: { morning: 'morning', evening: 'evening' },
     noLog: 'Not logged',
     labels: {

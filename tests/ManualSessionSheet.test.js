@@ -85,7 +85,7 @@ describe('adding', () => {
     });
     const timestamp = new Date(2026, 11, 23, 20, 15).getTime();
     expect(stored().filter((s) => s.manual)).toEqual([
-      { date: '2026-12-23', duration: 45, timestamp, manual: true },
+      { date: '2026-12-23', duration: 45, timestamp, manual: true, addedAt: expect.any(Number) },
     ]);
     expect(onAdded).toHaveBeenCalledTimes(1);
     expect(onAdded).toHaveBeenCalledWith({
@@ -123,7 +123,7 @@ describe('adding', () => {
     await press(view.getByLabelText('Add'));
     const timestamp = new Date(2026, 11, 23, 20, 22).getTime();
     expect(stored().filter((s) => s.manual)).toEqual([
-      { date: '2026-12-23', duration: 45, timestamp, manual: true },
+      { date: '2026-12-23', duration: 45, timestamp, manual: true, addedAt: expect.any(Number) },
     ]);
   });
 

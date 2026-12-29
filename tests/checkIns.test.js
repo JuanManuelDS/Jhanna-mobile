@@ -58,6 +58,7 @@ describe('getCheckIn', () => {
       dueOn: '2027-01-11',
       due: false,
       sessions: [FIRST, later],
+      late: [],
     });
     expect(getCheckIn([], [FIRST], '2027-01-11').due).toBe(true);
     expect(getCheckIn([], [FIRST], '2027-02-11').due).toBe(true);
@@ -74,6 +75,7 @@ describe('getCheckIn', () => {
       dueOn: '2027-01-28',
       due: false,
       sessions: [sameDay, next],
+      late: [],
     });
     expect(coveredBy(closed, [closed], sessions)).toEqual({
       from: '2026-12-28',
@@ -83,6 +85,21 @@ describe('getCheckIn', () => {
     // One in progress changes nothing.
     const open = { startedAt: 2, updatedAt: 2, copiedAt: at(12, 48) };
     expect(getCheckIn([closed, open], sessions, '2027-01-20').sessions).toEqual([sameDay, next]);
+  });
+
+  it('brings along the sits added after the last copy that happened before it', () => {
+    const closed = { startedAt: 1, updatedAt: 1, copiedAt: at(12, 45, 12), closedAt: at(12, 47, 9), step: 'add' };
+    const copied = sit(12, 43, 7, 60, { manual: true, addedAt: at(12, 44) });
+    const forgotten = sit(12, 44, 20, 17, { manual: true, addedAt: at(12, 46) });
+    const older = sit(12, 40, 20, 17, { manual: true, addedAt: at(12, 46) });
+    const next = sit(12, 46, 7, 60, { manual: true, addedAt: at(12, 46, 9) });
+    const sessions = [FIRST, copied, forgotten, older, next];
+    const period = getCheckIn([closed], sessions, '2027-01-20');
+    expect(period.sessions).toEqual([next]);
+    expect(period.late).toEqual([older, forgotten]);
+    // The check-in after it doesn't bring them again.
+    const second = { startedAt: 2, updatedAt: 2, copiedAt: at(12, 60), closedAt: at(12, 60, 1) };
+    expect(getCheckIn([closed, second], sessions, '2027-02-20').late).toEqual([]);
   });
 });
 
@@ -205,8 +222,29 @@ describe('checkInText', () => {
     expect(text.slice(0, text.indexOf('EARLIER'))).not.toContain('Note:');
   });
 
+  it.each([
+    ['en', 'SITS FROM BEFORE THIS PERIOD, ADDED SINCE (not counted above)', 'Note: "Forgot this one"'],
+    ['es', 'SESIONES DE ANTES DE ESTE PERIODO, AÑADIDAS DESPUÉS (no están en las cuentas de arriba)', 'Nota: "Forgot this one"'],
+  ])('lists a sit added late apart from the counts (%s)', (language, heading, note) => {
+    useLanguageStore.setState({ language });
+    const forgotten = sit(11, 28, 20, 45, {
+      manual: true,
+      addedAt: at(12, 9),
+      ...log({ note: 'Forgot this one', difficulties: [{ id: 'doubt' }] }),
+    });
+    const checkIns = [{ startedAt: 1, updatedAt: 1, copiedAt: at(11, 30), closedAt: at(11, 30, 1) }];
+    const all = [...sessions, forgotten];
+    const period = getCheckIn(checkIns, all, '2026-12-15');
+    const text = write({ period, checkIns, sessions: all });
+    const [before, after] = text.split(`${heading}\n`);
+    expect(after.split('\n\n')[0]).toContain(note);
+    expect(before).not.toContain('Forgot this one');
+    // Its difficulty and its minutes are not added to this period's.
+    expect(before).not.toMatch(/Doubt|Duda|45/);
+  });
+
   it('works without any sits', () => {
-    const period = { from: '2026-12-01', dueOn: '2026-12-15', due: true, sessions: [] };
+    const period = { from: '2026-12-01', dueOn: '2026-12-15', due: true, sessions: [], late: [] };
     const text = write({ period, sessions: [], reflection: undefined });
     expect(text).toContain('No sits recorded.');
     expect(text).not.toMatch(/EVERY SIT|undefined|null|NaN/);
