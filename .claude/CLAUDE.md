@@ -9,6 +9,7 @@ Losing sessions is the one unacceptable bug in this app.
 
 - The history is stored twice: in AsyncStorage and in `meditation-history/history.json` in the document directory (`src/utils/history.js`). Always save through `saveSessions`.
 - Merging keeps the saved version of a session. Only the fields in `CHANGEABLE` (`ratings` and `log`) can change afterwards, each with its own time (`ratedAt`, `loggedAt`), and the latest wins. A new field that can change must be added there, or it is lost on the next open.
+- The sitting plan and the check-ins are stored the same way, under `checkIns` and in `meditation-history/check-ins.json` (`src/utils/checkInStorage.js`). They are never written together with the sessions.
 - Android's backup only includes what `plugins/withHistoryBackup.js` lists. Keep it far below 25 MB, because above that Android stops backing up the app.
 - Only sessions added by hand can change their time or length, or be deleted. Merging the two copies never drops an entry, so a deleted session stays in both with `deletedAt`, and changing one deletes it and adds a new one, with its ratings and log. The store keeps them apart in `deletedSessions`, so `sessions` is always safe to show and count.
 - Any change that touches saved data or backup needs thorough tests.
@@ -23,7 +24,7 @@ Losing sessions is the one unacceptable bug in this app.
 - Before `npx expo prebuild --clean`, check `android.package` in `app.json`. `com.anonymous.Jhannamobiledev` and `com.anonymous.Jhannamobile` are two separate apps on the phone, each with its own history, and the command switches the build to whichever id is there.
 
 ## Tech Stack
-React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStorage, expo-av (sound), react-native-svg (icons, timer and charts), react-native-reanimated, Notifee (notifications and Android foreground service).
+React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStorage, expo-av (sound), react-native-svg (icons, timer and charts), react-native-reanimated, Notifee (notifications and Android foreground service), expo-clipboard (the check-in text).
 
 - Import `expo-file-system` from `expo-file-system/legacy`. The default export no longer has `documentDirectory` or the `*Async` helpers.
 
@@ -74,6 +75,14 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
 - They replaced focus, body and metta. Those stay stored and are only shown in "How it felt", in months that have them. Everything else uses the two new ones
 - `ratings` only holds the answered questions, and is missing on sessions that were never rated
 - For a short time the old ones were 1–10, saved with `outOf: 10`. They stay stored as given and are halved when read, so always read scores through `getScore` (`src/utils/ratings.js`)
+
+### Two-week check-in
+- The app has no AI. It writes a text with instructions, counts, every sit with its note and the reflection (`src/utils/checkInText.js`), and the user pastes it into an AI chat, the same one each time. Nothing is sent by the app
+- The practice is Vipassana as taught by S.N. Goenka. The instructions keep the AI to that tradition's texts, name the source, and never push for longer sits. Keep those limits in both languages
+- The first one is due 14 days after the first logged sit. The next period starts when the last one was copied, so a late one leaves nothing out. No notifications: only a dot on Statistics
+- Order: reflection, copy, next step. The step (add a minute, stay, go back one) closes it and changes the evening length of the sitting plan. The app then offers to change the saved timer that had the old length
+- The sitting plan (morning, evening, group sittings a week) is only for comparing. It never starts or changes a timer by itself
+- A sit that starts after midnight and before 4:00 counts as the evening of the day before
 
 ### Bells
 - The start and end bells are chosen per timer from `src/utils/bells.js`, or "None". Stored names are Spanish (`Aguda`), shown names depend on the language ("Sharp"). Don't rename the stored ones
@@ -135,6 +144,16 @@ React Native + Expo 54, NativeWind, Zustand, React Navigation (stack), AsyncStor
       "loggedAt": 1745654470000
     }
   ],
+  "checkIns": {
+    "plan": { "morning": 60, "evening": 17, "group": 1, "changedAt": 1746864000000 },
+    "checkIns": [
+      {
+        "startedAt": 1746860000000, "updatedAt": 1746864000000, "copiedAt": 1746861000000, "closedAt": 1746864000000,
+        "reflection": { "balance": "…", "kindness": "…", "sila": "…" },
+        "plan": { "morning": 60, "evening": 16, "group": 1 }, "step": "add"
+      }
+    ]
+  },
   "streak": { "current": 5, "longest": 12 }
 }
 ```

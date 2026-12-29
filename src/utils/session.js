@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { computeStreakFromSessions } from './streak';
 import { todayLocalISO } from './date';
 import { isDeleted, mergeSessions, readHistory, runExclusive, writeHistory } from './history';
+import { loadCheckIns } from './checkInStorage';
 import { normalizeTimers } from './savedTimers';
 import { DEFAULT_START_BELL, DEFAULT_END_BELL, resolveBellName } from './bells';
 
@@ -96,8 +97,9 @@ async function readJson(key) {
 }
 
 export async function loadStorageData() {
-  const [history, rawSettings, rawSessionDefaults, rawSavedTimers] = await Promise.all([
+  const [history, checkIns, rawSettings, rawSessionDefaults, rawSavedTimers] = await Promise.all([
     loadHistory(),
+    loadCheckIns(),
     readJson(KEYS.settings),
     readJson(KEYS.sessionDefaults),
     readJson(KEYS.savedTimers),
@@ -112,6 +114,7 @@ export async function loadStorageData() {
 
   return {
     ...history,
+    ...checkIns,
     settings,
     sessionDefaults: { ...DEFAULT_SESSION_DEFAULTS, ...rawSessionDefaults },
     savedTimers: normalizeTimers(rawSavedTimers),
