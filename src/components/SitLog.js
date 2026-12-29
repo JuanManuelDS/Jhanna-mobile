@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable } from 'react-native';
 import RatingRow from './RatingRow';
+import SheetButton from './SheetButton';
 import WordChips from './WordChips';
 import { useAutoSave } from '../hooks/useAutoSave';
 import useAppStore from '../store/useAppStore';
-import { RATING_IDS } from '../utils/ratings';
+import { RATING_IDS, getScore } from '../utils/ratings';
 import {
   CONTEXT,
   DIFFICULTIES,
@@ -86,8 +87,9 @@ function Difficulties({ value, onChange }) {
 }
 
 // What is logged after a sit, for the session with this `timestamp`. Every tap is saved
-// at once, so nothing is lost if the app is closed from here.
-export default function SitLog({ timestamp }) {
+// at once, so nothing is lost if the app is closed from here. `onEdit` adds the button that
+// changes its time and length.
+export default function SitLog({ timestamp, onEdit }) {
   const t = useStrings();
   const session = useAppStore((s) => s.sessions.find((x) => x.timestamp === timestamp));
   const rateSession = useAppStore((s) => s.rateSession);
@@ -125,6 +127,12 @@ export default function SitLog({ timestamp }) {
     track(rateSession(timestamp, next));
   };
 
+  // Changing the time replaces the session, so a note still waiting has to be saved before.
+  const edit = () => {
+    flushNote();
+    onEdit();
+  };
+
   return (
     <View className="w-full gap-7">
       <Difficulties value={difficulties} onChange={(next) => save({ difficulties: next })} />
@@ -134,7 +142,7 @@ export default function SitLog({ timestamp }) {
           <RatingRow
             key={id}
             {...t.ratings[id]}
-            value={session.ratings?.[id]}
+            value={getScore(session, id)}
             onChange={(value) => rate(id, value)}
           />
         ))}
@@ -184,6 +192,12 @@ export default function SitLog({ timestamp }) {
           style={{ textAlignVertical: 'top' }}
         />
       </Question>
+
+      {onEdit ? (
+        <View className="flex-row">
+          <SheetButton label={t.sit.edit} onPress={edit} />
+        </View>
+      ) : null}
 
       {saveFailed && (
         <Pressable

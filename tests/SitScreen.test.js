@@ -70,6 +70,19 @@ it('follows a sit added by hand when its time changes', async () => {
   expect(navigation.goBack).not.toHaveBeenCalled();
 });
 
+it('keeps a note typed just before its time changes', async () => {
+  const view = open(GROUP);
+  fireEvent.changeText(view.getByLabelText('Note'), 'A lot of heat');
+  await press(view.getByLabelText('Edit time and length'));
+  await press(view.getByLabelText('5 minutes shorter'));
+  await press(view.getByLabelText('Save'));
+  expect(state().sessions[0]).toMatchObject({
+    duration: 55,
+    log: { before: ['calm'], note: 'A lot of heat' },
+  });
+  expect(view.getByLabelText('Note').props.value).toBe('A lot of heat');
+});
+
 it('goes back when the sit is deleted', async () => {
   const view = open(GROUP);
   await press(view.getByLabelText('Edit time and length'));

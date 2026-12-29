@@ -1,4 +1,4 @@
-import { ScrollView } from 'react-native';
+import { AppState, ScrollView } from 'react-native';
 import { render, fireEvent, act, within } from '@testing-library/react-native';
 import CompleteScreen from '../src/screens/CompleteScreen';
 import useAppStore from '../src/store/useAppStore';
@@ -170,6 +170,20 @@ describe('the log', () => {
     fireEvent.changeText(note, 'Changed');
     await act(async () => { view.unmount(); });
     expect(stored().log.note).toBe('Changed');
+    jest.useRealTimers();
+  });
+
+  it('saves the note at once when the app goes to the background', async () => {
+    jest.useFakeTimers();
+    AppState.addEventListener.mockClear(); // React Native's Jest setup mocks it
+    const view = open();
+    fireEvent.changeText(view.getByLabelText('Note'), 'A lot of heat');
+    expect(stored().log).toBeUndefined();
+    const [event, onChange] = AppState.addEventListener.mock.calls[0];
+    expect(event).toBe('change');
+    await act(async () => onChange('background'));
+    expect(stored().log.note).toBe('A lot of heat');
+    expect(retry).toHaveBeenCalledTimes(1);
     jest.useRealTimers();
   });
 

@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { View, Text } from 'react-native';
+import { Keyboard, Text } from 'react-native';
 import KeyboardScreen from '../components/KeyboardScreen';
 import ManualSessionSheet from '../components/ManualSessionSheet';
 import ScreenHeader from '../components/ScreenHeader';
-import SheetButton from '../components/SheetButton';
 import SitLog from '../components/SitLog';
 import useAppStore from '../store/useAppStore';
 import { sessionStart } from '../utils/insights';
@@ -20,15 +19,23 @@ export default function SitScreen({ route, navigation }) {
 
   const handleChanged = (changed) => {
     if (changed.timestamp) setTimestamp(changed.timestamp);
-    else navigation.goBack(); // deleted
+    else navigation.goBack(); // the sit no longer exists: it was deleted
+  };
+
+  const edit = () => {
+    Keyboard.dismiss();
+    setEditing(session);
   };
 
   let details = null;
   if (session) {
     const start = sessionStart(session);
-    details = [t.format.longDay(start), t.format.time(start), `${session.duration} min`];
-    if (session.group) details.push(t.sit.group);
-    else if (session.manual) details.push(t.sit.byHand);
+    const kind = session.group ? 'detailsGroup' : session.manual ? 'detailsByHand' : 'details';
+    details = t.sit[kind]({
+      day: t.format.longDay(start),
+      time: t.format.time(start),
+      minutes: session.duration,
+    });
   }
 
   return (
@@ -38,15 +45,14 @@ export default function SitScreen({ route, navigation }) {
     >
       <ScreenHeader title={t.log.title} onBack={() => navigation.goBack()} />
       <Text testID="sit-details" className="font-sans-medium text-[15px] text-ink">
-        {details?.join(', ')}
+        {details}
       </Text>
       <Text className="mb-6 mt-1 font-sans text-[13px] text-ink">{t.log.optional}</Text>
-      <SitLog key={timestamp} timestamp={timestamp} />
-      {session?.manual ? (
-        <View className="mt-7 flex-row">
-          <SheetButton label={t.sit.edit} onPress={() => setEditing(session)} />
-        </View>
-      ) : null}
+      <SitLog
+        key={timestamp}
+        timestamp={timestamp}
+        onEdit={session?.manual ? edit : null}
+      />
       {editing ? (
         <ManualSessionSheet
           session={editing}
