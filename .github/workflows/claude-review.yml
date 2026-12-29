@@ -47,8 +47,8 @@ jobs:
             1. Skip step 1. The workflow already decided that this PR needs a review, even if it is small, was made by an agent or was reviewed before.
             2. The project rules are in .claude/CLAUDE.md and apply to every file. Always include that file in the CLAUDE.md compliance checks.
             3. In step 4, launch one more sonnet agent that compares the diff with the Aim, In scope and Not in scope sections of the PR description. It reports each change that does not serve the Aim, or that Not in scope rules out. Tests, texts and documentation that a change needs do serve it. Validate these like the other issues, and post each one as an inline comment on the change that starts with 'Outside the aim:'. The rule behind them is the Pull requests section of .claude/CLAUDE.md."
-      # The action also passes when Claude stops without reviewing, so look for
-      # what it posted: line comments, or one comment when it found nothing.
+      # The action also passes when there was no review, so look for what Claude
+      # posted: line comments, or one comment when it found nothing.
       - name: Check that a review was posted
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,8 +57,8 @@ jobs:
           RESULT: ${{ steps.claude.outputs.execution_file }}
         run: |
           if [ -z "$RESULT" ]; then
-            echo "::warning title=Not reviewed::Claude can't review a PR whose version of this workflow differs from the one on master."
-            exit 0
+            echo "::error title=Not reviewed::Claude can't review a PR whose version of this workflow differs from the one on master. That is expected if this PR changes it. Otherwise, merge master into the branch."
+            exit 1
           fi
           for kind in issues pulls; do
             gh api --paginate "repos/$GITHUB_REPOSITORY/$kind/$NUMBER/comments?since=$SINCE&per_page=100" \
